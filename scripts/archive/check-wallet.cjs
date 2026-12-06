@@ -1,0 +1,1 @@
+require("dotenv").config(); const { ethers } = require("ethers"); try { const w = new ethers.Wallet(process.env.PRIVATE_KEY); console.log("wallet-ok:", w.address); } catch(e) { console.log("wallet-fail:", e.shortMessage || e.message); }

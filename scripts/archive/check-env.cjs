@@ -1,0 +1,1 @@
+require("dotenv").config(); const k = process.env.PRIVATE_KEY; console.log("len:", k ? k.length : "undefined"); console.log("start:", k ? k.slice(0, 4) : "undefined"); console.log("has-quote:", k ? k.includes(String.fromCharCode(34)) : "undefined"); console.log("has-space:", k ? k.includes(" ") : "undefined");

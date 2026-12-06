@@ -1,0 +1,15 @@
+{
+  "name": "@merklefi/sdk",
+  "version": "0.1.0",
+  "description": "MerkleFi Bundler SDK - bundle multiple transactions into one",
+  "main": "index.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "ethers": "^6.13.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

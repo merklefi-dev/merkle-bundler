@@ -9,10 +9,21 @@ contract MerkleTokenFactory {
     mapping(address => address[]) public tokensByCreator;
 
     address public immutable treasury;
-    uint256 public creationFee = 0.0025 ether;
+    address public owner;
+    uint256 public creationFee = 0.001 ether;
 
     constructor(address treasury_) {
         treasury = treasury_;
+        owner = msg.sender;
+    }
+
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Not owner");
+        _;
+    }
+
+    function setCreationFee(uint256 newFee) external onlyOwner {
+        creationFee = newFee;
     }
 
     function createToken(string calldata name, string calldata symbol, uint256 initialSupply, uint8 decimals_, bool mintable, string calldata logoURI) external payable returns (address) {

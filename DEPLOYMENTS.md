@@ -31,19 +31,21 @@ EntryPoint: 0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789 (v0.6)
 Factory: 0xa360aD831d9F8Ec39560bCed738aF3ef573ba580
 Status: Deployed + Funded 0.012 ETH + 5 USDC, Sponsored true, Approved Paymaster MaxUint256
 
-### Bundler V4 (Proof, Kept)
-Contract: MerkleBundlerV4
-Address: 0x897384f83db3931227a4f58B1846F565F0518C56
-UniswapV3 Adapter: 0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23
+### Bundler V5 (Active)
+Contract: MerkleBundlerV5
+Address: 0xa164F11dC883Cb740303CC744C297B9fEB3dF978
+TIP: Dynamic - baseTip 0.000001 + perActionTip 0.0000001 per action, gasShareBps 1000 (10%)
 Adapters (5): UniswapV3, CamelotV3, CamelotV2, PancakeV3, SushiV3
-Token Factory: 0xC2F679445aa4d950959455B36a490872A4Dbd0d7
-Token Factory Fee: 0.001 ETH -> treasury
-Deployer: 0xFF410D72e142293e052e0620e3a971B7dd5C2259
-Treasury: 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426
-AddAdapter Tx: 0x9d87072be606ee7d98ce47f8a013e9630c13a44d2cdcd168ecd73335f6dd192a
-Explorer: https://sepolia.arbiscan.io/address/0x897384f83db3931227a4f58B1846F565F0518C56
-Date: 2026-12-07
-Status: Deployed, kept as proof
+Adapter UniswapV3: 0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23 - already registered
+Adapter CamelotV3: 0xc067521A7C60f9379475959FB20E4c7b55FA2F06
+AddAdapter CamelotV3 Tx: 0xbe7dc9350356c743cb37943025bfe6fcde40f9136474ad7753087720855e10f8
+Adapter CamelotV2: 0xBe65710Afb2461A63A45749a78b4623F1d0B1918
+AddAdapter CamelotV2 Tx: 0x5030682c891ac9c0259ca496f06e289d9bb841867b4e7bc02cfc2045645ae37e
+Adapter PancakeV3: 0xAbcC685Ef8DfadAF296120df56f680C6c6a39062
+AddAdapter PancakeV3 Tx: 0x53318b5c024e2b27e107cc8a988867f81451df1caa095168ed4e267d4989d66b
+Adapter SushiV3: 0x16672cAA148BAf917c8ccF2A403A18049CF87193
+AddAdapter SushiV3 Tx: 0x49a9f8ea8280a2cb241dfeb505a0a2b7d77edb19d1d8dadb9fcaff7f04da619e
+Status: Deployed + Tested, TIP verified, 5 adapters registered
 
 ### Bundler V5 Tests Success (10/10)
 Contract: MerkleBundlerV5

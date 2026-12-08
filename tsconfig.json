@@ -1,11 +1,16 @@
 {
   "compilerOptions": {
-    "lib": ["es2023"],
-    "module": "node20",
-    "target": "es2023",
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "strict": true,
+    "esModuleInterop": true,
     "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
     "outDir": "dist",
-    "types": ["node", "mocha"],
-    "verbatimModuleSyntax": true
-  }
+    "types": ["node", "hardhat"]
+  },
+  "include": ["contracts/**/*.ts", "scripts/**/*.ts", "test/**/*.ts", "hardhat.config.ts"],
+  "exclude": ["node_modules", "frontend-next", "sdk", "artifacts", "cache", "typechain-types"]
 }

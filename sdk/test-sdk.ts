@@ -1,38 +1,44 @@
-import "dotenv/config";
 import { ethers } from "ethers";
 import { findRoute, executeBundle, ACTIONS } from "./index";
+import { WETH } from "./constants";
 
 async function main() {
-  console.log("len:", process.env.PRIVATE_KEY?.length);
-  console.log("start:", process.env.PRIVATE_KEY?.slice(0, 4));
-  const RPC = "https://sepolia-rollup.arbitrum.io/rpc";
-  const provider = new ethers.JsonRpcProvider(RPC);
+  const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
   const signer = new ethers.Wallet(process.env.PRIVATE_KEY as string, provider);
+  console.log("Signer:", signer.address);
 
-  const WETH = "0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a";
-  const TOKEN = "0x37b43d304A9804Aa3143c23762C58da099e82c28";
+  const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
+  const ADAPTER_UNISWAP = "0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23";
 
-  const route = await findRoute(provider, WETH, TOKEN, ethers.parseEther("0.001"));
-  console.log("Route:", route.dex, route.amountOut.toString());
+  const amountIn = ethers.parseEther("0.01");
+  console.log("Finding route WETH -> USDC...");
+  const route = await findRoute(provider, WETH, USDC, amountIn);
+  console.log("Route:", route);
 
   const actions = [
     {
-      action: ACTIONS.SWAP,
-      tokenIn: WETH,
-      tokenOut: TOKEN,
-      amountIn: ethers.parseEther("0.001"),
-      amountOutMin: (route.amountOut * 95n) / 100n,
-      fee: route.fee,
+      actionType: 1,
+      adapter: ADAPTER_UNISWAP,
+      tokenA: WETH,
+      tokenB: USDC,
+      amountIn: amountIn,
+      amountOutMin: 0n,
+      fee: 3000,
       recipient: signer.address,
       extraData: "0x",
+      deadline: Math.floor(Date.now() / 1000) + 3600,
+      value: 0n,
+      amountA: amountIn,
+      amountB: 0n,
     },
   ];
 
-  const result = await executeBundle(signer, actions);
-  console.log("Bundle executed:", result.hash);
+  console.log("Executing bundle...");
+  const result = await executeBundle(signer, actions as any);
+  console.log("Result:", result);
 }
 
 main().catch((e) => {
-  console.error("Execute failed:", e);
+  console.error(e);
   process.exit(1);
 });

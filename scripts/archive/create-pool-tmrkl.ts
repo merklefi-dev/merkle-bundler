@@ -18,7 +18,7 @@ async function main() {
   const existing = await factory.getPool(TMRKL, WETH, FEE);
   console.log("Existing pool:", existing);
   if (existing !== ethers.ZeroAddress) {
-    console.log("Pool udah ada, skip create, langsung ADD_LP aja");
+    console.log("Pool already exists, skip create, proceed to ADD_LP");
     return;
   }
 
@@ -40,3 +40,5 @@ async function main() {
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
+
+

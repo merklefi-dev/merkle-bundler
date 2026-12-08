@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect } from "react";
+
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { ethers } from "ethers";
 // Final contract addresses on Arbitrum Sepolia
 const BUNDLER = "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D";
@@ -86,7 +87,7 @@ export default function Home() {
       try { await (window as any).ethereum.request({ method: "eth_requestAccounts" }); } catch { setStatus("Connect MetaMask dulu, unlock dulu baru switch"); return; }
       setStatus("Switching to " + NETWORKS[targetChainId].chainName + "... approve di MetaMask ya");
       const result = await (window as any).ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: NETWORKS[targetChainId].chainId }] });
-      if (result === false) { setStatus("Switch dibatalkan di MetaMask. Klik lagi dan Approve."); return; }
+      if (result === false) { setStatus("Switch cancelled in MetaMask. Please try again and click Approve."); return; }
       setChainId(targetChainId);
       setStatus("Switched to " + chainName(targetChainId) + " ✅");
       const provider = new ethers.BrowserProvider((window as any).ethereum);
@@ -97,8 +98,8 @@ export default function Home() {
         try { await (window as any).ethereum.request({ method: "wallet_addEthereumChain", params: [NETWORKS[targetChainId]] }); setChainId(targetChainId); setStatus("Network added + switched to " + chainName(targetChainId) + " ✅"); } catch { setStatus("Add network dibatalkan di MetaMask"); }
         return;
       }
-      if (e.code === 4001) { setStatus("Switch dibatalkan — lu klik Reject di MetaMask. Klik lagi dan klik Approve."); return; }
-      if (e.code === -32002) { setStatus("Ada popup MetaMask yang masih kebuka. Cek MetaMask lu, Approve di sana."); return; }
+      if (e.code === 4001) { setStatus("Switch cancelled - you clicked Reject in MetaMask. Please try again and click Approve."); return; }
+      if (e.code === -32002) { setStatus("A MetaMask popup is still open. Please check MetaMask and Approve there."); return; }
       setStatus("Switch failed: " + (e.message || "Unknown error"));
     }
   }
@@ -146,7 +147,7 @@ export default function Home() {
       const assets = await loadAllAssets(cid);
       await loadPortfolio(provider, addr, assets);
     } catch (e: any) {
-      if (e.code === 4001) setStatus("Connect dibatalkan — klik Connect lagi dan Approve di MetaMask");
+if (e.code === 4001) setStatus("Connect cancelled - please click Connect again and Approve in MetaMask");
       else setStatus("Connect failed: " + (e.message || "Unknown error"));
     }
   }
@@ -216,8 +217,8 @@ export default function Home() {
       }
       setStatus("Send execution comes next after Swap is stable. Swap is live now.");
     } catch (e: any) {
-      if (e.code === 4001) setStatus("Transaction dibatalkan di MetaMask");
-      else if (e.code === -32002) setStatus("Ada popup MetaMask yang masih kebuka. Cek MetaMask lu.");
+     if (e.code === 4001) setStatus("Transaction cancelled in MetaMask");
+     else if (e.code === -32002) setStatus("A MetaMask popup is still open. Please check MetaMask.");
       else setStatus("Failed: " + (e.reason || e.message || "Unknown error"));
     }
   }

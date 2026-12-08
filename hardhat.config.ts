@@ -8,7 +8,7 @@ const PRIVATE_KEY = process.env.PRIVATE_KEY || "";
 export default defineConfig({
   plugins: [hardhatEthers, hardhatMocha],
   solidity: {
-    version: "0.8.24",
+    version: "0.8.28",
     settings: {
       optimizer: {
         enabled: true,

@@ -56,7 +56,7 @@ Pay gas with USDC, not ETH.
 - User creates a UserOp via Smart Account
 - Paymaster fronts ETH for gas
 - User repays gas + 10% markup in USDC
-- Keeper auto top-ups Paymaster deposit when it drops below 50%, by swapping treasury USDC to ETH
+- Paymaster deposit is topped up from treasury
 
 Live on Arbitrum Sepolia:
 - Paymaster V2: `0xB605e7EEa81992eA5d15CFbEAcD3Df086566EbDf`
@@ -74,7 +74,7 @@ Finds the best route for swap and LP.
 No manual pair registration. Pairs are discovered automatically from DEX factories.
 
 Live on Arbitrum Sepolia:
-- `sdk/pool.ts` — `findBestPool(tokenA, tokenB)` reads on-chain liquidity
+- `sdk/src/pool.ts` — `findBestPool(tokenA, tokenB)` reads on-chain liquidity
 
 ### 5. MerkleVault
 
@@ -87,63 +87,8 @@ Deposit and withdraw via Bundler, in the same bundle as swap and LP.
 
 Live on Arbitrum Sepolia:
 - Bundler V6 actions: `DEPOSIT_VAULT` (8), `WITHDRAW_VAULT` (9)
-- `sdk/vault.ts` — `findBestVault(pair, amount)` reads on-chain TVL
+- `sdk/src/vault.ts` — `findBestVault(pair, amount)` reads on-chain TVL
 
 ## How It Works
 
 ### Without Paymaster (EOA)
-
-```
-Pick actions -> SDK finds best route -> Sign 1 tx -> Bundler executes all
-```
-
-### With Paymaster (Smart Account, ERC-4337)
-
-```
-Pick actions -> SDK finds best route -> Create UserOp -> Smart Account calls Bundler -> Paymaster pays gas in USDC -> Bundler executes all
-```
-
-### Example Bundle
-
-```
-1. SWAP WETH -> USDC
-2. SWAP USDC -> NVDAx
-```
-
-2 actions, 1 transaction, 1 signature.
-
-### Example Vault Bundle
-
-```
-1. SWAP WETH -> USDC
-2. DEPOSIT_VAULT USDC -> MockVault
-```
-
-2 actions, 1 transaction, 1 signature.
-
-## Adapters
-
-| DEX | Adapter |
-| :--- | :--- |
-| UniswapV3 | `0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23` |
-| CamelotV3 | `0xc067521A7C60f9379475959FB20E4c7b55FA2F06` |
-| CamelotV2 | `0xBe65710Afb2461A63A45749a78b4623F1d0B1918` |
-| PancakeV3 | `0xAbcC685Ef8DfadAF296120df56f680C6c6a39062` |
-| SushiV3 | `0x16672cAA148BAf917c8ccF2A403A18049CF87193` |
-
-Adapters are pluggable. To add a new DEX, deploy a new adapter and call `addAdapter`. The Bundler does not need to be redeployed.
-
-## Quickstart
-
-```shell
-npm install
-npx hardhat compile
-npx --yes tsx sdk/tests/test-pool-finder.ts
-npx --yes tsx sdk/tests/test-vault-v6.ts
-```
-
-## Full Deployments
-
-See [DEPLOYMENTS.md](./DEPLOYMENTS.md) for all addresses, all test transactions, pools, tokens, and deprecated contracts.
-
-[View Bundler V6 on Arbiscan](https://sepolia.arbiscan.io/address/0xac684F956ED2b95Fb0555f4F1fC650fAa3fE6AB3)

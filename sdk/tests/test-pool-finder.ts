@@ -1,5 +1,5 @@
 import { ethers } from "ethers";
-import { findAllPools, findBestPool } from "../pool";
+import { findAllPools, findBestPool } from "../src/pool";
 
 const RPC = "https://sepolia-rollup.arbitrum.io/rpc";
 const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";

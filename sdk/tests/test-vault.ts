@@ -1,5 +1,5 @@
 import { ethers } from "ethers";
-import { findVaultRoutes } from "../vault";
+import { findVaultRoutes } from "../src/vault";
 
 const RPC = "https://sepolia-rollup.arbitrum.io/rpc";
 

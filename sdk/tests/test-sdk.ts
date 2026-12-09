@@ -1,6 +1,6 @@
 import { ethers } from "ethers";
-import { findRoute, executeBundle, ACTIONS } from "./index";
-import { WETH } from "./constants";
+import { findRoute, executeBundle, ACTIONS } from "../src/index";
+import { WETH } from "../src/constants";
 
 async function main() {
   const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");

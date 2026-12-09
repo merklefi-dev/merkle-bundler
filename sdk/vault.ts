@@ -1,3 +1,6 @@
+import { ethers } from "ethers";
+import { findAllPools } from "./pool";
+
 export type VaultRoute = {
   pair: string;
   tokenA: string;
@@ -68,16 +71,21 @@ export function setTokenAddress(symbol: string, address: string) {
   TOKEN_ADDRESSES[symbol] = address;
 }
 
-export function buildVaultRoutesForPair(pair: string): VaultRoute[] {
+export async function buildVaultRoutesForPair(
+  provider: ethers.Provider,
+  pair: string
+): Promise<VaultRoute[]> {
   const found = VAULT_PAIRS.find((p) => p.pair === pair);
   if (!found) return [];
   const tokenAAddress = getTokenAddress(found.tokenA);
   const tokenBAddress = getTokenAddress(found.tokenB);
+  const pools = await findAllPools(provider, tokenAAddress, tokenBAddress);
+  const poolByKey = new Map(pools.map((p) => [`${p.dex}:${p.fee}`, p]));
   const routes: VaultRoute[] = [];
   for (const dex of DEX_ADAPTERS) {
     if (dex.type === "V3") {
       for (const fee of FEE_TIERS) {
-        const isRealPool = dex.dex === "UniswapV3" && fee === 3000 && getVaultPool(pair) !== "0x0000000000000000000000000000000000000000";
+        const real = poolByKey.get(`${dex.dex}:${fee}`);
         routes.push({
           pair,
           tokenA: found.tokenA,
@@ -87,12 +95,13 @@ export function buildVaultRoutesForPair(pair: string): VaultRoute[] {
           dex: dex.dex,
           adapter: dex.adapter,
           feeTier: fee,
-          pool: isRealPool ? getVaultPool(pair) : "0x0000000000000000000000000000000000000000",
-          tvl: isRealPool ? (pair === "WETH/USDC" ? "1500" : pair === "NVDAx/USDC" ? "3000" : "0") : "0",
+          pool: real ? real.pool : "0x0000000000000000000000000000000000000000",
+          tvl: real ? real.liquidity.toString() : "0",
           apy: "0",
         });
       }
     } else {
+      const real = poolByKey.get(`${dex.dex}:3000`);
       routes.push({
         pair,
         tokenA: found.tokenA,
@@ -102,8 +111,8 @@ export function buildVaultRoutesForPair(pair: string): VaultRoute[] {
         dex: dex.dex,
         adapter: dex.adapter,
         feeTier: 0,
-        pool: "0x0000000000000000000000000000000000000000",
-        tvl: "0",
+        pool: real ? real.pool : "0x0000000000000000000000000000000000000000",
+        tvl: real ? real.liquidity.toString() : "0",
         apy: "0",
       });
     }
@@ -111,8 +120,11 @@ export function buildVaultRoutesForPair(pair: string): VaultRoute[] {
   return routes;
 }
 
-export function findVaultRoutes(pair: string): VaultSearchResult {
-  const routes = buildVaultRoutesForPair(pair);
+export async function findVaultRoutes(
+  provider: ethers.Provider,
+  pair: string
+): Promise<VaultSearchResult> {
+  const routes = await buildVaultRoutesForPair(provider, pair);
   const valid = routes.filter((r) => r.tokenAAddress !== "0x0000000000000000000000000000000000000000" && r.tokenBAddress !== "0x0000000000000000000000000000000000000000");
   const withPool = valid.filter((r) => r.pool !== "0x0000000000000000000000000000000000000000");
   return {
@@ -122,6 +134,12 @@ export function findVaultRoutes(pair: string): VaultSearchResult {
   };
 }
 
-export function findAllVaultRoutes(): VaultSearchResult[] {
-  return VAULT_PAIRS.map((p) => findVaultRoutes(p.pair));
+export async function findAllVaultRoutes(
+  provider: ethers.Provider
+): Promise<VaultSearchResult[]> {
+  const results: VaultSearchResult[] = [];
+  for (const p of VAULT_PAIRS) {
+    results.push(await findVaultRoutes(provider, p.pair));
+  }
+  return results;
 }

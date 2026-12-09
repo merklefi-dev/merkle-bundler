@@ -31,7 +31,7 @@ Features:
 - Atomic mode ON: if 1 action fails, all revert
 - Atomic mode OFF: failed action is skipped, rest continue
 - Dynamic TIP: baseTip + perActionTip per action
-- Dynamic route finder across 5 DEXes
+- Dynamic route finder across DEXes
 
 Live on Arbitrum Sepolia:
 - Bundler V5: `0xa164F11dC883Cb740303CC744C297B9fEB3dF978`

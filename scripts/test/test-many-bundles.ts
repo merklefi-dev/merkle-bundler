@@ -32,6 +32,8 @@ async function main() {
   const pull = (token: string, amount: bigint) => ({ actionType: PULL, adapter: ethers.ZeroAddress, tokenA: token, tokenB: ethers.ZeroAddress, to: ethers.ZeroAddress, amountA: amount, amountB: 0, deadline: 0, data: "0x" });
   const dl = () => Math.floor(Date.now() / 1000) + 600;
   const lpData = () => ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "int24"], [3000, 0]);
+  const SQRT_1_1 = 79228162514264337593543950336n;
+  const poolData = (fee: number) => ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "uint160"], [fee, SQRT_1_1]);
 
   const mk = (to: string, type: number): { pulls: any[]; act: any } => {
     switch (type) {
@@ -41,7 +43,7 @@ async function main() {
       case REMOVE_LP: return { pulls: [], act: { actionType: REMOVE_LP, adapter: ADAPTER_UNISWAP, tokenA: WETH, tokenB: USDC, to: ethers.ZeroAddress, amountA: ethers.parseUnits("0.001", 18), amountB: 0, deadline: dl(), data: lpData() } };
       case WRAP: return { pulls: [], act: { actionType: WRAP, adapter: ethers.ZeroAddress, tokenA: ethers.ZeroAddress, tokenB: ethers.ZeroAddress, to: ethers.ZeroAddress, amountA: ethers.parseEther("0.0001"), amountB: 0, deadline: 0, data: "0x" } };
       case UNWRAP: return { pulls: [], act: { actionType: UNWRAP, adapter: ethers.ZeroAddress, tokenA: WETH, tokenB: ethers.ZeroAddress, to: ethers.ZeroAddress, amountA: ALL, amountB: 0, deadline: 0, data: "0x" } };
-      case CREATE_POOL: return { pulls: [], act: { actionType: CREATE_POOL, adapter: ADAPTER_UNISWAP, tokenA: WETH, tokenB: TSLAx, to: ethers.ZeroAddress, amountA: 0, amountB: 0, deadline: 0, data: ethers.AbiCoder.defaultAbiCoder().encode(["uint24"], [3000]) } };
+      case CREATE_POOL: return { pulls: [], act: { actionType: CREATE_POOL, adapter: ADAPTER_UNISWAP, tokenA: TSLAx, tokenB: USDC, to: ethers.ZeroAddress, amountA: 0, amountB: 0, deadline: 0, data: poolData(500) } };
       case DEPOSIT_VAULT: return { pulls: [pull(USDC, ethers.parseUnits("0.1", 6))], act: { actionType: DEPOSIT_VAULT, adapter: ethers.ZeroAddress, tokenA: USDC, tokenB: MOCK_VAULT, to: ethers.ZeroAddress, amountA: ethers.parseUnits("0.1", 6), amountB: 0, deadline: 0, data: "0x" } };
       case WITHDRAW_VAULT: return { pulls: [], act: { actionType: WITHDRAW_VAULT, adapter: ethers.ZeroAddress, tokenA: MOCK_VAULT, tokenB: USDC, to: ethers.ZeroAddress, amountA: ethers.parseUnits("0.05", 18), amountB: 0, deadline: 0, data: "0x" } };
       default: return { pulls: [], act: { actionType: SEND, adapter: ethers.ZeroAddress, tokenA: USDC, tokenB: ethers.ZeroAddress, to, amountA: 1, amountB: 0, deadline: 0, data: "0x" } };
@@ -63,7 +65,7 @@ async function main() {
     else if (b === 2) types = [ADD_LP, SEND];
     else if (b === 3) types = [REMOVE_LP, SWAP];
     else if (b === 4) types = [WRAP, UNWRAP];
-    else if (b === 5) types = [CREATE_POOL, SEND];
+    else if (b === 5) types = [CREATE_POOL];
     else if (b === 6) types = [DEPOSIT_VAULT, WITHDRAW_VAULT];
     else if (b === 7) types = [DEPOSIT_VAULT, SWAP];
     else if (b === 8) types = [WITHDRAW_VAULT, SEND];

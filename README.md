@@ -1,57 +1,129 @@
 # MerkleFi
 
-One bundle for every transaction — crypto and tokenized stocks. Pick your 5 actions into 1 bundle.
+One bundle for every transaction — crypto and tokenized stocks.
 
-Transfer, swap, create token, add liquidity, create pool, and more in a single bundle.
+Pick up to 5 actions, sign 1 transaction, done.
 
-## Live
+## What is MerkleFi?
 
-- Network: Arbitrum Sepolia
+MerkleFi is a transaction bundler on Arbitrum. It lets you combine multiple DeFi actions into a single transaction.
+
+Instead of sending 5 separate transactions for send, swap, add liquidity, create pool, and create token, you send 1 bundle and MerkleFi executes all of them.
+
+It works for crypto and tokenized stocks in the same bundle.
+
+## Products
+
+### 1. MerkleBundler (Core)
+
+Bundle up to 5 actions in 1 transaction.
+
+Supported actions:
+- SEND — send token to an address
+- SWAP — swap token A to token B
+- ADD_LP — add liquidity to a pool
+- REMOVE_LP — remove liquidity from a position
+- WRAP — wrap ETH to WETH
+- UNWRAP — unwrap WETH to ETH
+- CREATE_POOL — create a new pool
+
+Features:
+- Atomic mode ON: if 1 action fails, all revert
+- Atomic mode OFF: failed action is skipped, rest continue
+- Dynamic TIP: baseTip + perActionTip per action
+- Dynamic route finder across 5 DEXes
+
+Live on Arbitrum Sepolia:
 - Bundler V5: `0xa164F11dC883Cb740303CC744C297B9fEB3dF978`
-- Adapters (5): UniswapV3, CamelotV3, CamelotV2, PancakeV3, SushiV3
-- UniswapV3 Adapter: `0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23`
-- CamelotV3 Adapter: `0xc067521A7C60f9379475959FB20E4c7b55FA2F06`
-- CamelotV2 Adapter: `0xBe65710Afb2461A63A45749a78b4623F1d0B1918`
-- PancakeV3 Adapter: `0xAbcC685Ef8DfadAF296120df56f680C6c6a39062`
-- SushiV3 Adapter: `0x16672cAA148BAf917c8ccF2A403A18049CF87193`
+
+### 2. MerkleTokenFactory
+
+Create your own token in 1 transaction.
+
+- Name, symbol, supply, decimals, mintable, logo URI
+- Creation fee goes to treasury
+- Token is immediately usable in Bundler (swap, LP, send)
+
+Live on Arbitrum Sepolia:
 - Token Factory: `0xC2F679445aa4d950959455B36a490872A4Dbd0d7`
-- Token Factory Fee: 0.001 ETH -> treasury
+
+### 3. MerklePaymaster (ERC-4337)
+
+Pay gas with USDC, not ETH.
+
+- User creates a UserOp via Smart Account
+- Paymaster fronts ETH for gas
+- User repays gas + 10% markup in USDC
+- Keeper auto top-ups Paymaster deposit when it drops below 50%, by swapping treasury USDC to ETH
+
+Live on Arbitrum Sepolia:
 - Paymaster V2: `0xB605e7EEa81992eA5d15CFbEAcD3Df086566EbDf`
 - Smart Account V0.6: `0xD5C84451A0566aF5551208595Fdb9f2465eeA8b2`
-- EntryPoint v0.6: `0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789`
 
-## Features
+### 4. MerklePoolFinder (In Progress)
 
-- Bundle up to 5 actions in 1 tx
-- Crypto + tokenized stocks in same bundle
-- Dynamic route finder across 5 DEXes
-- Atomic mode ON/OFF: ON = if 1 fails, all revert. OFF = failed action skipped, rest continue.
-- TIP dynamic per bundle: baseTip 0.000001 + perActionTip 0.0000001 per action, gasShareBps 1000 (10%)
-- Paymaster: pay gas in USDC, 10% markup to treasury
+Finds the best route for swap and LP.
+
+- Checks all fee tiers: 100, 500, 3000, 10000
+- Checks all DEXes: UniswapV3, CamelotV3, CamelotV2, PancakeV3, SushiV3
+- Picks the pool with the best liquidity and price
+- Runs off-chain in the SDK, validated on-chain by the Bundler
+
+No manual pair registration. Pairs are discovered automatically from DEX factories.
+
+### 5. MerkleSDK (In Progress)
+
+SDK for builders and searchers.
+
+- Find best route
+- Build a bundle
 - Simulate before execute
+- Execute 1 transaction
+
+Target: publish as `@merklefi/sdk` with 1 demo app.
+
+### 6. MerkleVault (Planned)
+
+Route finder to external DEX vaults.
+
+- MerkleFi does not run its own vaults
+- It finds the best external vault for your token pair
+- Deposit and withdraw via Bundler actions
 
 ## How It Works
 
-Pick actions → SDK finds best route → Sign 1 tx → Bundler executes all.
+### Without Paymaster (EOA)
 
-## Proof
+```
+Pick actions -> SDK finds best route -> Sign 1 tx -> Bundler executes all
+```
 
-Tested on Arbitrum Sepolia: 10/10 Bundler V5 actions + CREATE_TOKEN via Factory + Paymaster UserOp.
-- WRAP: [`0x4e61f3ddb873688b63d988392fa4b008a1db5d74d2a7e0ad3ca526942416737d`](https://sepolia.arbiscan.io/tx/0x4e61f3ddb873688b63d988392fa4b008a1db5d74d2a7e0ad3ca526942416737d)
-- UNWRAP: [`0x828b8a8d276066acf4801aa2a63e1a9c153d6ebf5759bf5df691dc6ea0ee7abc`](https://sepolia.arbiscan.io/tx/0x828b8a8d276066acf4801aa2a63e1a9c153d6ebf5759bf5df691dc6ea0ee7abc)
-- Chained SWAP (PULL + SWAP WETH->USDC + SWAP USDC->NVDAx): [`0xad46dd716e673373521c393d5c44104441f56ba321e149c7ae0bdb6619032532`](https://sepolia.arbiscan.io/tx/0xad46dd716e673373521c393d5c44104441f56ba321e149c7ae0bdb6619032532)
-- CREATE_POOL (SPYx-USDC): [`0x7404c6258125643802e9bb4d562025ae55a7571999f18446d5bc125a658bbcc7`](https://sepolia.arbiscan.io/tx/0x7404c6258125643802e9bb4d562025ae55a7571999f18446d5bc125a658bbcc7)
-- ADD_LP (WETH-USDC, TokenId 4280): [`0x72bac3572bf0ee5ff72a215018067d1980ac2582d031cee64f7eedb7cb74ea53`](https://sepolia.arbiscan.io/tx/0x72bac3572bf0ee5ff72a215018067d1980ac2582d031cee64f7eedb7cb74ea53)
-- REMOVE_LP (TokenId 4280): [`0x383383966841cd4ad78957bb700388a50cd7040b89ed48a92508c943c00a6bb1`](https://sepolia.arbiscan.io/tx/0x383383966841cd4ad78957bb700388a50cd7040b89ed48a92508c943c00a6bb1)
-- CREATE_TOKEN (Merkle Test Coin MTC): [`0x26904621116cbfd24be18c781500b78976bfff72c0281f3232f24d32287ffe98`](https://sepolia.arbiscan.io/tx/0x26904621116cbfd24be18c781500b78976bfff72c0281f3232f24d32287ffe98)
-- SEND (PULL + SEND USDC -> Treasury): [`0xbb88c84db21a2d571712af3f0fc86030c9c2ee14f5bf185b412a6c92fd58e034`](https://sepolia.arbiscan.io/tx/0xbb88c84db21a2d571712af3f0fc86030c9c2ee14f5bf185b412a6c92fd58e034)
-- Paymaster UserOp (gas in USDC): [`0x34272a0149efaa10b200f76f03a675f07d75d264155919ddadc073a9e46dd3da`](https://sepolia.arbiscan.io/tx/0x34272a0149efaa10b200f76f03a675f07d75d264155919ddadc073a9e46dd3da)
-- AddAdapter CamelotV3: [`0xbe7dc9350356c743cb37943025bfe6fcde40f9136474ad7753087720855e10f8`](https://sepolia.arbiscan.io/tx/0xbe7dc9350356c743cb37943025bfe6fcde40f9136474ad7753087720855e10f8)
-- AddAdapter CamelotV2: [`0x5030682c891ac9c0259ca496f06e289d9bb841867b4e7bc02cfc2045645ae37e`](https://sepolia.arbiscan.io/tx/0x5030682c891ac9c0259ca496f06e289d9bb841867b4e7bc02cfc2045645ae37e)
-- AddAdapter PancakeV3: [`0x53318b5c024e2b27e107cc8a988867f81451df1caa095168ed4e267d4989d66b`](https://sepolia.arbiscan.io/tx/0x53318b5c024e2b27e107cc8a988867f81451df1caa095168ed4e267d4989d66b)
-- AddAdapter SushiV3: [`0x49a9f8ea8280a2cb241dfeb505a0a2b7d77edb19d1d8dadb9fcaff7f04da619e`](https://sepolia.arbiscan.io/tx/0x49a9f8ea8280a2cb241dfeb505a0a2b7d77edb19d1d8dadb9fcaff7f04da619e)
+### With Paymaster (Smart Account, ERC-4337)
 
-[View Bundler V5 on Arbiscan](https://sepolia.arbiscan.io/address/0xa164F11dC883Cb740303CC744C297B9fEB3dF978)
+```
+Pick actions -> SDK finds best route -> Create UserOp -> Smart Account calls Bundler -> Paymaster pays gas in USDC -> Bundler executes all
+```
+
+### Example Bundle
+
+```
+1. SWAP WETH -> USDC
+2. SWAP USDC -> NVDAx
+```
+
+2 actions, 1 transaction, 1 signature.
+
+## Adapters
+
+| DEX | Adapter |
+| :--- | :--- |
+| UniswapV3 | `0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23` |
+| CamelotV3 | `0xc067521A7C60f9379475959FB20E4c7b55FA2F06` |
+| CamelotV2 | `0xBe65710Afb2461A63A45749a78b4623F1d0B1918` |
+| PancakeV3 | `0xAbcC685Ef8DfadAF296120df56f680C6c6a39062` |
+| SushiV3 | `0x16672cAA148BAf917c8ccF2A403A18049CF87193` |
+
+Adapters are pluggable. To add a new DEX, deploy a new adapter and call `addAdapter`. The Bundler does not need to be redeployed.
 
 ## Quickstart
 
@@ -59,3 +131,10 @@ Tested on Arbitrum Sepolia: 10/10 Bundler V5 actions + CREATE_TOKEN via Factory 
 npm install
 npx hardhat compile
 npx --yes tsx sdk/tests/test-5-bundles.ts
+```
+
+## Full Deployments
+
+See [DEPLOYMENTS.md](./DEPLOYMENTS.md) for all addresses, all test transactions, pools, tokens, and deprecated contracts.
+
+[View Bundler V5 on Arbiscan](https://sepolia.arbiscan.io/address/0xa164F11dC883Cb740303CC744C297B9fEB3dF978)

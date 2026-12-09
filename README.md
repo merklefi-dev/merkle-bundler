@@ -26,15 +26,17 @@ Supported actions:
 - WRAP — wrap ETH to WETH
 - UNWRAP — unwrap WETH to ETH
 - CREATE_POOL — create a new pool
+- DEPOSIT_VAULT — deposit token to an ERC4626 vault, receive shares
+- WITHDRAW_VAULT — redeem shares from a vault, receive token back
 
 Features:
 - Atomic mode ON: if 1 action fails, all revert
 - Atomic mode OFF: failed action is skipped, rest continue
 - Dynamic TIP: baseTip + perActionTip per action
-- Dynamic route finder across DEXes
+- Dynamic route finder across 5 DEXes
 
 Live on Arbitrum Sepolia:
-- Bundler V5: `0xa164F11dC883Cb740303CC744C297B9fEB3dF978`
+- Bundler V6: `0xac684F956ED2b95Fb0555f4F1fC650fAa3fE6AB3`
 
 ### 2. MerkleTokenFactory
 
@@ -60,7 +62,7 @@ Live on Arbitrum Sepolia:
 - Paymaster V2: `0xB605e7EEa81992eA5d15CFbEAcD3Df086566EbDf`
 - Smart Account V0.6: `0xD5C84451A0566aF5551208595Fdb9f2465eeA8b2`
 
-### 4. MerklePoolFinder (In Progress)
+### 4. MerklePoolFinder
 
 Finds the best route for swap and LP.
 
@@ -71,24 +73,21 @@ Finds the best route for swap and LP.
 
 No manual pair registration. Pairs are discovered automatically from DEX factories.
 
-### 5. MerkleSDK (In Progress)
+Live on Arbitrum Sepolia:
+- `sdk/pool.ts` — `findBestPool(tokenA, tokenB)` reads on-chain liquidity
 
-SDK for builders and searchers.
+### 5. MerkleVault
 
-- Find best route
-- Build a bundle
-- Simulate before execute
-- Execute 1 transaction
+Deposit and withdraw via Bundler, in the same bundle as swap and LP.
 
-Target: publish as `@merklefi/sdk` with 1 demo app.
+- Finds the best vault for your pair by on-chain TVL
+- Deposit and withdraw are first-class Bundler actions, not adapter hacks
+- Works with any ERC4626 vault
+- Tested with MockVault on Sepolia: deposit 1 USDC -> 1 shares, withdraw 1 shares -> 1 USDC
 
-### 6. MerkleVault (Planned)
-
-Route finder to external DEX vaults.
-
-- MerkleFi does not run its own vaults
-- It finds the best external vault for your token pair
-- Deposit and withdraw via Bundler actions
+Live on Arbitrum Sepolia:
+- Bundler V6 actions: `DEPOSIT_VAULT` (8), `WITHDRAW_VAULT` (9)
+- `sdk/vault.ts` — `findBestVault(pair, amount)` reads on-chain TVL
 
 ## How It Works
 
@@ -113,6 +112,15 @@ Pick actions -> SDK finds best route -> Create UserOp -> Smart Account calls Bun
 
 2 actions, 1 transaction, 1 signature.
 
+### Example Vault Bundle
+
+```
+1. SWAP WETH -> USDC
+2. DEPOSIT_VAULT USDC -> MockVault
+```
+
+2 actions, 1 transaction, 1 signature.
+
 ## Adapters
 
 | DEX | Adapter |
@@ -130,11 +138,12 @@ Adapters are pluggable. To add a new DEX, deploy a new adapter and call `addAdap
 ```shell
 npm install
 npx hardhat compile
-npx --yes tsx sdk/tests/test-5-bundles.ts
+npx --yes tsx sdk/tests/test-pool-finder.ts
+npx --yes tsx sdk/tests/test-vault-v6.ts
 ```
 
 ## Full Deployments
 
 See [DEPLOYMENTS.md](./DEPLOYMENTS.md) for all addresses, all test transactions, pools, tokens, and deprecated contracts.
 
-[View Bundler V5 on Arbiscan](https://sepolia.arbiscan.io/address/0xa164F11dC883Cb740303CC744C297B9fEB3dF978)
+[View Bundler V6 on Arbiscan](https://sepolia.arbiscan.io/address/0xac684F956ED2b95Fb0555f4F1fC650fAa3fE6AB3)

@@ -3,10 +3,10 @@ import { network } from "hardhat";
 async function main() {
   const { ethers } = await network.connect("arbitrumSepolia");
   const [signer] = await ethers.getSigners();
-  console.log("Add adapters to V4 BARU, wallet:", signer.address);
+  console.log("Add adapters to V5, wallet:", signer.address);
 
-  const BUNDLER = "0x897384f83db3931227a4f58B1846F565F0518C56";
-  const bundler = await ethers.getContractAt("MerkleBundlerV4", BUNDLER);
+  const BUNDLER = "0xa164F11dC883Cb740303CC744C297B9fEB3dF978";
+  const bundler = await ethers.getContractAt("MerkleBundlerV5", BUNDLER);
 
   const adapters = [
     { name: "UniswapV3", address: "0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23" },
@@ -29,13 +29,12 @@ async function main() {
   }
 
   const all = await bundler.getAdapters();
-  console.log("Total adapters on V4 BARU:", all.length);
+  console.log("Total adapters on V5:", all.length);
   for (let i = 0; i < all.length; i++) {
     const name = await bundler.adapterName(all[i]);
     console.log(i, name, all[i]);
   }
-  console.log("Add adapters V4 BARU done");
+  console.log("Add adapters V5 done");
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
-

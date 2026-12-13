@@ -1,91 +1,147 @@
 # MerkleFi Deployments
 Network: Arbitrum Sepolia (Testnet) - Chain ID: 421614
+Updated: 2026-12-13 - Bundler V7 Active, Paymaster V3 Active
 
-## Bundler V6 (Active)
+## Bundler V7 (Active)
 
 | Field | Value |
 | :--- | :--- |
-| Contract | MerkleBundlerV6 |
-| Address | 0xac684F956ED2b95Fb0555f4F1fC650fAa3fE6AB3 |
-| TIP | Dynamic - baseTip 0.000001 + perActionTip per action |
-| Status | Deployed + Tested, 5 adapters registered, DEPOSIT_VAULT / WITHDRAW_VAULT tested |
+| Contract | MerkleBundlerV7 |
+| Address | 0x35906D5aC4Dd02D748dcef54E80CF33db7D8EC50 |
+| Deployer | 0xFF410D72e142293e052e0620e3a971B7dd5C2259 |
+| Treasury | 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426 |
+| Status | Deployed + Tested 50/50 PASS |
+
+### TIP Config (V7)
+
+| Field | Value |
+| :--- | :--- |
+| baseTip | 0.000005 ETH |
+| perActionTip | 0.0000005 ETH |
+| minTip | 0.000005 ETH |
+| Formula | baseTip + (actionCount * perActionTip) + gasShare |
+| User TIP | User can set TIP above minimum only |
+
+### Action Struct (V7) - 9 Fields, Order Fixed
+
+```
+actionType, adapter, tokenA, tokenB, to, amountA, amountB, deadline, data
+```
+
+| Enum | Action |
+| :--- | :--- |
+| 0 | SEND |
+| 1 | SWAP |
+| 2 | ADD_LP |
+| 3 | REMOVE_LP |
+| 4 | WRAP |
+| 5 | UNWRAP |
+| 6 | PULL (mandatory before SWAP / ADD_LP / DEPOSIT_VAULT, aggregated per token) |
+| 7 | CREATE_POOL |
+| 8 | DEPOSIT_VAULT |
+| 9 | WITHDRAW_VAULT |
+| 10 | CREATE_TOKEN |
+
+Rules:
+- Max 5 user actions per bundle (PULL not counted)
+- atomic = true: one fails, all revert
+- atomic = false: failed action skipped, others continue
+- extraEth = SEND ETH + WRAP only
+- value sent = tip + extraEth
+
+### Data Encoding (V7)
+
+| Action | Encoding |
+| :--- | :--- |
+| SWAP | encode([uint24], [3000]) |
+| ADD_LP | encode([uint24, int24, int24], [3000, -887220, 887220]) |
+| CREATE_POOL | encode([uint24, uint160], [10000, sqrtPriceX96 from slot0()]) |
+| CREATE_TOKEN | encode([string, string, uint256, uint8, bool, string], [name, symbol, supply, 18, false, ""]) |
+| Others | 0x |
+
+Notes:
+- REMOVE_LP amountA = LP NFT tokenId (e.g. 4304)
+- WITHDRAW_VAULT amountA = shares, tokenA = VAULT
+- DEPOSIT_VAULT tokenA = VAULT, tokenB = USDC
 
 ### Adapters (5)
 
-| Adapter | Address | AddAdapter Tx |
-| :--- | :--- | :--- |
-| UniswapV3 | 0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23 | Already registered |
-| CamelotV3 | 0xc067521A7C60f9379475959FB20E4c7b55FA2F06 | 0xbe7dc9350356c743cb37943025bfe6fcde40f9136474ad7753087720855e10f8 |
-| CamelotV2 | 0xBe65710Afb2461A63A45749a78b4623F1d0B1918 | 0x5030682c891ac9c0259ca496f06e289d9bb841867b4e7bc02cfc2045645ae37e |
-| PancakeV3 | 0xAbcC685Ef8DfadAF296120df56f680C6c6a39062 | 0x53318b5c024e2b27e107cc8a988867f81451df1caa095168ed4e267d4989d66b |
-| SushiV3 | 0x16672cAA148BAf917c8ccF2A403A18049CF87193 | 0x49a9f8ea8280a2cb241dfeb505a0a2b7d77edb19d1d8dadb9fcaff7f04da619e |
-
-### Vault (V6)
-
-| Field | Value |
+| Adapter | Address |
 | :--- | :--- |
-| Actions | DEPOSIT_VAULT (8), WITHDRAW_VAULT (9) |
-| SDK | sdk/src/vault.ts - findBestVault(pair, amount) reads on-chain TVL |
-| Test | MockVault on Sepolia: deposit 1 USDC -> 1 shares, withdraw 1 shares -> 1 USDC |
+| UniswapV3 | 0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23 |
+| CamelotV3 | 0xc067521A7C60f9379475959FB20E4c7b55FA2F06 |
+| CamelotV2 | 0xBe65710Afb2461A63A45749a78b4623F1d0B1918 |
+| PancakeV3 | 0xAbcC685Ef8DfadAF296120df56f680C6c6a39062 |
+| SushiV3 | 0x16672cAA148BAf917c8ccF2A403A18049CF87193 |
 
-### Vault Tests (V6)
-
-| Test | Result |
-| :--- | :--- |
-| DEPOSIT_VAULT USDC -> MockVault via Bundler V6 | PASSED - deposit 1 USDC -> 1 shares |
-| WITHDRAW_VAULT shares -> USDC via Bundler V6 | PASSED - withdraw 1 shares -> 1 USDC |
-| Vault bundle (SWAP WETH -> USDC + DEPOSIT_VAULT) | PASSED - 2 actions, 1 tx |
-| findBestVault(pair, amount) reads on-chain TVL | PASSED - via sdk/src/vault.ts |
-| Test file | sdk/tests/test-vault-v6.ts |
-
-### PoolFinder (V6)
-
-| Field | Value |
-| :--- | :--- |
-| SDK | sdk/src/pool.ts - findBestPool(tokenA, tokenB) reads on-chain liquidity |
-| Fee tiers | 100, 500, 3000, 10000 |
-| DEXes | UniswapV3, CamelotV3, CamelotV2, PancakeV3, SushiV3 |
-
-### Bundler V6 Many-Bundle Test (15 Bundles, 2026-12-09)
+### Bundler V7 50-Bundle Test (Latest, 2026-12-13)
 
 Tester: 0xFF410D72e142293e052e0620e3a971B7dd5C2259
-Result: 15/15 PASSED (2026-12-09, latest run)
+Result: 50/50 PASS
 
-| Bundle | Mode | Actions | Result | Tx |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 | EOA | SEND + SWAP | OK | 0x8f785fc3cefb3ee73f8215dc2e7b4d9d6659077e273826bc46b03b2a2fe7f739 |
-| 2 | EOA | ADD_LP + SEND | OK | 0xa0ce581fd5e6c86a6bc13241821a894db869f7e0ed393c6192879b79318df67e |
-| 3 | EOA | REMOVE_LP + SWAP | OK | 0x84b046d0ec02703cbaa5375d5c87bcaa9c0235631b665b3f7e3c7ee38877ca08 |
-| 4 | EOA | WRAP + UNWRAP | OK | 0xb602d3ddadd05c6f5e23e7b2d35d60c9733101d7de1049f813cfdac863a8b1ad |
-| 5 | EOA | CREATE_POOL | OK | 0x2c6454392a4a71d096039a773d481eec57402e05a14ffd52377ff752c58fd4ee |
-| 6 | EOA | DEPOSIT_VAULT + WITHDRAW_VAULT | OK | 0x2e29e85b4c74780cfbf8af13f9d6a70a9abfc4763175fe8744855876bab72ea2 |
-| 7 | EOA | DEPOSIT_VAULT + SWAP | OK | 0x97c87a75be1c4e9afb6da7290c9cf0a8d955c1c8f318107485172a4201d0a8d1 |
-| 8 | EOA | WITHDRAW_VAULT + SEND | OK | 0xc456a28f66ad8c4254e364f7d054837addb0d9c624a13843260a25666e3a0d93 |
-| 9 | EOA | ADD_LP + DEPOSIT_VAULT | OK | 0xe4943dfb41eca272c3894007fc39daf38d7bc07d632054a8b6cf2751e8e80030 |
-| 10 | EOA | SWAP + SEND + WRAP | OK | 0x803dffe0b4eb3fd3eba92ed3a507cb3a8f6127c95aac3029e4acf5d81e708e69 |
-| 11 | PAYMASTER | SEND + WRAP + ADD_LP + UNWRAP + SWAP | OK | 0xd78a19c91628accbf97a218e175203b3eefe533e864529f1570a27875839544a |
-| 12 | PAYMASTER | ADD_LP + UNWRAP + WRAP | OK | 0xfd22d7824465cce20eee7cc92d40aac0c289936e93032f6b1f8064cba24372a5 |
-| 13 | PAYMASTER | SEND + SWAP + UNWRAP + ADD_LP + DEPOSIT_VAULT | OK | 0xf430dbfb76a8de1d05ebddbca2d7872776b0ce5d800ea87fb50f8f876834ff33 |
-| 14 | PAYMASTER | UNWRAP + WRAP + SWAP + ADD_LP + SEND | OK | 0x237a1143ef2918d3e05e5e62ffdf1699e943d2d237169a532b9e4964c870d98c |
-| 15 | PAYMASTER | REMOVE_LP + UNWRAP + SEND + SWAP | OK | 0xab6cf14854602a6d0a54323288db18c43cbc665ae44e7dad555aaf8c5123e6d9 | ADD_LP + WRAP + UNWRAP | OK | 0xbd13b062aec071a4a851fae2d4bf02f713a7a2ef4dd88237b3385ac6f0b6931e |
+| Metric | Result |
+| :--- | :--- |
+| Total | 50/50 PASS, 0 FAIL |
+| Atomic | 25/25 |
+| Non-atomic | 25/25 |
+| Direct | 40/40 PASS |
+| Paymaster | 10/10 PASS |
+| Paymaster deposit used | 0.000953736994184 ETH (0.6 -> 0.599046263005816 ETH) |
+| Smart Account ETH final | 0.062733 ETH |
+| Coverage | ALL ACTIONS COVERED |
 
-Test file: scripts/test/test-many-bundles.ts
+| Action | Count |
+| :--- | :--- |
+| SEND | 22x |
+| SWAP | 15x |
+| ADD_LP | 19x |
+| REMOVE_LP | 1x |
+| WRAP | 42x |
+| UNWRAP | 22x |
+| CREATE_POOL | 1x |
+| DEPOSIT_VAULT | 16x |
+| WITHDRAW_VAULT | 1x |
+| CREATE_TOKEN | 17x |
 
-## Paymaster V2 Fixed (Active)
+Test file: scripts/test/test-50-bundles.ts
+Command: npx tsx scripts/test/test-50-bundles.ts
+
+### Batch Sender (Tools)
+
+- Max 5 addresses per 1 bundle (1 SEND = 1 address = 1 action)
+- >5 addresses: frontend auto-splits into multiple bundles (5+5+5...)
+- No contract update needed for <=5 per bundle
+- 100 addresses in 1 bundle / 1 TIP would require V8, not in scope for V7
+
+## Paymaster V3 (Active)
 
 | Field | Value |
 | :--- | :--- |
-| Contract | MerklePaymaster |
-| Address | 0xB605e7EEa81992eA5d15CFbEAcD3Df086566EbDf |
-| Token | USDC |
-| Markup | 10% (1000 bps) to treasury |
+| Contract | MerklePaymasterV3 |
+| Address | 0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d |
+| Token | USDC (18 decimals on Sepolia mock) |
+| Markup | 15% |
+| gasShare | 15% |
 | EntryPoint | 0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789 |
-| EntryPoint Deposit | 0.012 ETH, kept small + keeper top-up |
-| Oracle | MockOracle 0xA2f0Da16fDFAF5877Fda2A8605d484D8CDA752C7, ETH $2500, 8 decimals |
-| Status | Deployed + Setup Done + UserOp Test PASSED, USDG planned for Robinhood |
-| Test tx (handleOps) | 0x34272a0149efaa10b200f76f03a675f07d75d264155919ddadc073a9e46dd3da |
-| Test result | Smart USDC 5.0 -> 4.88945661, Smart ETH 0.012 -> 0.012 (unchanged, gas paid in USDC), Paymaster USDC 0.0 -> 0.0095849, Paymaster deposit 0.012 -> 0.0119943027 |
-| Fix | validatePaymasterUserOp (UserOperation, bytes32, uint256), postOp (uint8 mode, bytes, uint256) |
+| EntryPoint Deposit | 0.6 ETH initially, 0.599046263005816 ETH after 50-bundle test |
+| Oracle | MockFeed 0x4304d3121848fa9A653aeFd46E27518091E8895c, ETH $2500 |
+| Old Oracle (deprecated) | 0xA2f0Da16fDFAF5877Fda2A8605d484D8CDA752C7 |
+| Status | Deployed + Sponsored + Tested 10/10 via UserOp |
+
+### Paymaster V3 Rules (Critical)
+
+1. Smart Account must be sponsored: isSponsored(SA) == true, else PaymasterNotSponsored
+2. paymasterAndData must be 84 bytes: solidityPacked([address, uint256, uint256], [paymaster, actionCount, estimatedGasFee])
+3. Old format [address, uint128, uint128, bytes(gasShare)] causes MaxCostExceeded
+4. Never call validatePaymasterUserOp directly, only EntryPoint can call it, else OnlyEntryPoint (0x70d9ac81)
+5. UserOp gas must be small: callGasLimit 2,000,000, verificationGasLimit 500,000, preVerificationGas 50,000, maxFeePerGas 1 gwei, maxPriorityFee 0.1 gwei. Old gas (5M+1M+100k * 2 gwei = 0.0122 ETH = ~35 USDC) caused InsufficientUSDC. New gas (~0.00255 ETH = ~7.3 USDC) fits SA USDC balance.
+6. SA must hold enough USDC for gas + ETH for TIP. Topup SA to at least 100 USDC before Paymaster tests.
+7. Deposit can be withdrawn: only owner via paymaster.withdraw(amount, to), keep at least 0.1 ETH if still testing Paymaster.
+
+### Paymaster V3 Estimate Example
+
+- Gas 0.0001 ETH + TIP 0.000006 ETH
+- Total USDC charged: 0.30475 USDC (incl. markup)
 
 ## Smart Account V0.6 (Active)
 
@@ -96,66 +152,41 @@ Test file: scripts/test/test-many-bundles.ts
 | Owner | 0xFF410D72e142293e052e0620e3a971B7dd5C2259 |
 | EntryPoint | 0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789 (v0.6) |
 | Factory | 0xa360aD831d9F8Ec39560bCed738aF3ef573ba580 |
-| Status | Deployed + Funded 0.012 ETH + 5 USDC, Sponsored true, Approved Paymaster MaxUint256 |
+| Status | Deployed + Funded + Sponsored true + Approved Paymaster MaxUint256 |
 
-## Bundler V4 (Proof, Kept)
+Notes:
+- SA USDC can be swapped to ETH via Bundler: PULL USDC -> SWAP USDC->WETH -> UNWRAP WETH->ETH
+- Swap script: scripts/test/swap-usdc-to-eth-sa.ts, use AMOUNT_USDC=MAX to swap all, keep reserve for Paymaster if still testing
+- Example: 10 USDC -> 0.0119 WETH -> 0.0119 ETH, 86.85 USDC -> 0.0886 ETH (pool price, not oracle price)
+
+## Vault (V7)
 
 | Field | Value |
 | :--- | :--- |
-| Contract | MerkleBundlerV4 |
-| Address | 0x897384f83db3931227a4f58B1846F565F0518C56 |
-| Token Factory | 0xC2F679445aa4d950959455B36a490872A4Dbd0d7 |
-| Token Factory Fee | 0.001 ETH -> treasury |
-| Deployer | 0xFF410D72e142293e052e0620e3a971B7dd5C2259 |
-| Treasury | 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426 |
-| Explorer | https://sepolia.arbiscan.io/address/0x897384f83db3931227a4f58B1846F565F0518C56 |
-| Date | 2026-12-07 |
-| Status | Deployed, kept as proof |
+| Actions | DEPOSIT_VAULT (8), WITHDRAW_VAULT (9) |
+| Vault Mock | 0xb7C1B7658dB42126fDaC9b67Dbee6BE9013C2419 |
+| SDK | sdk/src/vault.ts - findBestVault(pair, amount) reads on-chain TVL |
 
-## Bundler V5 Tests Success (10/10)
+## PoolFinder
 
-TipConfig: minTip 0.000001, baseTip 0.000001, perActionTip 0.0000001, gasShareBps 1000
-TIP Logic: baseTip + (actionCount * perActionTip) + buffer 0.0000002
-Status: 10/10 success, No PENDING items
-
-| Test | Tx |
+| Field | Value |
 | :--- | :--- |
-| WRAP (1) | 0x4e61f3ddb873688b63d988392fa4b008a1db5d74d2a7e0ad3ca526942416737d |
-| WRAP (2) | 0x39e93fef04b138d648c34a84d55c676858912d3ca217d1b0529516107021697a |
-| WRAP for UNWRAP | 0x8ec2a8d6cc1af541f27abf554a4281fd1f73daefa8255b04facd7e5d90f79edd |
-| UNWRAP | 0x828b8a8d276066acf4801aa2a63e1a9153d6ebf5759bf5df691dc6ea0ee7abc |
-| Chained SWAP (PULL + SWAP WETH->USDC + SWAP USDC->NVDAx) | 0xad46dd716e673373521c393d5c44104441f56ba321e149c7ae0bdb6619032532 |
-| CREATE_POOL (SPYx-USDC) | 0x7404c6258125643802e9bb4d562025ae55a7571999f18446d5bc125a658bbcc7 |
-| ADD_LP (WETH-USDC, TokenId 4280) | 0x72bac3572bf0ee5ff72a215018067d1980ac2582d031cee64f7eedb7cb74ea53 |
-| REMOVE_LP (TokenId 4280) | 0x383383966841cd4ad78957bb700388a50cd7040b89ed48a92508c943c00a6bb1 |
-| CREATE_TOKEN (MTC) | 0x26904621116cbfd24be18c781500b78976bfff72c0281f3232f24d32287ffe98 |
-| SEND (PULL + SEND USDC -> Treasury) | 0xbb88c84db21a2d571712af3f0fc86030c9c2ee14f5bf185b412a6c92fd58e034 |
-
-Chained Result: Status 1, Gas 470758, Treasury +0.0000015, WETH -0.01, NVDAx +0.048248
-SEND Result: Status 1, Gas 142816, Treasury +0.0001 USDC, User -0.0001 USDC
-New Token MTC: 0x899Ab9891A203a447C0730C292B2695e2eC36B5b
-
-## Paymaster + Smart06 Tests
-
-| Test | Tx |
-| :--- | :--- |
-| UserOp (Transfer 0.1 USDC, gas USDC) | 0x34272a0149efaa10b200f76f03a675f07d75d264155919ddadc073a9e46dd3da |
-| Approve Paymaster | 0x756fca2a42eb68c2857444a4b9b57538a4b30d78ece8fa4d45a0e86c961043ae |
-| Create Smart06 | 0x129e71ea710d2e91361c689b86860a5a7ca471f9ea734e43d946ed6f5da505a8 |
-| Fund Smart06 ETH | 0xa99cc7d3b23ab253758e695074d1e3d5cf0de4b473212a71af4ea710d755e4a81 |
-| Fund Smart06 USDC | 0x69c1bb24e81ce027f79da4a0d68b7a9e0f3450496effcc0a46ea86c221e9254d |
-| Set Sponsored | 0xdb2d53f3c846a7d17faa9b42b94b4f943e8c0d27a112b20ab015201f34d9982c |
+| SDK | sdk/src/pool.ts - findBestPool(tokenA, tokenB) reads on-chain liquidity |
+| Fee tiers | 100, 500, 3000, 10000 |
+| DEXes | UniswapV3, CamelotV3, CamelotV2, PancakeV3, SushiV3 |
 
 ## Tokens
 
-| Token | Address |
-| :--- | :--- |
-| WETH | 0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a |
-| USDC | 0xe323ABa063199b4F7fa29c981De1e37557ac634F |
-| NVDAx | 0x0F19989b827Bc031e68ac5D06642BfB118800EFA |
-| SPYx | 0xCc53FAeD0c419a0a67FFA45a5908Dee43a689313 |
-| TSLAx | 0x0fFd5526C3eE0c2346fB5A1Ba61b8DB8165Bc7Ea |
-| MTC (Merkle Test Coin, new) | 0x899Ab9891A203a447C0730C292B2695e2eC36B5b |
+| Token | Address | Decimals |
+| :--- | :--- | :--- |
+| WETH | 0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a | 18 |
+| USDC (mock Sepolia) | 0xe323ABa063199b4F7fa29c981De1e37557ac634F | 18 (not 6) |
+| NVDAx | 0x0F19989b827Bc031e68ac5D06642BfB118800EFA | 18 |
+| SPYx | 0xCc53FAeD0c419a0a67FFA45a5908Dee43a689313 | 18 |
+| TSLAx | 0x0fFd5526C3eE0c2346fB5A1Ba61b8DB8165Bc7Ea | 18 |
+| MTC (Merkle Test Coin) | 0x899Ab9891A203a447C0730C292B2695e2eC36B5b | 18 |
+
+Warning: USDC mock decimals is 18. Use parseUnits("0.001", 18), not 1_000_000.
 
 ## Pools
 
@@ -176,6 +207,59 @@ New Token MTC: 0x899Ab9891A203a447C0730C292B2695e2eC36B5b
 
 ## Old / Deprecated
 
-- MerkleBundlerV5 (old): 0xa164F11dC883Cb740303CC744C297B9fEB3dF978 - Deprecated, replaced by V6, kept for history
-- MerkleBundlerV4 (old): 0x239Ec236b9eDa515029e8aF5f38B550425D20C94 - Deprecated, REMOVE_LP bug, do not use, kept for history
-- MerkleBundler (oldest): 0xE4EC112bcA5599a1bc60C9C59C8CE34EF24579B9 - Deprecated, kept for history, Deploy Tx 0xc0c2f5722a10afc4e3b28b2152f6b7e0f507f50c7ec4bb01aeb921685dec, Date 2026-12-01
+### Bundler V6 (Deprecated, kept for history)
+
+| Field | Value |
+| :--- | :--- |
+| Contract | MerkleBundlerV6 |
+| Address | 0xac684F956ED2b95Fb0555f4F1fC650fAa3fE6AB3 |
+| TIP | Dynamic - baseTip 0.000001 + perActionTip per action |
+| Status | Replaced by V7 |
+
+V6 Many-Bundle Test (15 Bundles, 2026-12-09): 15/15 PASSED. Test file: scripts/test/test-many-bundles.ts. Tx list kept in git history.
+
+### Paymaster V2 Fixed (Deprecated)
+
+| Field | Value |
+| :--- | :--- |
+| Contract | MerklePaymaster |
+| Address | 0xB605e7EEa81992eA5d15CFbEAcD3Df086566EbDf |
+| Token | USDC |
+| Markup | 10% (1000 bps) |
+| EntryPoint | 0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789 |
+| EntryPoint Deposit | 0.012 ETH |
+| Oracle | MockOracle 0xA2f0Da16fDFAF5877Fda2A8605d484D8CDA752C7, ETH $2500 |
+| Status | Replaced by Paymaster V3 |
+
+### Bundler V4 (Proof, Kept)
+
+| Field | Value |
+| :--- | :--- |
+| Contract | MerkleBundlerV4 |
+| Address | 0x897384f83db3931227a4f58B1846F565F0518C56 |
+| Token Factory | 0xC2F679445aa4d950959455B36a490872A4Dbd0d7 |
+| Token Factory Fee | 0.001 ETH -> treasury |
+| Deployer | 0xFF410D72e142293e052e0620e3a971B7dd5C2259 |
+| Treasury | 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426 |
+| Date | 2026-12-07 |
+
+### Bundler V5 Tests (10/10, kept for history)
+
+TipConfig: minTip 0.000001, baseTip 0.000001, perActionTip 0.0000001, gasShareBps 1000. Status: 10/10 success.
+
+### Other Deprecated
+
+- MerkleBundlerV5 (old): 0xa164F11dC883Cb740303CC744C297B9fEB3dF978 - Deprecated
+- MerkleBundlerV4 (old): 0x239Ec236b9eDa515029e8aF5f38B550425D20C94 - Deprecated, REMOVE_LP bug, do not use
+- MerkleBundler (oldest): 0xE4EC112bcA5599a1bc60C9C59C8CE34EF24579B9 - Deprecated, Deploy Tx 0xc0c2f5722a10afc4e3b28b2152f6b7e0f507f50c7ec4bb01aeb921685dec, Date 2026-12-01
+
+## Checklist Before Test
+
+- [ ] Paymaster deposit in EntryPoint > 0.1 ETH
+- [ ] SA sponsored = true
+- [ ] SA USDC > 50, SA ETH > 0.05
+- [ ] Approve 4 paths MaxUint256 (EOA->Bundler WETH/USDC/VAULT, SA->Bundler WETH/USDC/VAULT, SA->Paymaster USDC)
+- [ ] PULL aggregated, no duplicates
+- [ ] sqrtPriceX96 from slot0() live
+- [ ] userCount <= 5
+- [ ] value = tip + extraEth

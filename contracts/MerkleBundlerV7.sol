@@ -29,7 +29,19 @@ interface ICreatePoolAdapter {
     function createPool(address tokenA, address tokenB, uint24 fee, uint160 sqrtPriceX96) external returns (address pool);
 }
 
-contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
+interface IVault {
+    function asset() external view returns (address);
+    function deposit(uint256 assets, address receiver) external returns (uint256 shares);
+    function redeem(uint256 shares, address receiver, address owner) external returns (uint256 assets);
+    function previewDeposit(uint256 assets) external view returns (uint256 shares);
+    function previewRedeem(uint256 shares, address receiver, address owner) external view returns (uint256 assets);
+}
+
+interface ITokenFactory {
+    function createToken(string calldata name, string calldata symbol, uint256 initialSupply, uint8 decimals_, bool mintable, string calldata logoURI) external payable returns (address token);
+}
+
+contract MerkleBundlerV7 is Ownable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     error MaxActionsExceeded(uint256 count, uint256 max);
@@ -40,6 +52,8 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
     error LiquidityConflict();
     error TipTransferFailed();
     error RefundFailed();
+    error FactoryNotSet();
+    error CreateFeeBelowMinimum(uint256 provided, uint256 minimum);
 
     uint8 public constant ACTION_SEND = 0;
     uint8 public constant ACTION_SWAP = 1;
@@ -49,11 +63,16 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
     uint8 public constant ACTION_UNWRAP = 5;
     uint8 public constant ACTION_PULL = 6;
     uint8 public constant ACTION_CREATE_POOL = 7;
+    uint8 public constant ACTION_DEPOSIT_VAULT = 8;
+    uint8 public constant ACTION_WITHDRAW_VAULT = 9;
+    uint8 public constant ACTION_CREATE_TOKEN = 10;
 
     uint256 public constant ALL = type(uint256).max;
     uint256 public constant LAST_TOKEN = 0;
     uint256 public constant MAX_USER_ACTIONS = 5;
     uint256 public constant BPS_DENOMINATOR = 10000;
+
+    address public constant NEW_TOKEN = address(0x0000000000000000000000000000000000000001);
 
     address public weth;
     address public treasury;
@@ -61,6 +80,8 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
     uint256 public baseTip;
     uint256 public perActionTip;
     uint256 public gasShareBps;
+    address public tokenFactory;
+    uint256 public createTokenFee;
 
     address[] public adapters;
     mapping(address => bool) public isAdapter;
@@ -68,6 +89,10 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
 
     uint256 private _lastTokenId;
     uint256 private _lastAmountOut;
+    uint256 private _tipReserved;
+    uint256 private _feeReserved;
+    address private _lastCreatedToken;
+    address private _lastCreatedPool;
 
     address[] private _touchedTokens;
     mapping(address => bool) private _isTouched;
@@ -80,6 +105,9 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
     event GasShareUpdated(uint256 oldGasShareBps, uint256 newGasShareBps);
     event AdapterAdded(address indexed adapter, string name);
     event AdapterRemoved(address indexed adapter);
+    event TokenFactoryUpdated(address indexed oldFactory, address indexed newFactory);
+    event CreateTokenFeeUpdated(uint256 oldFee, uint256 newFee);
+    event TokenCreated(address indexed creator, address indexed token, address indexed factory);
 
     struct Action {
         uint8 actionType;
@@ -97,9 +125,10 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
         weth = _weth;
         treasury = _treasury;
         minTip = _minTip;
-        baseTip = 0.000001 ether;
-        perActionTip = 0.0000001 ether;
-        gasShareBps = 1000;
+        baseTip = 0.000005 ether;
+        perActionTip = 0.0000005 ether;
+        gasShareBps = 1500;
+        createTokenFee = 0.001 ether;
     }
 
     function addAdapter(address adapter, string calldata name) external onlyOwner {
@@ -131,8 +160,8 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
         return adapters;
     }
 
-    function getAdapterCount() external view returns (uint256) {
-        return adapters.length;
+    function getAdapterCount() external view returns (address[] memory) {
+        return adapters;
     }
 
     function setWeth(address _weth) external onlyOwner {
@@ -169,7 +198,28 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
         emit GasShareUpdated(oldGasShareBps, _newGasShareBps);
     }
 
-    function previewDynamicTip(uint256 actionCount, uint256 estimatedGasFee) public view returns (uint256) {
+    function setTokenFactory(address _factory) external onlyOwner {
+        require(_factory != address(0), "Zero factory");
+        address oldFactory = tokenFactory;
+        tokenFactory = _factory;
+        emit TokenFactoryUpdated(oldFactory, _factory);
+    }
+
+    function setCreateTokenFee(uint256 _newFee) external onlyOwner {
+        uint256 oldFee = createTokenFee;
+        createTokenFee = _newFee;
+        emit CreateTokenFeeUpdated(oldFee, _newFee);
+    }
+
+    function getLastCreatedToken() external view returns (address) {
+        return _lastCreatedToken;
+    }
+
+    function getLastCreatedPool() external view returns (address) {
+        return _lastCreatedPool;
+    }
+
+    function _requiredTip(uint256 actionCount, uint256 estimatedGasFee) internal view returns (uint256) {
         if (actionCount > MAX_USER_ACTIONS) {
             revert MaxActionsExceeded(actionCount, MAX_USER_ACTIONS);
         }
@@ -179,6 +229,16 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
             return minTip;
         }
         return calculated;
+    }
+
+    function previewDynamicTip(uint256 actionCount, uint256 estimatedGasFee) public view returns (uint256) {
+        return _requiredTip(actionCount, estimatedGasFee);
+    }
+
+    function previewBundleCost(uint256 actionCount, uint256 estimatedGasFee, uint256 createTokenCount) public view returns (uint256 tip, uint256 factoryFees, uint256 total) {
+        tip = _requiredTip(actionCount, estimatedGasFee);
+        factoryFees = createTokenFee * createTokenCount;
+        total = tip + factoryFees;
     }
 
     function getTipConfig() external view returns (uint256, uint256, uint256, uint256) {
@@ -195,8 +255,19 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
         return count;
     }
 
+    function _countCreateToken(Action[] calldata actions) internal pure returns (uint256) {
+        uint256 count = 0;
+        for (uint256 i = 0; i < actions.length; i++) {
+            if (actions[i].actionType == ACTION_CREATE_TOKEN) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     function _trackToken(address token) internal {
         if (token == address(0)) return;
+        if (token == NEW_TOKEN) return;
         if (!_isTouched[token]) {
             _isTouched[token] = true;
             _touchedTokens.push(token);
@@ -210,19 +281,36 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
         delete _touchedTokens;
     }
 
+    function _ethAvailable() internal view returns (uint256) {
+        uint256 bal = address(this).balance;
+        if (bal <= _feeReserved) {
+            return 0;
+        }
+        return bal - _feeReserved;
+    }
+
+    function _resolveToken(address token) internal view returns (address) {
+        if (token == NEW_TOKEN) {
+            return _lastCreatedToken;
+        }
+        return token;
+    }
+
     function _resolveAmount(address token, uint256 amount) internal view returns (uint256) {
         if (amount == ALL) {
             if (token == address(0)) {
-                return address(this).balance;
+                return _ethAvailable();
             }
-            return IERC20(token).balanceOf(address(this));
+            address resolved = _resolveToken(token);
+            return IERC20(resolved).balanceOf(address(this));
         }
         return amount;
     }
 
     function _resolvePullAmount(address token, uint256 amount) internal view returns (uint256) {
         if (amount == ALL) {
-            return IERC20(token).balanceOf(msg.sender);
+            address resolved = _resolveToken(token);
+            return IERC20(resolved).balanceOf(msg.sender);
         }
         return amount;
     }
@@ -237,34 +325,32 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
         return tokenIdInput;
     }
 
-    function executeActions(Action[] calldata actions, bool atomic, address referrer) external payable nonReentrant {
+    function executeActions(Action[] calldata actions, bool atomic, address referrer, uint256 estimatedGasFee) external payable nonReentrant {
         uint256 userActionCount = _countUserActions(actions);
-        uint256 requiredTip = baseTip + (perActionTip * userActionCount);
-        if (requiredTip < minTip) {
-            requiredTip = minTip;
+        uint256 requiredTip = _requiredTip(userActionCount, estimatedGasFee);
+        uint256 createCount = _countCreateToken(actions);
+        uint256 requiredTotal = requiredTip + (createTokenFee * createCount);
+        if (msg.value < requiredTotal) {
+            revert TipBelowMinimum(msg.value, requiredTotal);
         }
-        if (msg.value < requiredTip) {
-            revert TipBelowMinimum(msg.value, requiredTip);
-        }
-        _executeBundle(actions, atomic, referrer, msg.value);
+        _executeBundle(actions, atomic, referrer, requiredTip, createCount);
     }
 
-    function executeActionsWithTip(Action[] calldata actions, bool atomic, address referrer, uint256 userTip) external payable nonReentrant {
+    function executeActionsWithTip(Action[] calldata actions, bool atomic, address referrer, uint256 userTip, uint256 estimatedGasFee) external payable nonReentrant {
         uint256 userActionCount = _countUserActions(actions);
-        uint256 requiredTip = baseTip + (perActionTip * userActionCount);
-        if (requiredTip < minTip) {
-            requiredTip = minTip;
-        }
+        uint256 requiredTip = _requiredTip(userActionCount, estimatedGasFee);
         if (userTip < requiredTip) {
             revert TipBelowMinimum(userTip, requiredTip);
         }
-        if (msg.value < userTip) {
-            revert TipBelowMinimum(msg.value, userTip);
+        uint256 createCount = _countCreateToken(actions);
+        uint256 requiredTotal = userTip + (createTokenFee * createCount);
+        if (msg.value < requiredTotal) {
+            revert TipBelowMinimum(msg.value, requiredTotal);
         }
-        _executeBundle(actions, atomic, referrer, userTip);
+        _executeBundle(actions, atomic, referrer, userTip, createCount);
     }
 
-    function _executeBundle(Action[] calldata actions, bool atomic, address referrer, uint256 tipToPay) internal {
+    function _executeBundle(Action[] calldata actions, bool atomic, address referrer, uint256 tipToPay, uint256 createCount) internal {
         referrer;
         uint256 userActionCount = 0;
         bool hasAddLiquidity = false;
@@ -292,6 +378,10 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
 
         _lastTokenId = 0;
         _lastAmountOut = 0;
+        _lastCreatedToken = address(0);
+        _lastCreatedPool = address(0);
+        _tipReserved = tipToPay;
+        _feeReserved = tipToPay + (createTokenFee * createCount);
         _clearTouched();
 
         for (uint256 i = 0; i < actions.length; i++) {
@@ -304,6 +394,10 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
             }
         }
 
+        if (_lastCreatedToken != address(0)) {
+            _trackToken(_lastCreatedToken);
+        }
+
         for (uint256 i = 0; i < _touchedTokens.length; i++) {
             address token = _touchedTokens[i];
             uint256 bal = IERC20(token).balanceOf(address(this));
@@ -312,6 +406,8 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
             }
         }
         _clearTouched();
+        _tipReserved = 0;
+        _feeReserved = 0;
 
         if (tipToPay > 0 && address(this).balance >= tipToPay) {
             (bool sent, ) = payable(treasury).call{value: tipToPay}("");
@@ -348,36 +444,44 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
             return _doPull(a);
         } else if (a.actionType == ACTION_CREATE_POOL) {
             return _doCreatePool(a);
+        } else if (a.actionType == ACTION_DEPOSIT_VAULT) {
+            return _doDepositVault(a);
+        } else if (a.actionType == ACTION_WITHDRAW_VAULT) {
+            return _doWithdrawVault(a);
+        } else if (a.actionType == ACTION_CREATE_TOKEN) {
+            return _doCreateToken(a);
         }
         return false;
     }
 
     function _doSend(Action calldata a) internal returns (bool) {
+        address tokenA = _resolveToken(a.tokenA);
         uint256 amount = _resolveAmount(a.tokenA, a.amountA);
-        if (a.tokenA == address(0)) {
-            if (address(this).balance < amount) return false;
+        if (tokenA == address(0)) {
+            if (_ethAvailable() < amount) return false;
             (bool sent, ) = payable(a.to).call{value: amount}("");
             return sent;
         } else {
-            if (IERC20(a.tokenA).balanceOf(address(this)) < amount) return false;
-            IERC20(a.tokenA).safeTransfer(a.to, amount);
+            if (IERC20(tokenA).balanceOf(address(this)) < amount) return false;
+            IERC20(tokenA).safeTransfer(a.to, amount);
             return true;
         }
     }
 
     function _doPull(Action calldata a) internal returns (bool) {
-        if (a.tokenA == address(0)) return false;
+        address tokenA = _resolveToken(a.tokenA);
+        if (tokenA == address(0)) return false;
         uint256 amount = _resolvePullAmount(a.tokenA, a.amountA);
         if (amount == 0) return false;
-        if (IERC20(a.tokenA).balanceOf(msg.sender) < amount) return false;
-        if (IERC20(a.tokenA).allowance(msg.sender, address(this)) < amount) return false;
-        IERC20(a.tokenA).safeTransferFrom(msg.sender, address(this), amount);
+        if (IERC20(tokenA).balanceOf(msg.sender) < amount) return false;
+        if (IERC20(tokenA).allowance(msg.sender, address(this)) < amount) return false;
+        IERC20(tokenA).safeTransferFrom(msg.sender, address(this), amount);
         return true;
     }
 
     function _doWrap(Action calldata a) internal returns (bool) {
         uint256 amount = _resolveAmount(address(0), a.amountA);
-        if (address(this).balance < amount) return false;
+        if (_ethAvailable() < amount) return false;
         IWETH(weth).deposit{value: amount}();
         return true;
     }
@@ -393,10 +497,26 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
         if (!isAdapter[a.adapter]) {
             revert AdapterNotRegistered(a.adapter);
         }
+        address tokenA = _resolveToken(a.tokenA);
+        address tokenB = _resolveToken(a.tokenB);
         uint256 amountIn = _resolveAmount(a.tokenA, a.amountA);
-        if (IERC20(a.tokenA).balanceOf(address(this)) < amountIn) return false;
-        IERC20(a.tokenA).forceApprove(a.adapter, amountIn);
-        try ISwapAdapter(a.adapter).swap(a.tokenA, a.tokenB, amountIn, 0, a.deadline, a.data) returns (uint256 out) {
+        if (tokenA == address(0)) {
+            if (_ethAvailable() < amountIn) return false;
+        } else {
+            if (IERC20(tokenA).balanceOf(address(this)) < amountIn) return false;
+        }
+        if (tokenA == address(0)) {
+            IWETH(weth).deposit{value: amountIn}();
+            IERC20(weth).forceApprove(a.adapter, amountIn);
+            try ISwapAdapter(a.adapter).swap(weth, tokenB, amountIn, 0, a.deadline, a.data) returns (uint256 out) {
+                _lastAmountOut = out;
+                return true;
+            } catch {
+                return false;
+            }
+        }
+        IERC20(tokenA).forceApprove(a.adapter, amountIn);
+        try ISwapAdapter(a.adapter).swap(tokenA, tokenB, amountIn, 0, a.deadline, a.data) returns (uint256 out) {
             _lastAmountOut = out;
             return true;
         } catch {
@@ -408,13 +528,23 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
         if (!isAdapter[a.adapter]) {
             revert AdapterNotRegistered(a.adapter);
         }
+        address tokenA = _resolveToken(a.tokenA);
+        address tokenB = _resolveToken(a.tokenB);
         uint256 amountA = _resolveAmount(a.tokenA, a.amountA);
         uint256 amountB = _resolveAmount(a.tokenB, a.amountB);
-        if (IERC20(a.tokenA).balanceOf(address(this)) < amountA) return false;
-        if (IERC20(a.tokenB).balanceOf(address(this)) < amountB) return false;
-        IERC20(a.tokenA).forceApprove(a.adapter, amountA);
-        IERC20(a.tokenB).forceApprove(a.adapter, amountB);
-        try ILiquidityAdapter(a.adapter).addLiquidity(a.tokenA, a.tokenB, amountA, amountB, 0, 0, a.deadline, a.data) returns (uint256, uint256, uint256) {
+        if (tokenA == address(0)) {
+            if (_ethAvailable() < amountA) return false;
+        } else {
+            if (IERC20(tokenA).balanceOf(address(this)) < amountA) return false;
+        }
+        if (tokenB == address(0)) {
+            if (_ethAvailable() < amountB) return false;
+        } else {
+            if (IERC20(tokenB).balanceOf(address(this)) < amountB) return false;
+        }
+        IERC20(tokenA).forceApprove(a.adapter, amountA);
+        IERC20(tokenB).forceApprove(a.adapter, amountB);
+        try ILiquidityAdapter(a.adapter).addLiquidity(tokenA, tokenB, amountA, amountB, 0, 0, a.deadline, a.data) returns (uint256, uint256, uint256) {
             try IAdapterWithLastToken(a.adapter).lastMintedTokenId() returns (uint256 tid) {
                 if (tid != 0) {
                     _lastTokenId = tid;
@@ -448,11 +578,68 @@ contract MerkleBundlerV5 is Ownable, ReentrancyGuard {
         if (!isAdapter[a.adapter]) {
             revert AdapterNotRegistered(a.adapter);
         }
-        if (a.tokenA == address(0) || a.tokenB == address(0)) return false;
+        address tokenA = _resolveToken(a.tokenA);
+        address tokenB = _resolveToken(a.tokenB);
+        if (tokenA == address(0) || tokenB == address(0)) return false;
         (uint24 fee, uint160 sqrtPriceX96) = abi.decode(a.data, (uint24, uint160));
-        try ICreatePoolAdapter(a.adapter).createPool(a.tokenA, a.tokenB, fee, sqrtPriceX96) returns (address pool) {
-            return pool != address(0);
+        try ICreatePoolAdapter(a.adapter).createPool(tokenA, tokenB, fee, sqrtPriceX96) returns (address pool) {
+            if (pool != address(0)) {
+                _lastCreatedPool = pool;
+                return true;
+            }
+            return false;
         } catch {
+            return false;
+        }
+    }
+
+    function _doDepositVault(Action calldata a) internal returns (bool) {
+        address vault = _resolveToken(a.tokenA);
+        address asset = _resolveToken(a.tokenB);
+        if (vault == address(0) || asset == address(0)) return false;
+        uint256 amount = _resolveAmount(a.tokenB, a.amountA);
+        if (amount == 0) return false;
+        if (IERC20(asset).balanceOf(address(this)) < amount) return false;
+        address receiver = a.to == address(0) ? msg.sender : a.to;
+        IERC20(asset).forceApprove(vault, amount);
+        try IVault(vault).deposit(amount, receiver) returns (uint256 shares) {
+            return shares > 0;
+        } catch {
+            return false;
+        }
+    }
+
+    function _doWithdrawVault(Action calldata a) internal returns (bool) {
+        address vault = _resolveToken(a.tokenA);
+        if (vault == address(0)) return false;
+        uint256 shares = _resolveAmount(a.tokenA, a.amountA);
+        if (shares == 0) return false;
+        if (IERC20(vault).balanceOf(address(this)) < shares) return false;
+        address receiver = a.to == address(0) ? msg.sender : a.to;
+        IERC20(vault).forceApprove(vault, shares);
+        try IVault(vault).redeem(shares, receiver, address(this)) returns (uint256 assetsOut) {
+            return assetsOut > 0;
+        } catch {
+            return false;
+        }
+    }
+
+    function _doCreateToken(Action calldata a) internal returns (bool) {
+        if (tokenFactory == address(0)) {
+            revert FactoryNotSet();
+        }
+        (string memory name, string memory symbol, uint256 initialSupply, uint8 decimals_, bool mintable, string memory logoURI) = abi.decode(a.data, (string, string, uint256, uint8, bool, string));
+        if (bytes(name).length == 0 || bytes(symbol).length == 0 || initialSupply == 0) return false;
+        if (_feeReserved < createTokenFee) return false;
+        _feeReserved -= createTokenFee;
+        try ITokenFactory(tokenFactory).createToken{value: createTokenFee}(name, symbol, initialSupply, decimals_, mintable, logoURI) returns (address token) {
+            if (token == address(0)) return false;
+            _lastCreatedToken = token;
+            _trackToken(token);
+            emit TokenCreated(msg.sender, token, tokenFactory);
+            return true;
+        } catch {
+            _feeReserved += createTokenFee;
             return false;
         }
     }

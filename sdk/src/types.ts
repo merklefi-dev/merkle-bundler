@@ -20,10 +20,10 @@ export type BundleAction = {
 export type CreateTokenParams = {
   name: string;
   symbol: string;
-  totalSupply: bigint;
+  initialSupply: bigint;
   decimals: number;
-  description: string;
-  website: string;
+  mintable: boolean;
+  logoURI: string;
 };
 
 export type BundleResult = {

@@ -3,10 +3,10 @@ import { TOKEN_FACTORY } from "./constants";
 import type { CreateTokenParams } from "./types";
 
 const FACTORY_ABI = [
-  "function createToken(string name, string symbol, uint256 totalSupply, uint8 decimals, string description, string website) external payable returns (address)",
+  "function createToken(string name, string symbol, uint256 initialSupply, uint8 decimals_, bool mintable, string logoURI) external payable returns (address)",
 ];
 
-export const CREATION_FEE = ethers.parseEther("0.0025");
+export const CREATION_FEE = ethers.parseEther("0.001");
 
 export async function createToken(
   signer: any,
@@ -16,10 +16,10 @@ export async function createToken(
   const tx = await factory.createToken(
     params.name,
     params.symbol,
-    params.totalSupply,
+    params.initialSupply,
     params.decimals,
-    params.description,
-    params.website,
+    params.mintable,
+    params.logoURI,
     { value: CREATION_FEE }
   );
   const receipt = await tx.wait();

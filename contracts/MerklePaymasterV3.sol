@@ -32,7 +32,7 @@ struct UserOperation {
     bytes signature;
 }
 
-contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
+contract MerklePaymasterV3 is Ownable, ReentrancyGuard, Pausable {
     using SafeERC20 for IERC20;
 
     error PaymasterNotSponsored();
@@ -46,7 +46,11 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
     address public usdc;
     address public ethUsdOracle;
     address public treasury;
+    address public bundler;
     uint256 public markupBps;
+    uint256 public gasShareBps;
+    uint256 public baseTip;
+    uint256 public perActionTip;
     uint256 public maxCostUsdc;
     address public keeperBot;
     uint256 public dailyLimitUsdc;
@@ -56,22 +60,29 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
     mapping(address => bool) public isSponsored;
 
     event Sponsored(address indexed account, bool sponsored);
-    event GasPaid(address indexed user, uint256 gasCostEth, uint256 usdcCharged, uint256 markupUsdc);
+    event GasPaid(address indexed user, uint256 gasCostEth, uint256 usdcCharged, uint256 markupUsdc, uint256 tipEth);
     event DepositAdded(uint256 amount);
     event Withdrawn(uint256 amount, address indexed to);
     event UsdcWithdrawn(uint256 amount, address indexed to);
+    event KeeperSwapRequested(uint256 usdcAmount, address indexed keeper);
+    event KeeperDepositRefilled(uint256 ethAmount);
 
     constructor(
         address _entryPoint,
         address _usdc,
         address _ethUsdOracle,
-        address _treasury
+        address _treasury,
+        address _bundler
     ) Ownable(msg.sender) {
         entryPoint = _entryPoint;
         usdc = _usdc;
         ethUsdOracle = _ethUsdOracle;
         treasury = _treasury;
-        markupBps = 1000;
+        bundler = _bundler;
+        markupBps = 1500;
+        gasShareBps = 1500;
+        baseTip = 0.000005 ether;
+        perActionTip = 0.0000005 ether;
         maxCostUsdc = 50 * 1e18;
         dailyLimitUsdc = 100 * 1e18;
         currentDay = block.timestamp / 1 days;
@@ -80,6 +91,23 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
     function setMarkupBps(uint256 _markupBps) external onlyOwner {
         require(_markupBps <= 5000, "Markup too high");
         markupBps = _markupBps;
+    }
+
+    function setGasShareBps(uint256 _gasShareBps) external onlyOwner {
+        require(_gasShareBps <= 10000, "Gas share too high");
+        gasShareBps = _gasShareBps;
+    }
+
+    function setBaseTip(uint256 _baseTip) external onlyOwner {
+        baseTip = _baseTip;
+    }
+
+    function setPerActionTip(uint256 _perActionTip) external onlyOwner {
+        perActionTip = _perActionTip;
+    }
+
+    function setBundler(address _bundler) external onlyOwner {
+        bundler = _bundler;
     }
 
     function setMaxCostUsdc(uint256 _maxCostUsdc) external onlyOwner {
@@ -118,11 +146,25 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
         return uint256(price) * (10 ** (18 - oracleDecimals));
     }
 
-    function estimateUsdcCost(uint256 gasCostEth) public view returns (uint256 usdcCost, uint256 markup) {
+    function previewBundlerTip(uint256 actionCount, uint256 estimatedGasFee) public view returns (uint256) {
+        uint256 gasShare = (estimatedGasFee * gasShareBps) / 10000;
+        return baseTip + gasShare + (perActionTip * actionCount);
+    }
+
+    function estimateUsdcCost(uint256 gasCostEth, uint256 actionCount, uint256 estimatedGasFee) public view returns (uint256 usdcCost, uint256 markup, uint256 tipEth) {
+        tipEth = previewBundlerTip(actionCount, estimatedGasFee);
+        uint256 totalEth = gasCostEth + tipEth;
         uint256 ethPrice = getEthPriceUsd();
-        uint256 baseCost = (gasCostEth * ethPrice) / 1 ether;
+        uint256 baseCost = (totalEth * ethPrice) / 1 ether;
         markup = (baseCost * markupBps) / 10000;
         usdcCost = baseCost + markup;
+    }
+
+    function decodePaymasterData(bytes calldata paymasterAndData) public pure returns (uint256 actionCount, uint256 estimatedGasFee) {
+        if (paymasterAndData.length >= 84) {
+            actionCount = uint256(bytes32(paymasterAndData[20:52]));
+            estimatedGasFee = uint256(bytes32(paymasterAndData[52:84]));
+        }
     }
 
     function validatePaymasterUserOp(
@@ -133,11 +175,12 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
         if (msg.sender != entryPoint) revert OnlyEntryPoint(msg.sender);
         address user = userOp.sender;
         if (!isSponsored[user]) revert PaymasterNotSponsored();
-        (uint256 usdcCost, ) = estimateUsdcCost(maxCostEth);
+        (uint256 actionCount, uint256 estimatedGasFee) = decodePaymasterData(userOp.paymasterAndData);
+        (uint256 usdcCost, , ) = estimateUsdcCost(maxCostEth, actionCount, estimatedGasFee);
         if (usdcCost > maxCostUsdc) revert MaxCostExceeded(usdcCost, maxCostUsdc);
         uint256 balance = IERC20(usdc).balanceOf(user);
         if (balance < usdcCost) revert InsufficientUSDC(balance, usdcCost);
-        return (abi.encode(user, usdcCost), 0);
+        return (abi.encode(user, usdcCost, actionCount, estimatedGasFee), 0);
     }
 
     function postOp(
@@ -147,8 +190,8 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
     ) external nonReentrant whenNotPaused {
         if (msg.sender != entryPoint) revert OnlyEntryPoint(msg.sender);
         mode;
-        (address user, uint256 estimatedCost) = abi.decode(context, (address, uint256));
-        (uint256 usdcCost, uint256 markup) = estimateUsdcCost(actualGasCost);
+        (address user, uint256 estimatedCost, uint256 actionCount, uint256 estimatedGasFee) = abi.decode(context, (address, uint256, uint256, uint256));
+        (uint256 usdcCost, uint256 markup, uint256 tipEth) = estimateUsdcCost(actualGasCost, actionCount, estimatedGasFee);
         if (usdcCost > estimatedCost) {
             usdcCost = estimatedCost;
             markup = 0;
@@ -163,8 +206,10 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
         }
         spentTodayUsdc += usdcCost;
         IERC20(usdc).safeTransferFrom(user, address(this), usdcCost);
-        IERC20(usdc).safeTransfer(treasury, markup);
-        emit GasPaid(user, actualGasCost, usdcCost, markup);
+        if (markup > 0) {
+            IERC20(usdc).safeTransfer(treasury, markup);
+        }
+        emit GasPaid(user, actualGasCost, usdcCost, markup, tipEth);
     }
 
     function deposit() external payable onlyOwner {
@@ -188,6 +233,14 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
         uint256 balance = IERC20(usdc).balanceOf(address(this));
         require(balance >= usdcAmount, "Insufficient USDC in paymaster");
         IERC20(usdc).safeTransfer(msg.sender, usdcAmount);
+        emit KeeperSwapRequested(usdcAmount, msg.sender);
+    }
+
+    function keeperRefillDeposit() external payable {
+        require(msg.sender == keeperBot || msg.sender == owner(), "Not keeper");
+        require(msg.value > 0, "Zero ETH");
+        IEntryPoint(entryPoint).depositTo{value: msg.value}(address(this));
+        emit KeeperDepositRefilled(msg.value);
     }
 
     function getDeposit() external view returns (uint256) {

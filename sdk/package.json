@@ -1,14 +1,43 @@
 {
   "name": "@merklefi/sdk",
   "version": "0.1.0",
-  "description": "MerkleFi Bundler SDK - bundle multiple transactions into one",
+  "description": "MerkleFi Bundler SDK - bundle multiple transactions into one on Arbitrum",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
   "scripts": {
-    "build": "tsc"
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "merklefi",
+    "bundler",
+    "arbitrum",
+    "erc-4337",
+    "account-abstraction",
+    "uniswap",
+    "defi"
+  ],
+  "author": "MerkleFi",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/merklefi-dev/MerkleFi.git"
+  },
+  "homepage": "https://github.com/merklefi-dev/MerkleFi#readme",
+  "bugs": {
+    "url": "https://github.com/merklefi-dev/MerkleFi/issues"
   },
   "dependencies": {
     "ethers": "^6.13.0"

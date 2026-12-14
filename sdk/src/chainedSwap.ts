@@ -1,101 +1,68 @@
 import { ethers } from "ethers";
+import { ACTIONS, ADAPTERS, WETH, USDC } from "./constants.js";
+import type { Action } from "./types.js";
 
-export type ChainedSwapOption = "25" | "50" | "75" | "MAX" | "CUSTOM";
-
-export type ChainedSwapConfig = {
-  option: ChainedSwapOption;
-  customPercent?: number;
-  customAmount?: bigint;
-  totalBalance: bigint;
-  estimatedSecondSwapBalance: bigint;
-  slippageBps: number;
-};
-
-export function getChainedSwapAmount(config: ChainedSwapConfig): bigint {
-  const { option, customPercent, customAmount, totalBalance, estimatedSecondSwapBalance, slippageBps } = config;
-
-  if (slippageBps > 500) {
-    const maxCustom = BigInt(10000 - slippageBps - 200) * totalBalance / 10000n;
-    if (option === "CUSTOM" && customAmount) {
-      return customAmount > maxCustom ? maxCustom : customAmount;
-    }
-    if (option === "MAX") return totalBalance;
-  }
-
-  if (option === "25") return totalBalance * 25n / 100n;
-  if (option === "50") return totalBalance * 50n / 100n;
-  if (option === "75") return totalBalance * 75n / 100n;
-  if (option === "MAX") return totalBalance;
-  if (option === "CUSTOM") {
-    if (customAmount !== undefined) {
-      const max95 = totalBalance * 95n / 100n;
-      if (customAmount > max95) throw new Error("Custom max 95% of total estimated balance");
-      if (customAmount <= 0n) throw new Error("Custom must be > 0");
-      return customAmount;
-    }
-    const pct = customPercent || 0;
-    if (pct > 95) throw new Error("Custom max 95% of total estimated balance");
-    if (pct <= 0) throw new Error("Custom must be > 0%");
-    return totalBalance * BigInt(Math.floor(pct * 100)) / 10000n;
-  }
-  throw new Error("Unknown chained swap option");
-}
-
-export function getSlippageForPair(tokenA: string, tokenB: string): number {
-  const pair = `${tokenA}/${tokenB}`;
-  if (pair === "WETH/USDC" || pair === "USDC/WETH") return 50;
-  if (pair.includes("NVDAx") || pair.includes("SPYx") || pair.includes("TSLAx")) return 100;
-  return 200;
-}
-
-export function getMinAmountOut(estimate: bigint, slippageBps: number): bigint {
-  return estimate * BigInt(10000 - slippageBps) / 10000n;
-}
-
-export function buildChainedSwapActions(params: {
-  adapter: string;
-  tokenA: string;
+export interface ChainedSwapParams {
+  tokenIn: string;
   tokenMid: string;
-  tokenB: string;
-  amountInFirst: bigint;
-  amountInSecond: bigint;
-  minOutFirst: bigint;
-  minOutSecond: bigint;
-  feeFirst: number;
-  feeSecond: number;
-  recipient: string;
-}) {
-  const { adapter, tokenA, tokenMid, tokenB, amountInFirst, amountInSecond, minOutFirst, minOutSecond, feeFirst, feeSecond, recipient } = params;
-  return [
-    {
-      actionType: 1,
-      adapter,
-      tokenA,
-      tokenB: tokenMid,
-      amountIn: amountInFirst,
-      amountOutMin: minOutFirst,
-      fee: feeFirst,
-      recipient,
-      extraData: "0x",
-      deadline: Math.floor(Date.now() / 1000) + 3600,
-      value: 0n,
-      amountA: amountInFirst,
-      amountB: 0n,
-    },
-    {
-      actionType: 1,
-      adapter,
-      tokenA: tokenMid,
-      tokenB,
-      amountIn: amountInSecond,
-      amountOutMin: minOutSecond,
-      fee: feeSecond,
-      recipient,
-      extraData: "0x",
-      deadline: Math.floor(Date.now() / 1000) + 3600,
-      value: 0n,
-      amountA: amountInSecond,
-      amountB: 0n,
-    },
-  ];
+  tokenOut: string;
+  amountIn: bigint;
+  to: string;
+  adapter?: string;
+  adapterMid?: string;
+  deadline?: number;
+}
+
+export function buildChainedSwapActions(p: ChainedSwapParams): Action[] {
+  const adapter1 = p.adapter ?? ADAPTERS.UniswapV3;
+  const adapter2 = p.adapterMid ?? ADAPTERS.UniswapV3;
+  const deadline = p.deadline ?? Math.floor(Date.now() / 1000) + 3600;
+
+  const pull: Action = {
+    actionType: ACTIONS.PULL,
+    adapter: ethers.ZeroAddress,
+    tokenA: p.tokenIn,
+    tokenB: ethers.ZeroAddress,
+    to: ethers.ZeroAddress,
+    amountA: p.amountIn,
+    amountB: 0n,
+    deadline,
+    data: "0x"
+  };
+
+  const swap1: Action = {
+    actionType: ACTIONS.SWAP,
+    adapter: adapter1,
+    tokenA: p.tokenIn,
+    tokenB: p.tokenMid,
+    to: ethers.ZeroAddress,
+    amountA: p.amountIn,
+    amountB: 0n,
+    deadline,
+    data: ethers.AbiCoder.defaultAbiCoder().encode(["uint24"], [3000])
+  };
+
+  const swap2: Action = {
+    actionType: ACTIONS.SWAP,
+    adapter: adapter2,
+    tokenA: p.tokenMid,
+    tokenB: p.tokenOut,
+    to: p.to,
+    amountA: 0n,
+    amountB: 0n,
+    deadline,
+    data: ethers.AbiCoder.defaultAbiCoder().encode(["uint24"], [3000])
+  };
+
+  return [pull, swap1, swap2];
+}
+
+export function buildWethToUsdcToNvdaActions(amountIn: bigint, to: string, nvdaAddress: string): Action[] {
+  return buildChainedSwapActions({
+    tokenIn: WETH,
+    tokenMid: USDC,
+    tokenOut: nvdaAddress,
+    amountIn,
+    to
+  });
 }

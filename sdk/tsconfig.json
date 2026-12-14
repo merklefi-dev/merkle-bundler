@@ -12,6 +12,6 @@
     "rootDir": "./src",
     "verbatimModuleSyntax": false
   },
-  "include": ["src"],
+  "include": ["src", "test/test-debug-single.mjs"],
   "exclude": ["node_modules", "dist", "tests"]
 }

@@ -1,28 +1,43 @@
 import { ethers } from "ethers";
-import { TOKEN_FACTORY } from "./constants";
-import type { CreateTokenParams } from "./types";
+import { ACTIONS, CREATE_TOKEN_FEE } from "./constants.js";
+import type { Action, CreateTokenParams, BundleResult } from "./types.js";
+import { executeBundle } from "./executeBundle.js";
 
-const FACTORY_ABI = [
-  "function createToken(string name, string symbol, uint256 initialSupply, uint8 decimals_, bool mintable, string logoURI) external payable returns (address)",
-];
+export const CREATION_FEE = CREATE_TOKEN_FEE;
 
-export const CREATION_FEE = ethers.parseEther("0.001");
+export function buildCreateTokenAction(p: CreateTokenParams): Action {
+  const deadline = (p as any).deadline ?? Math.floor(Date.now() / 1000) + 3600;
 
-export async function createToken(
-  signer: any,
-  params: CreateTokenParams
-) {
-  const factory = new ethers.Contract(TOKEN_FACTORY, FACTORY_ABI, signer);
-  const tx = await factory.createToken(
-    params.name,
-    params.symbol,
-    params.initialSupply,
-    params.decimals,
-    params.mintable,
-    params.logoURI,
-    { value: CREATION_FEE }
+  const data = ethers.AbiCoder.defaultAbiCoder().encode(
+    ["string", "string", "uint256", "uint8", "bool", "string"],
+    [
+      p.name,
+      p.symbol,
+      p.initialSupply ?? p.supply ?? 0n,
+      p.decimals ?? 18,
+      (p as any).mintable ?? false,
+      (p as any).logoURI ?? ""
+    ]
   );
-  const receipt = await tx.wait();
-  console.log("Token created, tx:", receipt.hash);
-  return receipt;
+
+  return {
+    actionType: ACTIONS.CREATE_TOKEN,
+    adapter: ethers.ZeroAddress,
+    tokenA: ethers.ZeroAddress,
+    tokenB: ethers.ZeroAddress,
+    to: p.to ?? p.recipient ?? ethers.ZeroAddress,
+    amountA: CREATE_TOKEN_FEE,
+    amountB: 0n,
+    deadline,
+    data
+  };
+}
+
+export async function createToken(signer: ethers.Signer, p: CreateTokenParams): Promise<BundleResult> {
+  const action = buildCreateTokenAction(p);
+  return executeBundle(signer, [action], { atomic: false });
+}
+
+export function getCreateTokenFee(): bigint {
+  return CREATE_TOKEN_FEE;
 }

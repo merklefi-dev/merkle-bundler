@@ -1,4 +1,5 @@
 import { ethers } from "ethers";
+import { ADAPTERS } from "./constants";
 
 export type DexName = "UniswapV3" | "CamelotV3" | "PancakeV3" | "SushiV3" | "CamelotV2";
 
@@ -17,16 +18,16 @@ export interface BestPool extends PoolCandidate {
 
 export interface DexConfig {
   name: DexName;
-  factory: string;
+  adapter: string;
   isV2: boolean;
 }
 
 export const DEXES: DexConfig[] = [
-  { name: "UniswapV3", factory: "0x248AB79Bbb9bC29bB72f7Cd42F17e054Fc40188e", isV2: false },
-  { name: "CamelotV3", factory: "0x1a3c9B1d2F0527F839fEEC0F2c8C4A8A4A3A8B2C", isV2: false },
-  { name: "PancakeV3", factory: "0x0BF500E8E9B9dE2e0B2a0A1B0a0A0A0A0A0A0A0", isV2: false },
-  { name: "SushiV3", factory: "0x1F98431c8aD98523631AE4a59f267346ea31F984", isV2: false },
-  { name: "CamelotV2", factory: "0xA468a2D6A9c0D5e5e6a5f4f4f4f4f4f4f4f4f4f4f4f4", isV2: true },
+  { name: "UniswapV3", adapter: ADAPTERS.UniswapV3, isV2: false },
+  { name: "CamelotV3", adapter: ADAPTERS.CamelotV3, isV2: false },
+  { name: "PancakeV3", adapter: ADAPTERS.PancakeV3, isV2: false },
+  { name: "SushiV3", adapter: ADAPTERS.SushiV3, isV2: false },
+  { name: "CamelotV2", adapter: ADAPTERS.CamelotV2, isV2: true },
 ];
 
 export const FEE_TIERS = [100, 500, 3000, 10000];
@@ -52,18 +53,34 @@ const V2_PAIR_ABI = [
   "function token1() view returns (address)",
 ];
 
+const ADAPTER_ABI = [
+  "function factory() view returns (address)",
+];
+
 function sortTokens(a: string, b: string): [string, string] {
   return a.toLowerCase() < b.toLowerCase() ? [a, b] : [b, a];
+}
+
+async function getFactoryForDex(provider: ethers.Provider, dex: DexConfig): Promise<string | null> {
+  try {
+    const adapter = new ethers.Contract(dex.adapter, ADAPTER_ABI, provider);
+    const factory: string = await adapter.factory();
+    if (!factory || factory === ethers.ZeroAddress) return null;
+    return factory;
+  } catch {
+    return null;
+  }
 }
 
 async function checkV3Pool(
   provider: ethers.Provider,
   dex: DexConfig,
+  factoryAddress: string,
   tokenA: string,
   tokenB: string,
   fee: number
 ): Promise<PoolCandidate | null> {
-  const factory = new ethers.Contract(dex.factory, V3_FACTORY_ABI, provider);
+  const factory = new ethers.Contract(factoryAddress, V3_FACTORY_ABI, provider);
   const poolAddress: string = await factory.getPool(tokenA, tokenB, fee);
   if (poolAddress === ethers.ZeroAddress) return null;
   const pool = new ethers.Contract(poolAddress, V3_POOL_ABI, provider);
@@ -76,10 +93,11 @@ async function checkV3Pool(
 async function checkV2Pool(
   provider: ethers.Provider,
   dex: DexConfig,
+  factoryAddress: string,
   tokenA: string,
   tokenB: string
 ): Promise<PoolCandidate | null> {
-  const factory = new ethers.Contract(dex.factory, V2_FACTORY_ABI, provider);
+  const factory = new ethers.Contract(factoryAddress, V2_FACTORY_ABI, provider);
   const pairAddress: string = await factory.getPair(tokenA, tokenB);
   if (pairAddress === ethers.ZeroAddress) return null;
   const pair = new ethers.Contract(pairAddress, V2_PAIR_ABI, provider);
@@ -98,11 +116,13 @@ export async function findAllPools(
   const results: PoolCandidate[] = [];
   const tasks: Promise<PoolCandidate | null>[] = [];
   for (const dex of DEXES) {
+    const factoryAddress = await getFactoryForDex(provider, dex);
+    if (!factoryAddress) continue;
     if (dex.isV2) {
-      tasks.push(checkV2Pool(provider, dex, tokenA, tokenB));
+      tasks.push(checkV2Pool(provider, dex, factoryAddress, tokenA, tokenB));
     } else {
       for (const fee of FEE_TIERS) {
-        tasks.push(checkV3Pool(provider, dex, tokenA, tokenB, fee));
+        tasks.push(checkV3Pool(provider, dex, factoryAddress, tokenA, tokenB, fee));
       }
     }
   }
@@ -136,15 +156,4 @@ export async function findBestRoute(
   tokenOut: string
 ): Promise<BestPool | null> {
   return findBestPool(provider, tokenIn, tokenOut);
-}
-
-export async function getQuote(
-  provider: ethers.Provider,
-  tokenIn: string,
-  tokenOut: string,
-  amountIn: bigint
-): Promise<{ bestPool: BestPool | null; amountOut: bigint }> {
-  const bestPool = await findBestPool(provider, tokenIn, tokenOut);
-  if (!bestPool) return { bestPool: null, amountOut: 0n };
-  return { bestPool, amountOut: amountIn };
 }

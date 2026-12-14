@@ -40,6 +40,7 @@
     "url": "https://github.com/merklefi-dev/MerkleFi/issues"
   },
   "dependencies": {
+    "dotenv": "^18.0.10",
     "ethers": "^6.13.0"
   },
   "devDependencies": {

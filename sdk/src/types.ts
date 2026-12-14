@@ -1,11 +1,4 @@
-export type RouteResult = {
-  dex: string;
-  adapter: string;
-  amountOut: bigint;
-  fee: number;
-};
-
-export type BundleAction = {
+export interface Action {
   actionType: number;
   adapter: string;
   tokenA: string;
@@ -15,17 +8,42 @@ export type BundleAction = {
   amountB: bigint;
   deadline: number;
   data: string;
-};
+}
 
-export type CreateTokenParams = {
+export type BundleAction = Action;
+
+export interface CreateTokenParams {
   name: string;
   symbol: string;
-  initialSupply: bigint;
-  decimals: number;
-  mintable: boolean;
-  logoURI: string;
-};
+  decimals?: number;
+  initialSupply?: bigint;
+  supply?: bigint;
+  to?: string;
+  recipient?: string;
+  mintable?: boolean;
+  logoURI?: string;
+  [key: string]: any;
+}
 
-export type BundleResult = {
+export interface RouteResult {
+  adapter: string;
+  tokenIn: string;
+  tokenOut: string;
+  amountIn?: bigint;
+  amountOut?: bigint;
+  amountA?: bigint;
+  amountB?: bigint;
+  fee?: number;
+  path?: string[];
+  [key: string]: any;
+}
+
+export interface BundleResult {
   hash: string;
-};
+  receipt: any;
+  tip: bigint;
+  factoryFees: bigint;
+  valueSent: bigint;
+  successes: boolean[];
+  atomic: boolean;
+} 

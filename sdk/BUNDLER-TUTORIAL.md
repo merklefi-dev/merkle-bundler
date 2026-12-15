@@ -61,6 +61,7 @@ Verified transactions:
 - Swap: see TX below
 - Token Launch Full: `CREATE_TOKEN -> CREATE_POOL -> ADD_LP` in 1 run, token `Test7771221 / T7771221` at `0x46c04a67003d19065d917b013ab28459E62e0DDc`
 - Test 50 Bundle: `50/50 PASS` via SDK DIRECT (odd = ATOMIC, even = NON-ATOMIC)
+- SEND via public npm `@merklefi/sdk@0.1.1` (fresh folder, NOT local SDK): NON-ATOMIC + ATOMIC both `Success` on Arbiscan Sepolia, see section `Verified via public npm 0.1.1` below
 
 Verified swap transaction:
 
@@ -95,13 +96,6 @@ Use npm - `0.1.1` is the fixed version, already published for public use.
 ```bash
 npm init -y
 npm install @merklefi/sdk@0.1.1 ethers dotenv
-```
-
-For local development (if you are editing the SDK itself):
-
-```bash
-cd D:\MerkleFi\sdk
-npm run build
 ```
 
 Verify the dist is fresh: after `npm run build`, `dist/executeBundle.js` must contain no `console.log("DEBUG` and `gasLimit` must be `5000000`, not `500000`.
@@ -244,6 +238,11 @@ await executeBundle(wallet, actions, { atomic: false }); // 1 failure = others s
 ```
 
 Do NOT trust a `PASS` in `NON-ATOMIC` at 100 percent. A `NON-ATOMIC` run that reports `PASS` can still contain one failed action hidden by `try/catch`. For real validation, use `ATOMIC` or check the `ActionFailed` event in the receipt.
+
+IMPORTANT - `Successes: []` in NON-ATOMIC does NOT mean failed:
+- In `0.1.1`, the NON-ATOMIC path does not parse the `BundleExecuted` event, so `result.successes` comes back as `[]` even when the TX succeeded on-chain.
+- The source of truth is Arbiscan `Status: Success` + Internal Transfers, NOT `result.successes`.
+- In ATOMIC path, `result.successes` is populated, for example `Successes: [ true ]`.
 
 ### gasLimit
 
@@ -426,6 +425,94 @@ DONE
 
 1. Check TX on Arbiscan Sepolia. It must show `executeActions` success.
 2. Check `USDC.balanceOf(wallet)` increased. If USDC did not increase, the bundle reverted.
+
+## Verified via public npm 0.1.1 - SEND, ATOMIC + NON-ATOMIC
+
+This is the minimal proof that the published package works from a clean folder, without local SDK source. Tested in a fresh folder `test-npm-011` with `npm install @merklefi/sdk@0.1.1 ethers dotenv`.
+
+### Wrong calls - do NOT copy
+
+These two mistakes were hit during the live verification, and both produce confusing errors:
+
+```js
+// WRONG 1 - object form, actions becomes undefined:
+executeBundle({ signer, actions, atomic: false })
+// Error: Cannot read properties of undefined (reading 'filter')
+
+// WRONG 2 - high-level Action form, SDK expects the low-level struct:
+executeBundle(signer, [{ type: "SEND", token, amount }], { atomic: false })
+// Error: action fields are missing, TX reverts or build fails
+```
+
+### Correct call - SEND via npm
+
+```js
+import "dotenv/config";
+import { ethers } from "ethers";
+import { executeBundle } from "@merklefi/sdk";
+
+const RPC = "https://sepolia-rollup.arbitrum.io/rpc";
+const provider = new ethers.JsonRpcProvider(RPC);
+const signer = new ethers.Wallet(process.env.PRIVATE_KEY, provider);
+const myAddr = await signer.getAddress();
+console.log("Signer:", myAddr);
+
+const deadline = Math.floor(Date.now() / 1000) + 3600;
+
+const actions = [
+  {
+    actionType: 0, // SEND
+    adapter: ethers.ZeroAddress,
+    tokenA: ethers.ZeroAddress, // ETH
+    tokenB: ethers.ZeroAddress,
+    to: myAddr,
+    amountA: ethers.parseEther("0.0001"),
+    amountB: 0n,
+    deadline,
+    data: "0x",
+  },
+];
+
+// NON-ATOMIC:
+const result = await executeBundle(signer, actions, { atomic: false });
+
+// ATOMIC - same actions, only this line changes:
+const resultAtomic = await executeBundle(signer, actions, { atomic: true });
+
+console.log("Hash:", result.hash);
+console.log("Successes:", result.successes);
+console.log("Atomic:", result.atomic);
+console.log("Tip:", result.tip?.toString());
+```
+
+### Verified results - NON-ATOMIC
+
+- TX: `0x3c90b2a996a56490d017f90a4c6ecea4e41b909da003876b8bfefb54a91045d4`
+- Block: `337869129`, Confirmed by Sequencer
+- Arbiscan Status: `Success`
+- Log output: `Hash: 0x3c90...`, `Successes: []`, `Atomic: false`, `Tip: 5500000000000`
+- Internal Transfers on Arbiscan:
+  - `Transfer 0.0001 ETH` Bundler V7 -> signer (this is the SEND, it worked)
+  - `Transfer 0.000055 ETH` Bundler V7 -> Treasury `0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426` (this is the tip)
+- Value: `0.0001055 ETH` = `0.0001` SEND + `0.0000055` tip
+- Tip math: `0.000005` base + `0.0000005` per 1 action = `0.0000055 ETH`
+
+`Successes: []` here is expected for NON-ATOMIC in `0.1.1`. Do NOT treat it as failure. Arbiscan `Success` + Internal Transfers prove it worked.
+
+### Verified results - ATOMIC
+
+- Same SEND `0.0001 ETH`, same Action struct, only `{ atomic: true }`
+- Log output: `Atomic: true`, `Successes: [ true ]`
+- Arbiscan Status: `Success`
+- If any action had failed in ATOMIC mode, the whole bundle would revert and nothing would move. `Successes: [ true ]` means the bundle executed fully.
+
+### How to verify yourself
+
+1. Open the TX on Arbiscan Sepolia: `https://sepolia.arbiscan.io/tx/<hash>`
+2. Check `Status: Success`
+3. Check `Internal Transactions` for the `Transfer` lines above
+4. If `Status: Fail` / `Reverted`, the TX was submitted but reverted on-chain - check Troubleshooting below, do NOT blame `Successes: []` alone.
+
 
 ## Full example file
 
@@ -1156,6 +1243,9 @@ Target: `50/50 PASS`.
 - `CREATE_TOKEN` fails on second+ run - Name / symbol duplicate from previous run. Fix: Use `RUN = Date.now().slice(-6)`, name `Test${RUN}${i}`
 - `ADD_LIQUIDITY` fails in `ATOMIC` but `PASS` in `NON-ATOMIC` - Ratio `WETH/USDC` wrong, or `tokenId` wrong. Fix: Ratio `0.001 WETH : 3 USDC`, `PASS NON-ATOMIC` is false PASS
 - `DEBUG valueToSend...` still appears - `dist` not rebuilt, or `console.log` not removed in `src`. Fix: Remove `console.log` in `src/executeBundle.ts`, run `npm run build` again
+- `Cannot read properties of undefined (reading 'filter')` in `executeBundle` - You called the object form `executeBundle({ signer, actions, atomic })`. Fix: Use positional form `executeBundle(signer, actions, { atomic: true })` in `0.1.1`
+- `Successes: []` in NON-ATOMIC - Expected in `0.1.1`, NOT a failure. Fix: Check Arbiscan `Status: Success` + Internal Transfers, do NOT retry the TX
+- High-level Action `{ type: "SEND", token, amount }` fails - SDK `0.1.1` expects the low-level 9-field struct. Fix: Use `actionType, adapter, tokenA, tokenB, to, amountA, amountB, deadline, data` as in `Verified via public npm 0.1.1` above
 - `UNWRAP` fails alone - Wallet has no WETH. Fix: Correct pattern is `WRAP + UNWRAP`
 
 ## Debug Quick - Direct Call Without SDK
@@ -1216,3 +1306,4 @@ console.log("allow:", await usdc.allowance(wallet.address, BUNDLER_V7));
 - [ ] Verify contracts only at the end, when all features are fixed, so addresses do not keep changing
 - [ ] Paymaster / ERC-4337 stays in frontend only, NOT in npm SDK `0.1.1` (DIRECT only)
 - [ ] If ADD_LIQUIDITY target pool does not exist, CREATE_POOL was called first
+- [ ] After any npm publish, verify from a fresh folder with `executeBundle(signer, actions, { atomic: false })` + `{ atomic: true }` SEND, then check Arbiscan `Status: Success` + Internal Transfers (do NOT rely on `Successes: []` alone for NON-ATOMIC)

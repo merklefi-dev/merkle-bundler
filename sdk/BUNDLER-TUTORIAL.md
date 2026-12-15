@@ -1,13 +1,66 @@
 # MerkleFi SDK - Bundler Tutorial
 
+## 6 Rules For Smooth Transactions - READ THIS FIRST
+
+If even 1 is missed, FAILs become random. These are the 6 required logics that made 50/50 PASS:
+
+### 1. `aggregatePulls` - Merge PULLs per token
+```typescript
+// PULL WETH 0.001 + PULL WETH 0.001 = PULL WETH 0.002 (1x only)
+// Do NOT send PULL multiple times
+```
+If not merged, the bundler pulls multiple times, balance is deducted twice, TX fails. The SDK now auto-merges PULLs per token inside `executeBundle`.
+
+### 2. `ADD_LIQUIDITY` must run first
+```typescript
+rest.sort((a, b) => ADD_LIQUIDITY first)
+```
+ADD_LIQUIDITY needs WETH + USDC balance. If SWAP runs first, USDC is already used, ADD_LIQUIDITY fails due to insufficient balance.
+
+### 3. Max 5 actions per bundle
+```typescript
+if (cur + expanded > 5) continue;
+```
+Bundler V7 only accepts max 5 user actions. PULL is not counted. More than that reverts directly.
+
+### 4. Token name MUST be unique per run
+```typescript
+const RUN = Date.now().toString().slice(-6);
+const name = `Test${RUN}${i}`;
+const symbol = `T${RUN}${i}`.slice(0, 10);
+```
+If `Test123` is used twice, the second `CREATE_TOKEN` reverts because the symbol already exists.
+
+### 5. ADD_LIQUIDITY ratio must be realistic
+```typescript
+// WRONG: 0.001 WETH + 0.001 USDC
+// CORRECT: 0.001 WETH + 3 USDC
+```
+WETH price is ~3000 USDC. If you pass 0.001 USDC, the pool rejects it because the ratio is off.
+
+NOTE: ADD_LIQUIDITY fails if the pool does not exist yet. If there is no pool for the token pair, you MUST call CREATE_POOL first, then ADD_LIQUIDITY. ADD_LIQUIDITY does NOT create a pool automatically.
+
+### 6. `deadline` + `gasLimit` + `tip`
+```typescript
+deadline = now + 3600 // 1 hour
+gasLimit = 5000000
+tip = baseTip (0.000005) + perActionTip (0.0000005 * actionCount)
+```
+- `deadline` passed -> TX expired
+- `gasLimit` too small -> out of gas mid-execution
+- `tip` too low -> bundler rejects, TX reverts
+
+Required SDK functions: `executeBundle()`, `aggregatePulls()`, `buildForAction()`, `previewBundlerTip()`, `getQuote() / findRoute()`.
+
 ## Conclusion
 
-SDK `@merklefi/sdk@0.1.0` works end-to-end on Arbitrum Sepolia.
+SDK `@merklefi/sdk@0.1.1` works end-to-end on Arbitrum Sepolia.
 
 Verified transactions:
 
 - Swap: see TX below
 - Token Launch Full: `CREATE_TOKEN -> CREATE_POOL -> ADD_LP` in 1 run, token `Test7771221 / T7771221` at `0x46c04a67003d19065d917b013ab28459E62e0DDc`
+- Test 50 Bundle: `50/50 PASS` via SDK DIRECT (odd = ATOMIC, even = NON-ATOMIC)
 
 Verified swap transaction:
 
@@ -37,29 +90,21 @@ RPC_URL=https://sepolia-rollup.arbitrum.io/rpc
 
 ## Install
 
-Use the local SDK, not npm yet — the npm dist is still old, the local dist is the fixed one.
+Use npm - `0.1.1` is the fixed version, already published for public use.
+
+```bash
+npm init -y
+npm install @merklefi/sdk@0.1.1 ethers dotenv
+```
+
+For local development (if you are editing the SDK itself):
 
 ```bash
 cd D:\MerkleFi\sdk
 npm run build
 ```
 
-In a builder project:
-
-```bash
-npm install file:D:/MerkleFi/sdk
-# or
-npm link
-```
-
 Verify the dist is fresh: after `npm run build`, `dist/executeBundle.js` must contain no `console.log("DEBUG` and `gasLimit` must be `5000000`, not `500000`.
-
-Or from npm:
-
-```bash
-npm init -y
-npm install @merklefi/sdk@0.1.0 ethers dotenv
-```
 
 ## Addresses (Arbitrum Sepolia)
 
@@ -172,7 +217,7 @@ For a simple swap, you ONLY need 2 actions: PULL (6) then SWAP (1). Nothing else
 
 The SDK now auto-orders inside `executeBundle`:
 
-1. All PULLs are merged per token
+1. All PULLs are merged per token (`aggregatePulls`)
 2. PULLs are placed first
 3. `ADD_LIQUIDITY` is placed first among the remaining actions
 
@@ -603,6 +648,19 @@ const actions = [
   },
 ];
 ```
+
+### IMPORTANT: Pool must exist before ADD_LIQUIDITY
+
+ADD_LIQUIDITY does NOT create a pool. If the pool for the token pair does not exist yet, ADD_LIQUIDITY will always revert, even if the ratio and amounts are correct.
+
+Correct order when the pool does not exist yet:
+
+1. `CREATE_POOL` first - create the pool for tokenA + tokenB (Step: CREATE_POOL section)
+2. `ADD_LIQUIDITY` second - add liquidity to the pool you just created
+
+If the pool already exists, skip step 1 and call ADD_LIQUIDITY directly.
+
+How to check if a pool exists: call `findRoute` / `getQuote` for the pair first. If it returns `null` / `amountOut: 0n` and you know the tokens are valid, the pool most likely does not exist yet - create it first.
 
 Do NOT combine `ADD_LIQUIDITY + REMOVE_LIQUIDITY` in 1 `ATOMIC` bundle. Split into 2 bundles.
 
@@ -1156,3 +1214,5 @@ console.log("allow:", await usdc.allowance(wallet.address, BUNDLER_V7));
 - [ ] Approve `MaxUint256` to Bundler for `WETH`, `USDC`, `VAULT`
 - [ ] `.env` not pushed to GitHub
 - [ ] Verify contracts only at the end, when all features are fixed, so addresses do not keep changing
+- [ ] Paymaster / ERC-4337 stays in frontend only, NOT in npm SDK `0.1.1` (DIRECT only)
+- [ ] If ADD_LIQUIDITY target pool does not exist, CREATE_POOL was called first

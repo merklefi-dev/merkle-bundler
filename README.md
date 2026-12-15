@@ -1,4 +1,4 @@
-﻿# MerkleFi
+# MerkleFi
 
 One bundle for every transaction — crypto and tokenized stocks.
 
@@ -18,13 +18,14 @@ It works for crypto and tokenized stocks in the same bundle.
 
 Bundle up to 5 actions in 1 transaction.
 
-Supported actions:
+Supported actions (11 total):
 - SEND — send token to an address
 - SWAP — swap token A to token B
-- ADD_LP — add liquidity to a pool
-- REMOVE_LP — remove liquidity from a position
+- ADD_LIQUIDITY — add liquidity to a pool (in code: `ADD_LIQUIDITY`, NOT `ADD_LP`)
+- REMOVE_LIQUIDITY — remove liquidity from a position (in code: `REMOVE_LIQUIDITY`, NOT `REMOVE_LP`)
 - WRAP — wrap ETH to WETH
 - UNWRAP — unwrap WETH to ETH
+- PULL — move tokens from wallet into the Bundler, MUST run first before SWAP / ADD_LIQUIDITY
 - CREATE_POOL — create a new pool
 - DEPOSIT_VAULT — deposit token to an ERC4626 vault, receive shares
 - WITHDRAW_VAULT — redeem shares from a vault, receive token back
@@ -45,7 +46,7 @@ Live on Arbitrum Sepolia:
 Create your own token in 1 transaction.
 
 - Name, symbol, supply, decimals, mintable, logo URI
-- Creation fee goes to treasury
+- Creation fee `0.001 ETH` goes to treasury
 - Token is immediately usable in Bundler (swap, LP, send)
 
 Live on Arbitrum Sepolia:
@@ -134,3 +135,199 @@ These limits keep the Paymaster max cost low (~7.3 USDC per UserOp) while leavin
 ### Action Struct (V7)
 
 All actions use the same 9-field struct, in fixed order:
+
+```
+actionType, adapter, tokenA, tokenB, to, amountA, amountB, deadline, data
+```
+
+| Enum | Action |
+| :--- | :--- |
+| 0 | SEND |
+| 1 | SWAP |
+| 2 | ADD_LIQUIDITY |
+| 3 | REMOVE_LIQUIDITY |
+| 4 | WRAP |
+| 5 | UNWRAP |
+| 6 | PULL |
+| 7 | CREATE_POOL |
+| 8 | DEPOSIT_VAULT |
+| 9 | WITHDRAW_VAULT |
+| 10 | CREATE_TOKEN |
+
+Data encoding:
+
+| Action | Encoding |
+| :--- | :--- |
+| SWAP | `encode([uint24], [3000])` |
+| ADD_LIQUIDITY | `encode([uint24, int24, int24], [3000, -887220, 887220])` |
+| CREATE_POOL | `encode([uint24, uint160], [10000, sqrtPriceX96 from slot0()])` |
+| CREATE_TOKEN | `encode([string, string, uint256, uint8, bool, string], [name, symbol, supply, 18, false, ""])` |
+| Others | `0x` |
+
+Notes:
+- REMOVE_LIQUIDITY `amountA` is the LP NFT `tokenId`
+- WITHDRAW_VAULT `amountA` is shares, `tokenA` is vault address
+- DEPOSIT_VAULT `tokenA` is vault address, `tokenB` is deposit token
+
+### TIP
+
+```
+tip = baseTip + (actionCount * perActionTip) + gasShare
+baseTip = 0.000005 ETH
+perActionTip = 0.0000005 ETH
+minTip = 0.000005 ETH
+```
+
+User can set TIP above minimum only. TIP is paid to treasury.
+
+### Revenue Model
+
+1. Token Factory fee -> treasury
+2. Bundle TIP -> treasury
+3. Paymaster markup 15% -> treasury
+
+## Example Flows
+
+### 1. Create Token -> Create Pool -> Add Liquidity (1 click)
+
+```
+CREATE_TOKEN (MyToken) -> CREATE_POOL (MyToken-USDC) -> ADD_LIQUIDITY (MyToken-USDC)
+atomic = true
+```
+
+If any step fails, all revert. No half-created token + empty pool.
+
+### 2. Swap + Vault Deposit
+
+```
+SWAP (WETH -> USDC) -> DEPOSIT_VAULT (USDC -> Vault)
+atomic = true
+```
+
+### 3. Batch Send
+
+```
+SEND (USDC -> Alice) -> SEND (USDC -> Bob) -> SEND (USDC -> Carol) -> SEND (USDC -> Dave) -> SEND (USDC -> Eve)
+atomic = true, 5 addresses, 1 bundle
+```
+
+### 4. Pay Gas in USDC (0 ETH user)
+
+```
+Smart Account (0 ETH, 100 USDC) -> UserOp -> Paymaster fronts ETH -> Bundle executes -> User repays gas + 15% in USDC
+```
+
+## Test Results
+
+### Bundler V7 50-Bundle Test (2026-12-13, Arbitrum Sepolia)
+
+```
+DONE 50 bundles: PASS 50/50 FAIL 0/50
+Atomic: 25/25 | Non-atomic: 25/25
+Direct: 40/40 | Paymaster: 10/10
+Paymaster deposit used: 0.00095 ETH (0.6 -> 0.59904 ETH)
+ALL ACTIONS COVERED
+```
+
+| Action | Count |
+| :--- | :--- |
+| SEND | 22x |
+| SWAP | 15x |
+| ADD_LIQUIDITY | 19x |
+| REMOVE_LIQUIDITY | 1x |
+| WRAP | 42x |
+| UNWRAP | 22x |
+| CREATE_POOL | 1x |
+| DEPOSIT_VAULT | 16x |
+| WITHDRAW_VAULT | 1x |
+| CREATE_TOKEN | 17x |
+
+Run it:
+
+```bash
+npx tsx scripts/test/test-50-bundles.ts
+```
+
+### Paymaster V3 Test
+
+- 10/10 UserOp bundles PASS
+- Average Paymaster cost per bundle: ~0.000095 ETH
+- 0.6 ETH deposit covers ~6300 Paymaster bundles on Sepolia
+
+## Deployments
+
+Network: Arbitrum Sepolia (Testnet) - Chain ID: 421614
+
+| Contract | Address |
+| :--- | :--- |
+| MerkleBundlerV7 | `0x35906D5aC4Dd02D748dcef54E80CF33db7D8EC50` |
+| MerklePaymasterV3 | `0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d` |
+| Smart Account V0.6 | `0xD5C84451A0566aF5551208595Fdb9f2465eeA8b2` |
+| EntryPoint V0.6 | `0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789` |
+| Token Factory | `0xC2F679445aa4d950959455B36a490872A4Dbd0d7` |
+| Treasury | `0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426` |
+| WETH | `0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a` |
+| USDC (mock, 18 decimals) | `0xe323ABa063199b4F7fa29c981De1e37557ac634F` |
+
+Full deployment history: see `docs/DEPLOYMENT.md`
+
+## SDK
+
+Published package: `@merklefi/sdk@0.1.1` — DIRECT only. Paymaster / ERC-4337 stays in frontend, NOT in npm.
+
+```bash
+npm init -y
+npm install @merklefi/sdk@0.1.1 ethers dotenv
+```
+
+Verified from a fresh folder (NOT local SDK source):
+
+```js
+import { executeBundle } from "@merklefi/sdk";
+// Correct form in 0.1.1 - positional, NOT object form:
+await executeBundle(signer, actions, { atomic: true });
+await executeBundle(signer, actions, { atomic: false });
+// WRONG: executeBundle({ signer, actions, atomic }) -> actions is undefined
+```
+
+- SEND `0.0001 ETH` NON-ATOMIC: Arbiscan `Success`, Block `337869129`, `Successes: []` is expected in `0.1.1` for NON-ATOMIC, check Arbiscan `Status` + Internal Transfers instead
+- SEND `0.0001 ETH` ATOMIC: Arbiscan `Success`, `Successes: [ true ]`, `Atomic: true`
+- Tip for 1 action: `0.0000055 ETH` (`0.000005` base + `0.0000005` per action)
+
+Local development (if you are editing the SDK itself):
+
+```bash
+cd sdk
+npm run build
+node test/test-50-bundle-sdk.mjs
+```
+
+- `sdk/src/pool.ts` — PoolFinder
+- `sdk/src/vault.ts` — VaultFinder
+- `sdk/src/constants.ts` — Real on-chain addresses, no dummy data
+- Full tutorial: `sdk/BUNDLER-TUTORIAL.md`
+
+## Frontend V2
+
+Bundle builder app, aligned with landing page font and colors.
+
+- Tools: Merkle Bundler, Coin Creator, Coin Manager, Batch Sender
+- Docs: full
+- TIP slider with minimum 0.000005 ETH
+- One-click flow: CREATE_TOKEN -> CREATE_POOL -> ADD_LIQUIDITY
+
+## Roadmap
+
+- Mainnet launch (Arbitrum)
+- Arbitrum Buildathon Sao Paulo 2027
+- More DEX adapters + chains
+- Next tools (planned, NOT in SDK `0.1.1` yet):
+  - Batch Sender (frontend, already in Tools): frontend auto-splits >5 addresses into multiple bundles of 5. V8 native batch send for 100+ addresses in 1 bundle is future, NOT in V7 scope.
+  - Telegram bot
+  - Merkle AI assistant
+  - Airdrop Rescue (atomic claim via Merkle tree + vesting, for compromised wallets)
+
+## Links
+
+- GitHub: https://github.com/merklefi-dev
+- X: https://x.com/MerkleFI

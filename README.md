@@ -39,7 +39,8 @@ Features:
 - Batch Sender: send to up to 5 addresses in 1 bundle, more addresses are auto-split into multiple bundles
 
 Live on Arbitrum Sepolia:
-- Bundler V7: `0x35906D5aC4Dd02D748dcef54E80CF33db7D8EC50`
+- Bundler V8: `0x4EaC5DA2c4831521d26b526fe80C51F041e574c4`
+- LP position NFTs are minted directly to the user wallet (V8 fix, verified on-chain)
 
 ### 2. MerkleTokenFactory
 
@@ -90,7 +91,7 @@ Deposit and withdraw via Bundler, in the same bundle as swap and LP.
 - Tested with MockVault on Sepolia: deposit 1 USDC -> 1 shares, withdraw 1 shares -> 1 USDC
 
 Live on Arbitrum Sepolia:
-- Bundler V7 actions: `DEPOSIT_VAULT` (8), `WITHDRAW_VAULT` (9)
+- Bundler V8 actions: `DEPOSIT_VAULT` (8), `WITHDRAW_VAULT` (9)
 - `sdk/src/vault.ts` — `findBestVault(pair, amount)` reads on-chain TVL
 
 ### 6. Merkle Batch Sender (Tools)
@@ -132,7 +133,7 @@ UserOp gas limits used in production tests:
 
 These limits keep the Paymaster max cost low (~7.3 USDC per UserOp) while leaving 2-3x headroom over real gas used (~500k-800k per bundle).
 
-### Action Struct (V7)
+### Action Struct (V8)
 
 All actions use the same 9-field struct, in fixed order:
 
@@ -219,6 +220,29 @@ Smart Account (0 ETH, 100 USDC) -> UserOp -> Paymaster fronts ETH -> Bundle exec
 
 ## Test Results
 
+### Bundler V8 450-Bundle Test (2026-12-17, Arbitrum Sepolia)
+
+```
+DONE 450 bundles: PASS 450/450 FAIL 0/450
+Atomic: 225/225 | Non-atomic: 225/225
+Direct: 360 PASS / 0 FAIL | Paymaster: 90 PASS / 0 FAIL
+Paymaster deposit used: 0.00972 ETH (0.58416 -> 0.57444 ETH)
+ALL ACTIONS COVERED
+```
+
+| Action | Count |
+| :--- | :--- |
+| SEND | 225x |
+| SWAP | 231x |
+| ADD_LP | 236x |
+| REMOVE_LP | 1x |
+| WRAP | 414x |
+| UNWRAP | 201x |
+| CREATE_POOL | 1x |
+| DEPOSIT_VAULT | 200x |
+| WITHDRAW_VAULT | 1x |
+| CREATE_TOKEN | 193x |
+
 ### Bundler V7 50-Bundle Test (2026-12-13, Arbitrum Sepolia)
 
 ```
@@ -260,7 +284,7 @@ Network: Arbitrum Sepolia (Testnet) - Chain ID: 421614
 
 | Contract | Address |
 | :--- | :--- |
-| MerkleBundlerV7 | `0x35906D5aC4Dd02D748dcef54E80CF33db7D8EC50` |
+| MerkleBundlerV8 | `0x4EaC5DA2c4831521d26b526fe80C51F041e574c4` |
 | MerklePaymasterV3 | `0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d` |
 | Smart Account V0.6 | `0xD5C84451A0566aF5551208595Fdb9f2465eeA8b2` |
 | EntryPoint V0.6 | `0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789` |
@@ -269,7 +293,7 @@ Network: Arbitrum Sepolia (Testnet) - Chain ID: 421614
 | WETH | `0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a` |
 | USDC (mock, 18 decimals) | `0xe323ABa063199b4F7fa29c981De1e37557ac634F` |
 
-Full deployment history: see `docs/DEPLOYMENT.md`
+Full deployment history: see `DEPLOYMENTS.md`
 
 ## SDK
 
@@ -322,7 +346,7 @@ Bundle builder app, aligned with landing page font and colors.
 - Arbitrum Buildathon Sao Paulo 2027
 - More DEX adapters + chains
 - Next tools (planned, NOT in SDK `0.1.1` yet):
-  - Batch Sender (frontend, already in Tools): frontend auto-splits >5 addresses into multiple bundles of 5. V8 native batch send for 100+ addresses in 1 bundle is future, NOT in V7 scope.
+  - Batch Sender (frontend, already in Tools): frontend auto-splits >5 addresses into multiple bundles of 5. Native batch send for 100+ addresses in 1 bundle is future scope.
   - Telegram bot
   - Merkle AI assistant
   - Airdrop Rescue (atomic claim via Merkle tree + vesting, for compromised wallets)

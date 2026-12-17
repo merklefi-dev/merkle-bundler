@@ -1,18 +1,20 @@
 # MerkleFi Deployments
 Network: Arbitrum Sepolia (Testnet) - Chain ID: 421614
-Updated: 2026-12-13 - Bundler V7 Active, Paymaster V3 Active
+Updated: 2026-12-17 - Bundler V8 Active, Paymaster V3 Active
 
-## Bundler V7 (Active)
+## Bundler V8 (Active)
 
 | Field | Value |
 | :--- | :--- |
-| Contract | MerkleBundlerV7 |
-| Address | 0x35906D5aC4Dd02D748dcef54E80CF33db7D8EC50 |
+| Contract | MerkleBundlerV8 |
+| Address | 0x4EaC5DA2c4831521d26b526fe80C51F041e574c4 |
+| Deploy Block | 338356604 |
+| Previous | MerkleBundlerV7 0x35906D5aC4Dd02D748dcef54E80CF33db7D8EC50 (superseded, LP NFTs stuck in bundler) |
 | Deployer | 0xFF410D72e142293e052e0620e3a971B7dd5C2259 |
 | Treasury | 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426 |
-| Status | Deployed + Tested 50/50 PASS |
+| Status | Deployed + Verified (Arbiscan, Sourcify) + Tested 450/450 PASS |
 
-### TIP Config (V7)
+### TIP Config (V8)
 
 | Field | Value |
 | :--- | :--- |
@@ -22,7 +24,7 @@ Updated: 2026-12-13 - Bundler V7 Active, Paymaster V3 Active
 | Formula | baseTip + (actionCount * perActionTip) + gasShare |
 | User TIP | User can set TIP above minimum only |
 
-### Action Struct (V7) - 9 Fields, Order Fixed
+### Action Struct (V8) - 9 Fields, Order Fixed
 
 ```
 actionType, adapter, tokenA, tokenB, to, amountA, amountB, deadline, data
@@ -49,7 +51,7 @@ Rules:
 - extraEth = SEND ETH + WRAP only
 - value sent = tip + extraEth
 
-### Data Encoding (V7)
+### Data Encoding (V8)
 
 | Action | Encoding |
 | :--- | :--- |
@@ -69,12 +71,16 @@ Notes:
 | Adapter | Address |
 | :--- | :--- |
 | UniswapV3 | 0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23 |
-| CamelotV3 | 0xc067521A7C60f9379475959FB20E4c7b55FA2F06 |
+| CamelotV3 | 0xc74f2B33D9B1A8E00c3178FFe2AbbE88f617cD30 (CamelotV3AdapterV2) |
 | CamelotV2 | 0xBe65710Afb2461A63A45749a78b4623F1d0B1918 |
 | PancakeV3 | 0xAbcC685Ef8DfadAF296120df56f680C6c6a39062 |
 | SushiV3 | 0x16672cAA148BAf917c8ccF2A403A18049CF87193 |
 
-### Bundler V7 50-Bundle Test (Latest, 2026-12-13)
+### Bundler V8 450-Bundle Test (Latest, 2026-12-17)
+
+Result: 450/450 PASS, Atomic 225/225, Non-atomic 225/225, Direct 360, Paymaster 90, Paymaster deposit used 0.00972 ETH. ALL ACTIONS COVERED.
+
+### Bundler V7 50-Bundle Test (2026-12-13)
 
 Tester: 0xFF410D72e142293e052e0620e3a971B7dd5C2259
 Result: 50/50 PASS
@@ -111,7 +117,7 @@ Command: npx tsx scripts/test/test-50-bundles.ts
 - Max 5 addresses per 1 bundle (1 SEND = 1 address = 1 action)
 - >5 addresses: frontend auto-splits into multiple bundles (5+5+5...)
 - No contract update needed for <=5 per bundle
-- 100 addresses in 1 bundle / 1 TIP would require V8, not in scope for V7
+- 100 addresses in 1 bundle / 1 TIP is future scope, not in V8
 
 ## Paymaster V3 (Active)
 
@@ -159,7 +165,7 @@ Notes:
 - Swap script: scripts/test/swap-usdc-to-eth-sa.ts, use AMOUNT_USDC=MAX to swap all, keep reserve for Paymaster if still testing
 - Example: 10 USDC -> 0.0119 WETH -> 0.0119 ETH, 86.85 USDC -> 0.0886 ETH (pool price, not oracle price)
 
-## Vault (V7)
+## Vault (V8)
 
 | Field | Value |
 | :--- | :--- |

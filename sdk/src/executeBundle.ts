@@ -1,6 +1,21 @@
-import { ethers } from "ethers";
-import { BUNDLER_V7, ACTIONS } from "./constants.js";
+﻿import { ethers } from "ethers";
+import { ACTIONS, ADAPTERS, BUNDLER, CREATE_TOKEN_FEE } from "./constants.js";
 import type { Action, BundleResult } from "./types.js";
+
+export interface ExecuteBundleOptions {
+  atomic?: boolean;
+  deadline?: number;
+  referrer?: string;
+  estimatedGasFee?: bigint;
+  extraEth?: bigint;
+  value?: bigint;
+  bundlerAddress?: string;
+}
+
+export interface ExecuteBundleParams extends ExecuteBundleOptions {
+  signer: ethers.Signer;
+  actions: any[];
+}
 
 const BUNDLER_ABI = [
   "function executeActions((uint8 actionType,address adapter,address tokenA,address tokenB,address to,uint256 amountA,uint256 amountB,uint256 deadline,bytes data)[] actions,bool atomic,address referrer,uint256 estimatedGasFee) payable",
@@ -9,26 +24,141 @@ const BUNDLER_ABI = [
   "function createTokenFee() view returns (uint256)"
 ];
 
-export interface ExecuteBundleOptions {
-  atomic?: boolean;
-  extraEth?: bigint;
-  estimatedGasFee?: bigint;
-  value?: bigint;
-  deadline?: number;
-  referrer?: string;
+const ERC20_ABI = [
+  "function allowance(address,address) view returns (uint256)",
+  "function approve(address,uint256) returns (bool)"
+];
+
+function bigintSqrt(n: bigint): bigint {
+  if (n < 0n) throw new Error("sqrt of negative");
+  if (n < 2n) return n;
+  let x = n;
+  let y = (x + 1n) / 2n;
+  while (y < x) {
+    x = y;
+    y = (x + n / x) / 2n;
+  }
+  return x;
 }
 
+function sqrtPriceFromAmounts(tokenA: string, tokenB: string, amountA: bigint, amountB: bigint): bigint {
+  const aIsToken0 = tokenA.toLowerCase() < tokenB.toLowerCase();
+  const amount0 = aIsToken0 ? amountA : amountB;
+  const amount1 = aIsToken0 ? amountB : amountA;
+  if (amount0 <= 0n || amount1 <= 0n) return 79228162514264337593543950336n;
+  return bigintSqrt((amount1 << 192n) / amount0);
+}
+
+function normalizeActions(input: any[], deadline: number): Action[] {
+  const out: Action[] = [];
+  for (const a of input) {
+    if (typeof a.actionType === "number") {
+      out.push(a as Action);
+      continue;
+    }
+    const type = String(a.type || a.kind || "").toUpperCase();
+    if (type === "CREATE_TOKEN") {
+      const supply = BigInt(a.initialSupply ?? a.supply ?? 0);
+      const data = ethers.AbiCoder.defaultAbiCoder().encode(
+        ["string", "string", "uint256", "uint8", "bool", "string"],
+        [a.name, a.symbol, supply, a.decimals ?? 18, a.mintable ?? false, a.logoURI ?? ""]
+      );
+      out.push({
+        actionType: ACTIONS.CREATE_TOKEN,
+        adapter: ethers.ZeroAddress,
+        tokenA: ethers.ZeroAddress,
+        tokenB: ethers.ZeroAddress,
+        to: a.to ?? a.recipient ?? ethers.ZeroAddress,
+        amountA: CREATE_TOKEN_FEE,
+        amountB: 0n,
+        deadline,
+        data
+      });
+    } else if (type === "CREATE_POOL") {
+      const fee = a.fee ?? 3000;
+      const lp = input.find((x) => String(x.type || x.kind || "").toUpperCase() === "ADD_LIQUIDITY");
+      const sqrtPriceX96 = a.sqrtPriceX96 !== undefined
+        ? BigInt(a.sqrtPriceX96)
+        : lp
+          ? sqrtPriceFromAmounts(a.tokenA, a.tokenB, BigInt(lp.amountA), BigInt(lp.amountB))
+          : 79228162514264337593543950336n;
+      out.push({
+        actionType: ACTIONS.CREATE_POOL,
+        adapter: a.adapter ?? ADAPTERS.UniswapV3,
+        tokenA: a.tokenA,
+        tokenB: a.tokenB,
+        to: ethers.ZeroAddress,
+        amountA: 0n,
+        amountB: 0n,
+        deadline,
+        data: ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "uint160"], [fee, sqrtPriceX96])
+      });
+    } else if (type === "ADD_LIQUIDITY") {
+      const fee = a.fee ?? 3000;
+      const spacing = fee === 100 ? 1 : fee === 500 ? 10 : fee === 3000 ? 60 : 200;
+      const maxTick = Math.floor(887272 / spacing) * spacing;
+      const amountA = BigInt(a.amountA);
+      const amountB = BigInt(a.amountB);
+      out.push({
+        actionType: ACTIONS.PULL,
+        adapter: ethers.ZeroAddress,
+        tokenA: a.tokenA,
+        tokenB: ethers.ZeroAddress,
+        to: ethers.ZeroAddress,
+        amountA,
+        amountB: 0n,
+        deadline: 0,
+        data: "0x"
+      });
+      out.push({
+        actionType: ACTIONS.PULL,
+        adapter: ethers.ZeroAddress,
+        tokenA: a.tokenB,
+        tokenB: ethers.ZeroAddress,
+        to: ethers.ZeroAddress,
+        amountA: amountB,
+        amountB: 0n,
+        deadline: 0,
+        data: "0x"
+      });
+      out.push({
+        actionType: ACTIONS.ADD_LIQUIDITY,
+        adapter: a.adapter ?? ADAPTERS.UniswapV3,
+        tokenA: a.tokenA,
+        tokenB: a.tokenB,
+        to: a.to ?? ethers.ZeroAddress,
+        amountA,
+        amountB,
+        deadline,
+        data: ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "int24", "int24"], [fee, -maxTick, maxTick])
+      });
+    } else {
+      throw new Error("Unsupported action descriptor: " + type);
+    }
+  }
+  return out;
+}
+
+export async function executeBundle(params: ExecuteBundleParams): Promise<BundleResult>;
+export async function executeBundle(signer: ethers.Signer, actions: Action[], options?: ExecuteBundleOptions): Promise<BundleResult>;
 export async function executeBundle(
-  signer: ethers.Signer,
-  actions: Action[],
-  options: ExecuteBundleOptions = {}
+  signerOrParams: ethers.Signer | ExecuteBundleParams,
+  actionsArg?: Action[],
+  optionsArg: ExecuteBundleOptions = {}
 ): Promise<BundleResult> {
+  const isParams = (signerOrParams as ExecuteBundleParams).signer !== undefined;
+  const signer = isParams ? (signerOrParams as ExecuteBundleParams).signer : (signerOrParams as ethers.Signer);
+  const options: ExecuteBundleOptions = isParams ? (signerOrParams as ExecuteBundleParams) : optionsArg;
+  const inputActions: any[] = isParams ? (signerOrParams as ExecuteBundleParams).actions : (actionsArg ?? []);
+
   const atomic = options.atomic ?? false;
   const deadline = options.deadline ?? Math.floor(Date.now() / 1000) + 3600;
   const referrer = options.referrer ?? ethers.ZeroAddress;
   const estimatedGasFee = options.estimatedGasFee ?? 0n;
-  const bundler = new ethers.Contract(BUNDLER_V7, BUNDLER_ABI, signer);
+  const bundlerAddress = options.bundlerAddress ?? BUNDLER;
+  const actions = normalizeActions(inputActions, deadline);
 
+  const bundler = new ethers.Contract(bundlerAddress, BUNDLER_ABI, signer);
   const pulls = actions.filter((a) => a.actionType === ACTIONS.PULL);
   const rest = actions.filter((a) => a.actionType !== ACTIONS.PULL);
   rest.sort((a, b) => (a.actionType === ACTIONS.ADD_LIQUIDITY ? -1 : 0) - (b.actionType === ACTIONS.ADD_LIQUIDITY ? -1 : 0));
@@ -43,13 +173,22 @@ export async function executeBundle(
     amountA: amt,
     amountB: 0n,
     deadline: 0,
-    data: "0x",
-  } as Action));
+    data: "0x"
+  }));
   const ordered = [...mergedPulls, ...rest];
+
+  const owner = await signer.getAddress();
+  for (const p of mergedPulls) {
+    const token = new ethers.Contract(p.tokenA, ERC20_ABI, signer);
+    const allowance: bigint = await token.allowance(owner, bundlerAddress);
+    if (allowance < p.amountA) {
+      const approveTx = await token.approve(bundlerAddress, ethers.MaxUint256);
+      await approveTx.wait();
+    }
+  }
 
   const createTokenCount = ordered.filter((a) => a.actionType === ACTIONS.CREATE_TOKEN).length;
   const userActionCount = ordered.filter((a) => a.actionType !== ACTIONS.PULL).length;
-
   const preview = await bundler.previewBundleCost(userActionCount, estimatedGasFee, createTokenCount);
   const tip = BigInt(preview[0].toString());
   const factoryFees = BigInt(preview[1].toString());
@@ -57,18 +196,11 @@ export async function executeBundle(
 
   let ethNeeded = 0n;
   for (const a of ordered) {
-    if (a.actionType === ACTIONS.SEND && a.tokenA === ethers.ZeroAddress) {
-      ethNeeded += BigInt(a.amountA.toString());
-    }
-    if (a.actionType === ACTIONS.WRAP) {
-      ethNeeded += BigInt(a.amountA.toString());
-    }
+    if (a.actionType === ACTIONS.SEND && a.tokenA === ethers.ZeroAddress) ethNeeded += BigInt(a.amountA.toString());
+    if (a.actionType === ACTIONS.WRAP) ethNeeded += BigInt(a.amountA.toString());
   }
-
   const extraEth = options.extraEth !== undefined ? BigInt(options.extraEth.toString()) : 0n;
-  const valueToSend = options.value !== undefined
-    ? BigInt(options.value.toString())
-    : total + ethNeeded + extraEth;
+  const valueToSend = options.value !== undefined ? BigInt(options.value.toString()) : total + ethNeeded + extraEth;
 
   const cleanActions = ordered.map((a) => ({
     actionType: a.actionType,
@@ -84,30 +216,22 @@ export async function executeBundle(
 
   const tx = await bundler.executeActions(cleanActions, atomic, referrer, estimatedGasFee, { value: valueToSend, gasLimit: 5000000 });
   const receipt = await tx.wait();
-
   return {
     hash: receipt.hash,
+    txHash: receipt.hash,
     receipt,
     tip,
     factoryFees,
     valueSent: valueToSend,
     successes: [],
     atomic
-  };
+  } as BundleResult;
 }
 
-export async function executeBundleAtomic(
-  signer: ethers.Signer,
-  actions: Action[],
-  options: Omit<ExecuteBundleOptions, "atomic"> = {}
-): Promise<BundleResult> {
+export async function executeBundleAtomic(signer: ethers.Signer, actions: Action[], options: Omit<ExecuteBundleOptions, "atomic"> = {}): Promise<BundleResult> {
   return executeBundle(signer, actions, { ...options, atomic: true });
 }
 
-export async function executeBundleNonAtomic(
-  signer: ethers.Signer,
-  actions: Action[],
-  options: Omit<ExecuteBundleOptions, "atomic"> = {}
-): Promise<BundleResult> {
+export async function executeBundleNonAtomic(signer: ethers.Signer, actions: Action[], options: Omit<ExecuteBundleOptions, "atomic"> = {}): Promise<BundleResult> {
   return executeBundle(signer, actions, { ...options, atomic: false });
 }

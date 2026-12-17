@@ -52,7 +52,7 @@ export function buildTokenLaunchActions(p: TokenLaunchParams): Action[] {
       amountA: lpAmountA,
       amountB: lpAmountB,
       deadline,
-      data: ethers.AbiCoder.defaultAbiCoder().encode(["uint24"], [fee])
+      data: ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "int24", "int24"], [fee, -887220, 887220])
     });
   }
 

@@ -1,13 +1,13 @@
 import "dotenv/config";
 import { ethers } from "ethers";
-import { BUNDLER_V7, WETH, USDC, ADAPTERS, ACTIONS } from "../dist/constants.js";
+import { BUNDLER_V8, WETH, USDC, ADAPTERS, ACTIONS } from "../dist/constants.js";
 import { executeBundle } from "../dist/executeBundle.js";
 
 const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
 const wallet = new ethers.Wallet(process.env.PRIVATE_KEY, provider);
 const deadline = Math.floor(Date.now() / 1000) + 3600;
 const VAULT_ADDR = "0xb7C1B7658dB42126fDaC9b67Dbee6BE9013C2419";
-const RUN = Date.now().toString().slice(-6); // <-- INI KUNCINYA, UNIK PER RUN
+const RUN = Date.now().toString().slice(-6); // Unique per run
 
 function pull(token, amount) {
   return { actionType: ACTIONS.PULL, adapter: ethers.ZeroAddress, tokenA: token, tokenB: ethers.ZeroAddress, to: ethers.ZeroAddress, amountA: amount, amountB: 0n, deadline: 0, data: "0x" };
@@ -37,7 +37,7 @@ function buildForAction(kind, i) {
   const smallEth = ethers.parseEther("0.001");
   const smallUsdc = ethers.parseUnits("0.001", 18);
   const smallWeth = ethers.parseEther("0.001");
-  const lpUsdc = ethers.parseUnits("3", 18); // FIX: 0.001 WETH ~ 3 USDC, bukan 0.001 USDC
+  const lpUsdc = ethers.parseUnits("3", 18); // FIX: 0.001 WETH ~ 3 USDC, not 0.001 USDC
   switch (kind) {
     case 0: return [{ actionType: 0, adapter: ethers.ZeroAddress, tokenA: ethers.ZeroAddress, tokenB: ethers.ZeroAddress, to: wallet.address, amountA: smallEth, amountB: 0n, deadline: 0, data: "0x" }];
     case 1: return [pull(WETH, smallWeth), { actionType: 1, adapter: ADAPTERS.UniswapV3, tokenA: WETH, tokenB: USDC, to: ethers.ZeroAddress, amountA: smallWeth, amountB: 0n, deadline, data: swapData }];
@@ -52,7 +52,7 @@ function buildForAction(kind, i) {
     case 8: return [pull(USDC, smallUsdc), { actionType: 8, adapter: ethers.ZeroAddress, tokenA: VAULT_ADDR, tokenB: USDC, to: ethers.ZeroAddress, amountA: smallUsdc, amountB: 0n, deadline: 0, data: "0x" }];
     case 9: return [pull(VAULT_ADDR, 100000n), { actionType: 9, adapter: ethers.ZeroAddress, tokenA: VAULT_ADDR, tokenB: ethers.ZeroAddress, to: ethers.ZeroAddress, amountA: 100000n, amountB: 0n, deadline: 0, data: "0x" }];
     case 10: {
-      // FIX: nama unik per run, biar gak duplikat sama run sebelumnya
+      // FIX: Unique name per run to avoid duplicates from previous runs
       const name = `Test${RUN}${i}`;
       const symbol = `T${RUN}${i}`.slice(0, 10);
       const data = ethers.AbiCoder.defaultAbiCoder().encode(["string", "string", "uint256", "uint8", "bool", "string"], [name, symbol, ethers.parseEther("1000"), 18, false, ""]);

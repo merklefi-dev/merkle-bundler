@@ -2,6 +2,7 @@ import "./globals.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChainSelector } from "../components/ChainSelector";
+import { WalletBar } from "../components/WalletBar";
 
 export const metadata = {
   title: "MerkleFi — The Execution Layer for Every Transaction",
@@ -70,6 +71,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               Coin Manager
             </span>
             <ChainSelector />
+            <WalletBar />
           </nav>
         </header>
 

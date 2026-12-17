@@ -72,7 +72,7 @@ contract SimpleAccountFactory06 {
     }
 
     function createAccount(address owner, uint256 salt) external returns (address) {
-        bytes32 saltBytes = bytes32(salt);
+        bytes32 saltBytes = keccak256(abi.encode(owner, salt));
         address predicted = getAddress(owner, salt);
         if (predicted.code.length > 0) return predicted;
         SimpleAccount06 account = new SimpleAccount06{salt: saltBytes}(entryPoint);
@@ -81,7 +81,7 @@ contract SimpleAccountFactory06 {
     }
 
     function getAddress(address owner, uint256 salt) public view returns (address) {
-        bytes32 saltBytes = bytes32(salt);
+        bytes32 saltBytes = keccak256(abi.encode(owner, salt));
         bytes memory creation = abi.encodePacked(type(SimpleAccount06).creationCode, abi.encode(entryPoint));
         bytes32 hash = keccak256(abi.encodePacked(bytes1(0xff), address(this), saltBytes, keccak256(creation)));
         return address(uint160(uint256(hash)));

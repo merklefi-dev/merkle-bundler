@@ -36,7 +36,6 @@ export default function CoinCreatorPage() {
 
       const provider = new ethers.BrowserProvider(window.ethereum);
       const signer = await provider.getSigner();
-      const userAddress = await signer.getAddress();
 
       const network = await provider.getNetwork();
       if (Number(network.chainId) !== CHAIN_ID) {

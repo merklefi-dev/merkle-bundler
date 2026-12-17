@@ -33,7 +33,7 @@ export function WalletBar() {
     (async () => {
       try {
         const factory = new ethers.Contract(SMART_ACCOUNT_FACTORY, ["function getAddress(address owner, uint256 salt) view returns (address)"], new ethers.JsonRpcProvider(RPC));
-        const derived: string = await factory["getAddress(address,uint256)"](addr, 2); if (!cancelled) setSmartAddr(derived);
+        const ownCode = await new ethers.JsonRpcProvider(RPC).getCode(addr); const derived: string = ownCode.startsWith("0xef0100") ? addr : await factory["getAddress(address,uint256)"](addr, 2); if (!cancelled) setSmartAddr(derived);
       } catch { }
     })();
     return () => { cancelled = true; };

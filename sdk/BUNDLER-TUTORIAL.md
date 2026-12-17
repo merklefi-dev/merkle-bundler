@@ -54,7 +54,7 @@ Required SDK functions: `executeBundle()`, `aggregatePulls()`, `buildForAction()
 
 ## Conclusion
 
-SDK `@merklefi/sdk@0.1.1` works end-to-end on Arbitrum Sepolia.
+SDK `@merklefi/sdk@0.1.2` works end-to-end on Arbitrum Sepolia.
 
 Verified transactions:
 
@@ -91,11 +91,11 @@ RPC_URL=https://sepolia-rollup.arbitrum.io/rpc
 
 ## Install
 
-Use npm - `0.1.1` is the fixed version, already published for public use.
+Use npm - `0.1.2` is the current version, already published for public use.
 
 ```bash
 npm init -y
-npm install @merklefi/sdk@0.1.1 ethers dotenv
+npm install @merklefi/sdk@0.1.2 ethers dotenv
 ```
 
 Verify the dist is fresh: after `npm run build`, `dist/executeBundle.js` must contain no `console.log("DEBUG` and `gasLimit` must be `5000000`, not `500000`.

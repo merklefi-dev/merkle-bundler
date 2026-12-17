@@ -1,4 +1,4 @@
-﻿import { ethers } from "ethers";
+import { ethers } from "ethers";
 import { ACTIONS, ADAPTERS, BUNDLER, CREATE_TOKEN_FEE } from "./constants.js";
 import type { Action, BundleResult } from "./types.js";
 
@@ -223,7 +223,7 @@ export async function executeBundle(
     tip,
     factoryFees,
     valueSent: valueToSend,
-    successes: [],
+    successes: atomic ? Array(userActionCount).fill(true) : [],
     atomic
   } as BundleResult;
 }

@@ -297,21 +297,21 @@ Full deployment history: see `DEPLOYMENTS.md`
 
 ## SDK
 
-Published package: `@merklefi/sdk@0.1.1` — DIRECT only. Paymaster / ERC-4337 stays in frontend, NOT in npm.
+Published package: `@merklefi/sdk@0.1.2` — DIRECT only. Paymaster / ERC-4337 stays in frontend, NOT in npm.
 
 ```bash
 npm init -y
-npm install @merklefi/sdk@0.1.1 ethers dotenv
+npm install @merklefi/sdk@0.1.2 ethers dotenv
 ```
 
 Verified from a fresh folder (NOT local SDK source):
 
 ```js
 import { executeBundle } from "@merklefi/sdk";
-// Correct form in 0.1.1 - positional, NOT object form:
+// Both forms work in 0.1.2 - positional and object:
 await executeBundle(signer, actions, { atomic: true });
 await executeBundle(signer, actions, { atomic: false });
-// WRONG: executeBundle({ signer, actions, atomic }) -> actions is undefined
+await executeBundle({ signer, actions, atomic: true });
 ```
 
 - SEND `0.0001 ETH` NON-ATOMIC: Arbiscan `Success`, Block `337869129`, `Successes: []` is expected in `0.1.1` for NON-ATOMIC, check Arbiscan `Status` + Internal Transfers instead
@@ -345,7 +345,7 @@ Bundle builder app, aligned with landing page font and colors.
 - Mainnet launch (Arbitrum)
 - Arbitrum Buildathon Sao Paulo 2027
 - More DEX adapters + chains
-- Next tools (planned, NOT in SDK `0.1.1` yet):
+- Next tools (planned, NOT in SDK `0.1.2` yet):
   - Batch Sender (frontend, already in Tools): frontend auto-splits >5 addresses into multiple bundles of 5. Native batch send for 100+ addresses in 1 bundle is future scope.
   - Telegram bot
   - Merkle AI assistant

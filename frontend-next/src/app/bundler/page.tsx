@@ -872,9 +872,18 @@ export default function BundlerPage() {
           if (dryRun) { setStatus(`Simulation: approval needed for ${tokenAddr.slice(0, 6)}...${tokenAddr.slice(-4)} first. Execute once to approve, or approve manually.`); return; }
           setStatus(`Approving ${tokenAddr.slice(0, 6)}...`);
           if (accountMode === "SMART") {
-            const smart = new ethers.Contract(actor, ["function execute(address,uint256,bytes) external"], signer);
             const data = token.interface.encodeFunctionData("approve", [BUNDLER_V8, ethers.MaxUint256]);
-            const approveTx = await smart.execute(tokenAddr, 0, data);
+            const ownCode = await rpcProvider.getCode(wallet);
+            const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
+            let approveTx: any;
+            if (impl.toLowerCase() === "0x63c0c19a282a1b52b07dD5a65b58948A07DAE32B".toLowerCase()) {
+              const executionData = ethers.AbiCoder.defaultAbiCoder().encode(["tuple(address,uint256,bytes)[]"], [[[tokenAddr, BigInt(0), data]]]);
+              const iface = new ethers.Interface(["function execute(bytes32,bytes) external"]);
+              approveTx = await signer.sendTransaction({ to: actor, data: iface.encodeFunctionData("execute", ["0x01" + "00".repeat(31), executionData]) });
+            } else {
+              const smart = new ethers.Contract(actor, ["function execute(address,uint256,bytes) external"], signer);
+              approveTx = await smart.execute(tokenAddr, 0, data);
+            }
             await approveTx.wait();
           } else {
             const approveTx = await token.approve(BUNDLER_V8, ethers.MaxUint256);
@@ -896,45 +905,136 @@ export default function BundlerPage() {
       let tx: any;
       if (accountMode === "SMART") {
         const PAYMASTER_USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
-        const pmc = new ethers.Contract(PAYMASTER_V3, ["function isSponsored(address) view returns (bool)"], rpcProvider);
-        if (!(await pmc.isSponsored(actor))) { setStatus("Smart account is not sponsored by paymaster yet: " + actor); return; }
-        const usdcC = new ethers.Contract(PAYMASTER_USDC, ERC20_ABI, rpcProvider);
-        const usdcAllow: bigint = await usdcC.allowance(actor, PAYMASTER_V3);
-        if (usdcAllow < ethers.MaxUint256 / BigInt(2)) {
-          setStatus("Approving USDC to paymaster...");
-          const smart = new ethers.Contract(actor, ["function execute(address,uint256,bytes) external"], signer);
-          const data = usdcC.interface.encodeFunctionData("approve", [PAYMASTER_V3, ethers.MaxUint256]);
-          const atx = await smart.execute(PAYMASTER_USDC, 0, data);
-          await atx.wait();
-        }
-        const ep = new ethers.Contract(ENTRYPOINT_V06, [
-          "function getNonce(address,uint192) view returns (uint256)",
-          "function getUserOpHash(tuple(address,uint256,bytes,bytes,uint256,uint256,uint256,uint256,uint256,bytes,bytes)) view returns (bytes32)",
-          "function handleOps(tuple(address,uint256,bytes,bytes,uint256,uint256,uint256,uint256,uint256,bytes,bytes)[],address) external",
-        ], signer);
-        const nonce: bigint = await ep.getNonce(actor, 0);
-        const deployed = (await rpcProvider.getCode(actor)) !== "0x";
-        const factoryIface = new ethers.Interface(["function createAccount(address,uint256) returns (address)"]);
-        const initCode = deployed ? "0x" : SMART_ACCOUNT_FACTORY + factoryIface.encodeFunctionData("createAccount", [wallet, SMART_ACCOUNT_SALT]).slice(2);
+        const PAYMASTER_V4 = "0x348d122bd37c5D915EF48cE0138A44716f1C1f3d";
+        const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
+        const MM_DELEGATOR = "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B";
+        const ownCode = await rpcProvider.getCode(wallet);
+        const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
+        const isMetaMaskDelegated = impl.toLowerCase() === MM_DELEGATOR.toLowerCase();
         const bundlerIface = new ethers.Interface(BUNDLER_ABI);
         const innerData = bundlerIface.encodeFunctionData("executeActions", [cleanActions, atomic, referrer, estimatedGasFee]);
-        const acctIface = new ethers.Interface(["function execute(address,uint256,bytes) external"]);
-        const callData = acctIface.encodeFunctionData("execute", [BUNDLER_V8, finalValue, innerData]);
         const feeData = await rpcProvider.getFeeData();
         const maxFee = feeData.maxFeePerGas || feeData.gasPrice || BigInt(100000000);
-        const paymasterAndData = PAYMASTER_V3 + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2) + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2);
-        const priorityFee = feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas < maxFee ? feeData.maxPriorityFeePerGas : BigInt(0); const userOp: any = [actor, nonce, initCode, callData, BigInt(3000000), BigInt(600000), BigInt(100000), maxFee, priorityFee, paymasterAndData, "0x"];
-        const opHash: string = await ep.getUserOpHash(userOp);
-        userOp[10] = await signer.signMessage(ethers.getBytes(opHash));
-        setStatus("Submitting UserOp via relayer, gas in USDC...");
-        const relayRes = await fetch("/api/relay", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userOp: userOp.map((v: any) => typeof v === "bigint" ? v.toString() : v) }),
-        });
-        const relayData = await relayRes.json().catch(() => ({}));
-        if (!relayRes.ok || !relayData.hash) throw new Error(relayData.error || "Relayer failed");
-        tx = { hash: relayData.hash, wait: async () => rpcProvider.waitForTransaction(relayData.hash) };
+        const priorityFee = feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas < maxFee ? feeData.maxPriorityFeePerGas : BigInt(0);
+        const usdcC = new ethers.Contract(PAYMASTER_USDC, ERC20_ABI, rpcProvider);
+        const BATCH_MODE = "0x01" + "00".repeat(31);
+        const encodeBatch = (calls: any[]) => {
+          const executionData = ethers.AbiCoder.defaultAbiCoder().encode(
+            ["tuple(address,uint256,bytes)[]"],
+            [calls]
+          );
+          const iface = new ethers.Interface(["function execute(bytes32,bytes) external"]);
+          return iface.encodeFunctionData("execute", [BATCH_MODE, executionData]);
+        };
+        if (isMetaMaskDelegated) {
+          const usdcAllow: bigint = await usdcC.allowance(actor, PAYMASTER_V4);
+          if (usdcAllow < ethers.MaxUint256 / BigInt(2)) {
+            setStatus("Approving USDC to paymaster...");
+            const approveData = usdcC.interface.encodeFunctionData("approve", [PAYMASTER_V4, ethers.MaxUint256]);
+            const atx = await signer.sendTransaction({
+              to: actor,
+              data: encodeBatch([[PAYMASTER_USDC, BigInt(0), approveData]]),
+            });
+            await atx.wait();
+          }
+          const ep = new ethers.Contract(ENTRYPOINT_V07, [
+            "function getNonce(address,uint192) view returns (uint256)",
+          ], rpcProvider);
+          const nonce: bigint = await ep.getNonce(actor, 0);
+          const callData = encodeBatch([[BUNDLER_V8, finalValue, innerData]]);
+          const accountGasLimits = ethers.zeroPadValue(
+            ethers.toBeHex((BigInt(600000) << BigInt(128)) | BigInt(3000000)), 32
+          );
+          const gasFees = ethers.zeroPadValue(
+            ethers.toBeHex((priorityFee << BigInt(128)) | maxFee), 32
+          );
+          const paymasterAndData = PAYMASTER_V4
+            + ethers.zeroPadValue(ethers.toBeHex(200000), 16).slice(2)
+            + ethers.zeroPadValue(ethers.toBeHex(200000), 16).slice(2)
+            + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2)
+            + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2);
+          const userOp: any = [actor, nonce, "0x", callData, accountGasLimits, BigInt(100000), gasFees, paymasterAndData, "0x"];
+          const network = await rpcProvider.getNetwork();
+          userOp[8] = await signer.signTypedData(
+            {
+              name: "EIP7702StatelessDeleGator",
+              version: "1",
+              chainId: network.chainId,
+              verifyingContract: actor,
+            },
+            {
+              PackedUserOperation: [
+                { name: "sender", type: "address" },
+                { name: "nonce", type: "uint256" },
+                { name: "initCode", type: "bytes" },
+                { name: "callData", type: "bytes" },
+                { name: "accountGasLimits", type: "bytes32" },
+                { name: "preVerificationGas", type: "uint256" },
+                { name: "gasFees", type: "bytes32" },
+                { name: "paymasterAndData", type: "bytes" },
+                { name: "entryPoint", type: "address" },
+              ],
+            },
+            {
+              sender: actor,
+              nonce,
+              initCode: "0x",
+              callData,
+              accountGasLimits,
+              preVerificationGas: BigInt(100000),
+              gasFees,
+              paymasterAndData,
+              entryPoint: ENTRYPOINT_V07,
+            }
+          );
+          setStatus("Submitting UserOp via relayer, gas in USDC...");
+          const relayRes = await fetch("/api/relay", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              version: 7,
+              userOp: userOp.map((v: any) => typeof v === "bigint" ? v.toString() : v),
+            }),
+          });
+          const relayData = await relayRes.json().catch(() => ({}));
+          if (!relayRes.ok || !relayData.hash) throw new Error(relayData.error || "Relayer failed");
+          tx = { hash: relayData.hash, wait: async () => rpcProvider.waitForTransaction(relayData.hash) };
+        } else {
+          const pmc = new ethers.Contract(PAYMASTER_V3, ["function isSponsored(address) view returns (bool)"], rpcProvider);
+          if (!(await pmc.isSponsored(actor))) { setStatus("Smart account is not sponsored by paymaster yet: " + actor); return; }
+          const usdcAllow: bigint = await usdcC.allowance(actor, PAYMASTER_V3);
+          if (usdcAllow < ethers.MaxUint256 / BigInt(2)) {
+            setStatus("Approving USDC to paymaster...");
+            const smart = new ethers.Contract(actor, ["function execute(address,uint256,bytes) external"], signer);
+            const data = usdcC.interface.encodeFunctionData("approve", [PAYMASTER_V3, ethers.MaxUint256]);
+            const atx = await smart.execute(PAYMASTER_USDC, 0, data);
+            await atx.wait();
+          }
+          const ep = new ethers.Contract(ENTRYPOINT_V06, [
+            "function getNonce(address,uint192) view returns (uint256)",
+            "function getUserOpHash(tuple(address,uint256,bytes,bytes,uint256,uint256,uint256,uint256,uint256,bytes,bytes)) view returns (bytes32)",
+            "function handleOps(tuple(address,uint256,bytes,bytes,uint256,uint256,uint256,uint256,uint256,bytes,bytes)[],address) external",
+          ], signer);
+          const nonce: bigint = await ep.getNonce(actor, 0);
+          const deployed = (await rpcProvider.getCode(actor)) !== "0x";
+          const factoryIface = new ethers.Interface(["function createAccount(address,uint256) returns (address)"]);
+          const initCode = deployed ? "0x" : SMART_ACCOUNT_FACTORY + factoryIface.encodeFunctionData("createAccount", [wallet, SMART_ACCOUNT_SALT]).slice(2);
+          const acctIface = new ethers.Interface(["function execute(address,uint256,bytes) external"]);
+          const callData = acctIface.encodeFunctionData("execute", [BUNDLER_V8, finalValue, innerData]);
+          const paymasterAndData = PAYMASTER_V3 + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2) + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2);
+          const userOp: any = [actor, nonce, initCode, callData, BigInt(3000000), BigInt(600000), BigInt(100000), maxFee, priorityFee, paymasterAndData, "0x"];
+          const opHash: string = await ep.getUserOpHash(userOp);
+          userOp[10] = await signer.signMessage(ethers.getBytes(opHash));
+          setStatus("Submitting UserOp via relayer, gas in USDC...");
+          const relayRes = await fetch("/api/relay", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userOp: userOp.map((v: any) => typeof v === "bigint" ? v.toString() : v) }),
+          });
+          const relayData = await relayRes.json().catch(() => ({}));
+          if (!relayRes.ok || !relayData.hash) throw new Error(relayData.error || "Relayer failed");
+          tx = { hash: relayData.hash, wait: async () => rpcProvider.waitForTransaction(relayData.hash) };
+        }
       } else {
         tx = await bundler.executeActions(cleanActions, atomic, referrer, estimatedGasFee, { value: finalValue, gasLimit: 5000000 });
       }

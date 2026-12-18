@@ -44,7 +44,7 @@ function shuffle<T>(arr: T[]): T[] { const a = [...arr]; for (let i = a.length -
 function pull(token: string, amount: bigint) {
   return { actionType: PULL, adapter: ethers.ZeroAddress, tokenA: token, tokenB: ethers.ZeroAddress, to: ethers.ZeroAddress, amountA: amount, amountB: 0, deadline: 0, data: "0x" };
 }
-// FORMAT BENER sesuai decodePaymasterData: [20 bytes paymaster][32 bytes actionCount][32 bytes estimatedGasFee] = 84 bytes
+// CORRECT FORMAT per decodePaymasterData: [20 bytes paymaster][32 bytes actionCount][32 bytes estimatedGasFee] = 84 bytes
 function packPaymasterAndData(paymaster: string, actionCount: number, estimatedGasFee: bigint) {
   return ethers.solidityPacked(["address", "uint256", "uint256"], [paymaster, actionCount, estimatedGasFee]);
 }
@@ -72,10 +72,10 @@ async function main() {
   const poolC = new ethers.Contract(POOL_WETH_USDC_3000, POOL_ABI, provider);
   const slot0 = await poolC.slot0();
   const sqrtPriceX96 = slot0[0];
-  console.log("Pool sqrtPriceX96 buat CREATE_POOL:", sqrtPriceX96.toString());
+  console.log("Pool sqrtPriceX96 for CREATE_POOL:", sqrtPriceX96.toString());
   const createPoolData = ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "uint160"], [10000, sqrtPriceX96]);
   const pmBefore = await entrypoint.balanceOf(PAYMASTER_V3);
-  console.log("Paymaster deposit awal:", ethers.formatEther(pmBefore), "ETH");
+  console.log("Paymaster deposit before:", ethers.formatEther(pmBefore), "ETH");
   const saCode = await provider.getCode(SMART_ACCOUNT);
   if (saCode === "0x") throw new Error("SMART_ACCOUNT has no code on Sepolia");
   const sa = new ethers.Contract(SMART_ACCOUNT, SMART_ACCOUNT_ABI, wallet);
@@ -84,7 +84,7 @@ async function main() {
     console.log("Smart Account:", SMART_ACCOUNT, "| Owner:", owner, "| Owner == wallet?", owner.toLowerCase() === wallet.address.toLowerCase());
   } catch { console.log("Smart Account:", SMART_ACCOUNT); }
   const saBalBefore = await provider.getBalance(SMART_ACCOUNT);
-  console.log("Smart Account ETH awal:", ethers.formatEther(saBalBefore));
+  console.log("Smart Account ETH before:", ethers.formatEther(saBalBefore));
   if (saBalBefore < ethers.parseEther("0.05")) {
     console.log("Funding Smart Account 0.05 ETH from EOA for TIP...");
     const tx = await wallet.sendTransaction({ to: SMART_ACCOUNT, value: ethers.parseEther("0.05") });
@@ -217,8 +217,8 @@ async function main() {
     // FIX: actionCount = userCount, estimatedGasFee = 0
     const paymasterAndData = packPaymasterAndData(PAYMASTER_V3, userCount, BigInt(0));
     // FIX GAS: Lower to fit maxCostEth in SA USDC 18.43
-    // Lama: (5M+1M+100k)*2 gwei = 0.0122 ETH -> ~35 USDC -> InsufficientUSDC
-    // Baru: (2M+500k+50k)*1 gwei = 0.00255 ETH -> ~7.3 USDC -> lolos
+    // Before: (5M+1M+100k)*2 gwei = 0.0122 ETH -> ~35 USDC -> InsufficientUSDC
+    // After: (2M+500k+50k)*1 gwei = 0.00255 ETH -> ~7.3 USDC -> passes
     const userOp: any[] = [
       SMART_ACCOUNT,
       nonce,
@@ -321,8 +321,8 @@ async function main() {
   console.log(`\nDONE 50 bundles: PASS ${pass}/50 FAIL ${fail}/50`);
   console.log(`Atomic: ${atomicPass}/${atomicTotal} | Non-atomic: ${nonAtomicPass}/${nonAtomicTotal}`);
   console.log(`Direct: ${directPass} PASS / ${directFail} FAIL | Paymaster: ${pmPass} PASS / ${pmFail} FAIL`);
-  console.log(`Paymaster deposit: awal ${ethers.formatEther(pmBefore)} ETH -> akhir ${ethers.formatEther(pmAfter)} ETH | Terpakai: ${ethers.formatEther(pmBefore - pmAfter)} ETH`);
-  console.log(`Smart Account ETH akhir: ${ethers.formatEther(await provider.getBalance(SMART_ACCOUNT))}`);
+  console.log(`Paymaster deposit: before ${ethers.formatEther(pmBefore)} ETH -> after ${ethers.formatEther(pmAfter)} ETH | Used: ${ethers.formatEther(pmBefore - pmAfter)} ETH`);
+  console.log(`Smart Account ETH after: ${ethers.formatEther(await provider.getBalance(SMART_ACCOUNT))}`);
   console.log(`Coverage:`);
   for (let k = 0; k <= 10; k++) {
     if (k === 6) continue;

@@ -875,6 +875,7 @@ export default function BundlerPage() {
             const data = token.interface.encodeFunctionData("approve", [BUNDLER_V8, ethers.MaxUint256]);
             const ownCode = await rpcProvider.getCode(wallet);
             const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
+            if (impl && impl.toLowerCase() !== "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b" && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
             let approveTx: any;
             if (impl.toLowerCase() === "0x63c0c19a282a1b52b07dD5a65b58948A07DAE32B".toLowerCase()) {
               const executionData = ethers.AbiCoder.defaultAbiCoder().encode(["tuple(address,uint256,bytes)[]"], [[[tokenAddr, BigInt(0), data]]]);
@@ -911,6 +912,7 @@ export default function BundlerPage() {
         const ownCode = await rpcProvider.getCode(wallet);
         const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
         const isMetaMaskDelegated = impl.toLowerCase() === MM_DELEGATOR.toLowerCase();
+        if (impl && !isMetaMaskDelegated && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
         const bundlerIface = new ethers.Interface(BUNDLER_ABI);
         const innerData = bundlerIface.encodeFunctionData("executeActions", [cleanActions, atomic, referrer, estimatedGasFee]);
         const feeData = await rpcProvider.getFeeData();

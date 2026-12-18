@@ -1,4 +1,5 @@
 "use client";
+"use client";
 
 declare global {
   interface Window {
@@ -165,7 +166,7 @@ export default function BundlerPage() {
   const [tokens, setTokens] = useState<TokenInfo[]>([]);
   const [spamTokens, setSpamTokens] = useState<TokenInfo[]>([]);
   const [loadingTokens, setLoadingTokens] = useState(false);
-  const [customToken, setCustomToken] = useState(""); const [showPortfolio, setShowPortfolio] = useState(false); const [accountMode, setAccountMode] = useState<"EOA" | "SMART">("EOA"); const [smartAddr, setSmartAddr] = useState(""); const [, setSmartDeployed] = useState(false); const [customFor, setCustomFor] = useState<{ id: number; field: "token" | "tokenTo" } | null>(null); const sanitizeAmount = (v: string) => { const c = v.replace(",", ".").replace(/[^0-9.]/g, ""); const parts = c.split("."); return parts.length > 2 ? parts[0] + "." + parts.slice(1).join("") : c; };
+  const [customToken, setCustomToken] = useState(""); const [showPortfolio, setShowPortfolio] = useState(false); const [accountMode, setAccountMode] = useState<"EOA" | "SMART">("EOA"); const [smartAddr, setSmartAddr] = useState(""); const [delegatedImpl, setDelegatedImpl] = useState(""); const [, setSmartDeployed] = useState(false); const [customFor, setCustomFor] = useState<{ id: number; field: "token" | "tokenTo" } | null>(null); const sanitizeAmount = (v: string) => { const c = v.replace(",", ".").replace(/[^0-9.]/g, ""); const parts = c.split("."); return parts.length > 2 ? parts[0] + "." + parts.slice(1).join("") : c; };
   const [showSpam, setShowSpam] = useState(false);
   const [actions, setActions] = useState<Action[]>([]);
   const [quotes, setQuotes] = useState<Record<number, SwapQuote>>({});
@@ -201,10 +202,10 @@ export default function BundlerPage() {
     (async () => {
     const rpcProvider = new ethers.JsonRpcProvider(RPC);
       try {
-          const factory = new ethers.Contract(SMART_ACCOUNT_FACTORY, ["function getAddress(address owner, uint256 salt) view returns (address)"], rpcProvider);
-        const ownCode = await rpcProvider.getCode(wallet); const addr: string = ownCode.startsWith("0xef0100") ? wallet : await factory["getAddress(address,uint256)"](wallet, SMART_ACCOUNT_SALT);
+          
+        const ownCode = await rpcProvider.getCode(wallet); const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : ""; setDelegatedImpl(impl); const addr: string = wallet;
         setSmartAddr(addr);
-        setSmartDeployed((await rpcProvider.getCode(addr)) !== "0x"); if (accountMode === "SMART") loadAllTokens(addr);
+        setSmartDeployed(impl !== ""); if (accountMode === "SMART") loadAllTokens(addr);
       } catch { }
     })();
   }, [wallet, accountMode]);
@@ -704,6 +705,7 @@ export default function BundlerPage() {
     try {
       setStatus("Building bundle...");
       setTxHash("");
+      const injectedWallet = (window as any).__merkleProvider || (window as any).ethereum; if (!dryRun && injectedWallet) { try { await injectedWallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x66eee" }] }); const accs: string[] = await injectedWallet.request({ method: "eth_requestAccounts" }); if (!accs[0] || accs[0].toLowerCase() !== wallet.toLowerCase()) { setStatus("Switch your wallet account to " + wallet.slice(0, 6) + "..." + wallet.slice(-4) + ", then execute again."); return; } } catch { setStatus("Switch your wallet to Arbitrum Sepolia, then execute again."); return; } }
       const signer = await provider.getSigner(); const actor = accountMode === "SMART" ? smartAddr : wallet; if (accountMode === "SMART" && !actor) { setStatus("Smart account not derived yet"); return; }
       const deadline = Math.floor(Date.now() / 1000) + 3600;
       const referrer = ethers.ZeroAddress;
@@ -867,7 +869,7 @@ export default function BundlerPage() {
       for (const p of mergedPulls) tokensToApprove.add(p.tokenA);
       for (const tokenAddr of tokensToApprove) {
         const token = new ethers.Contract(tokenAddr, ERC20_ABI, signer);
-        const allowance: bigint = await token.allowance(actor, BUNDLER_V8);
+        const allowance: bigint = await new ethers.Contract(tokenAddr, ERC20_ABI, rpcProvider).allowance(actor, BUNDLER_V8);
         if (allowance < ethers.MaxUint256 / BigInt(2)) {
           if (dryRun) { setStatus(`Simulation: approval needed for ${tokenAddr.slice(0, 6)}...${tokenAddr.slice(-4)} first. Execute once to approve, or approve manually.`); return; }
           setStatus(`Approving ${tokenAddr.slice(0, 6)}...`);
@@ -875,19 +877,11 @@ export default function BundlerPage() {
             const data = token.interface.encodeFunctionData("approve", [BUNDLER_V8, ethers.MaxUint256]);
             const ownCode = await rpcProvider.getCode(wallet);
             const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
-            if (impl && impl.toLowerCase() !== "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b" && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
-            let approveTx: any;
-            if (impl.toLowerCase() === "0x63c0c19a282a1b52b07dD5a65b58948A07DAE32B".toLowerCase()) {
-              const executionData = ethers.AbiCoder.defaultAbiCoder().encode(["tuple(address,uint256,bytes)[]"], [[[tokenAddr, BigInt(0), data]]]);
-              const iface = new ethers.Interface(["function execute(bytes32,bytes) external"]);
-              approveTx = await signer.sendTransaction({ to: actor, data: iface.encodeFunctionData("execute", ["0x01" + "00".repeat(31), executionData]) });
-            } else {
-              const smart = new ethers.Contract(actor, ["function execute(address,uint256,bytes) external"], signer);
-              approveTx = await smart.execute(tokenAddr, 0, data);
-            }
+            if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && impl.toLowerCase() !== "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b" && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
+            const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER_V8, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) });
             await approveTx.wait();
           } else {
-            const approveTx = await token.approve(BUNDLER_V8, ethers.MaxUint256);
+            const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER_V8, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) });
             await approveTx.wait();
           }
         }
@@ -912,7 +906,7 @@ export default function BundlerPage() {
         const ownCode = await rpcProvider.getCode(wallet);
         const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
         const isMetaMaskDelegated = impl.toLowerCase() === MM_DELEGATOR.toLowerCase();
-        if (impl && !isMetaMaskDelegated && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
+        if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && !isMetaMaskDelegated && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
         const bundlerIface = new ethers.Interface(BUNDLER_ABI);
         const innerData = bundlerIface.encodeFunctionData("executeActions", [cleanActions, atomic, referrer, estimatedGasFee]);
         const feeData = await rpcProvider.getFeeData();
@@ -933,9 +927,9 @@ export default function BundlerPage() {
           if (usdcAllow < ethers.MaxUint256 / BigInt(2)) {
             setStatus("Approving USDC to paymaster...");
             const approveData = usdcC.interface.encodeFunctionData("approve", [PAYMASTER_V4, ethers.MaxUint256]);
-            const atx = await signer.sendTransaction({
-              to: actor,
-              data: encodeBatch([[PAYMASTER_USDC, BigInt(0), approveData]]),
+            const fdB = await rpcProvider.getFeeData(); const mfB = (fdB.maxFeePerGas || fdB.gasPrice || BigInt(100000000)) * BigInt(2); const atx = await signer.sendTransaction({ maxFeePerGas: mfB, maxPriorityFeePerGas: fdB.maxPriorityFeePerGas && fdB.maxPriorityFeePerGas < mfB ? fdB.maxPriorityFeePerGas : BigInt(0),
+              to: PAYMASTER_USDC,
+              data: approveData,
             });
             await atx.wait();
           }
@@ -957,38 +951,9 @@ export default function BundlerPage() {
             + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2);
           const userOp: any = [actor, nonce, "0x", callData, accountGasLimits, BigInt(100000), gasFees, paymasterAndData, "0x"];
           const network = await rpcProvider.getNetwork();
-          userOp[8] = await signer.signTypedData(
-            {
-              name: "EIP7702StatelessDeleGator",
-              version: "1",
-              chainId: network.chainId,
-              verifyingContract: actor,
-            },
-            {
-              PackedUserOperation: [
-                { name: "sender", type: "address" },
-                { name: "nonce", type: "uint256" },
-                { name: "initCode", type: "bytes" },
-                { name: "callData", type: "bytes" },
-                { name: "accountGasLimits", type: "bytes32" },
-                { name: "preVerificationGas", type: "uint256" },
-                { name: "gasFees", type: "bytes32" },
-                { name: "paymasterAndData", type: "bytes" },
-                { name: "entryPoint", type: "address" },
-              ],
-            },
-            {
-              sender: actor,
-              nonce,
-              initCode: "0x",
-              callData,
-              accountGasLimits,
-              preVerificationGas: BigInt(100000),
-              gasFees,
-              paymasterAndData,
-              entryPoint: ENTRYPOINT_V07,
-            }
-          );
+          const epHash = new ethers.Contract(ENTRYPOINT_V07, ["function getUserOpHash(tuple(address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)) view returns (bytes32)"], rpcProvider);
+          const opHash: string = await epHash.getUserOpHash(userOp);
+          userOp[8] = await signer.signMessage(ethers.getBytes(opHash));
           setStatus("Submitting UserOp via relayer, gas in USDC...");
           const relayRes = await fetch("/api/relay", {
             method: "POST",
@@ -1007,9 +972,7 @@ export default function BundlerPage() {
           const usdcAllow: bigint = await usdcC.allowance(actor, PAYMASTER_V3);
           if (usdcAllow < ethers.MaxUint256 / BigInt(2)) {
             setStatus("Approving USDC to paymaster...");
-            const smart = new ethers.Contract(actor, ["function execute(address,uint256,bytes) external"], signer);
-            const data = usdcC.interface.encodeFunctionData("approve", [PAYMASTER_V3, ethers.MaxUint256]);
-            const atx = await smart.execute(PAYMASTER_USDC, 0, data);
+            const fdC = await rpcProvider.getFeeData(); const mfC = (fdC.maxFeePerGas || fdC.gasPrice || BigInt(100000000)) * BigInt(2); const atx = await (usdcC.connect(signer) as any).approve(PAYMASTER_V3, ethers.MaxUint256, { maxFeePerGas: mfC, maxPriorityFeePerGas: fdC.maxPriorityFeePerGas && fdC.maxPriorityFeePerGas < mfC ? fdC.maxPriorityFeePerGas : BigInt(0) });
             await atx.wait();
           }
           const ep = new ethers.Contract(ENTRYPOINT_V06, [
@@ -1038,7 +1001,7 @@ export default function BundlerPage() {
           tx = { hash: relayData.hash, wait: async () => rpcProvider.waitForTransaction(relayData.hash) };
         }
       } else {
-        tx = await bundler.executeActions(cleanActions, atomic, referrer, estimatedGasFee, { value: finalValue, gasLimit: 5000000 });
+        const fd = await rpcProvider.getFeeData(); const mf = (fd.maxFeePerGas || fd.gasPrice || BigInt(100000000)) * BigInt(2); tx = await bundler.executeActions(cleanActions, atomic, referrer, estimatedGasFee, { value: finalValue, gasLimit: 5000000, maxFeePerGas: mf, maxPriorityFeePerGas: fd.maxPriorityFeePerGas && fd.maxPriorityFeePerGas < mf ? fd.maxPriorityFeePerGas : BigInt(0) });
       }
       setStatus("Bundle sent, waiting for confirmation...");
       setTxHash(tx.hash);
@@ -1050,8 +1013,8 @@ export default function BundlerPage() {
         setStatus("Bundle failed on-chain. Tx: " + tx.hash);
       }
     } catch (e: any) {
-      const msg = e?.reason || e?.shortMessage || e?.message || "Unknown error";
-      setStatus("Bundle failed: " + String(msg).slice(0, 300));
+      console.error(e); const msg = (e?.code ? e.code + " | " : "") + (e?.info?.error?.message || e?.error?.message || e?.reason || e?.shortMessage || e?.message || "Unknown error") + " || " + JSON.stringify(e?.info?.error || e?.error || {}).slice(0, 250);
+      setStatus("Bundle failed: " + String(msg).slice(0, 600));
     }
   }
 
@@ -1210,20 +1173,21 @@ export default function BundlerPage() {
                       ))}
                     </div>
                   </div>
-                  <select value={action.token} onChange={(e) => updateAction(action.id, { token: e.target.value })} style={{ ...INPUT_STYLE, marginTop: 10 }}>
+                  <select value={customFor?.id === action.id && customFor?.field === "token" ? "__CUSTOM__" : action.token} onChange={(e) => { if (e.target.value === "__CUSTOM__") { setCustomFor({ id: action.id, field: "token" }); } else { setCustomFor(null); updateAction(action.id, { token: e.target.value }); } }} style={{ ...INPUT_STYLE, marginTop: 10 }}>
                     <option value="">{!wallet ? "Connect wallet first" : "Select token"}</option>
                     <option value="ETH">ETH - {ethBalance ? parseFloat(ethBalance).toFixed(4) : "0"}</option>
-                    {visibleTokens().map((t) => (<option key={t.address} value={t.address}>{tokenLabel(t)}</option>))}
+                    {visibleTokens().map((t) => (<option key={t.address} value={t.address}>{tokenLabel(t)}</option>))}<option value="__CUSTOM__">+ Add custom token</option>
                   </select>
-                  <input value={action.amount} inputMode="decimal" onChange={(e) => updateAction(action.id, { amount: sanitizeAmount(e.target.value) })} placeholder="0.0" style={{ ...INPUT_STYLE, fontSize: 22, fontWeight: 800, padding: 14 }} />
+                  {customFor?.id === action.id && customFor?.field === "token" && (<div style={{ display: "flex", gap: 8, marginTop: 8 }}><input value={customToken} onChange={(e) => setCustomToken(e.target.value)} placeholder="Token address 0x..." style={{ ...INPUT_STYLE, marginTop: 0, flex: 1 }} /><button onClick={() => importToken({ id: action.id, field: "token" })} style={BUTTON_OUTLINE}>Import</button></div>)}<input value={action.amount} inputMode="decimal" onChange={(e) => updateAction(action.id, { amount: sanitizeAmount(e.target.value) })} placeholder="0.0" style={{ ...INPUT_STYLE, fontSize: 22, fontWeight: 800, padding: 14 }} />
                   <div style={{ fontSize: 12, color: "#687487", marginTop: 6 }}>Balance: {action.token ? getBalanceText(action.token) : "-"}</div>
                   <div style={{ textAlign: "center", fontSize: 20, fontWeight: 800, margin: "12px 0 4px", color: "#0F2340" }}>↓</div>
                   <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", color: "#687487" }}>TO</div>
-                  <select value={action.tokenTo} onChange={(e) => updateAction(action.id, { tokenTo: e.target.value })} style={{ ...INPUT_STYLE, marginTop: 10 }}>
+                  <select value={customFor?.id === action.id && customFor?.field === "tokenTo" ? "__CUSTOM__" : action.tokenTo} onChange={(e) => { if (e.target.value === "__CUSTOM__") { setCustomFor({ id: action.id, field: "tokenTo" }); } else { setCustomFor(null); updateAction(action.id, { tokenTo: e.target.value }); } }} style={{ ...INPUT_STYLE, marginTop: 10 }}>
                     <option value="">Select destination token</option>
                     <option value="ETH">ETH</option>
-                    {visibleTokens().filter((t) => t.address !== action.token).map((t) => (<option key={t.address} value={t.address}>{tokenLabel(t)}</option>))}
+                    {visibleTokens().filter((t) => t.address !== action.token).map((t) => (<option key={t.address} value={t.address}>{tokenLabel(t)}</option>))}<option value="__CUSTOM__">+ Add custom token</option>
                   </select>
+                  {customFor?.id === action.id && customFor?.field === "tokenTo" && (<div style={{ display: "flex", gap: 8, marginTop: 8 }}><input value={customToken} onChange={(e) => setCustomToken(e.target.value)} placeholder="Token address 0x..." style={{ ...INPUT_STYLE, marginTop: 0, flex: 1 }} /><button onClick={() => importToken({ id: action.id, field: "tokenTo" })} style={BUTTON_OUTLINE}>Import</button></div>)}
                 </div>
                 <label style={LABEL_STYLE}>Route</label>
                 <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
@@ -1331,7 +1295,7 @@ export default function BundlerPage() {
                   {FEE_TIERS.map((f) => (<option key={f} value={f}>{f / 10000}%</option>))}
                 </select>
                 <label style={LABEL_STYLE}>Initial Price (Token B per 1 Token A)</label>
-                <input value={action.amount} inputMode="decimal" onChange={(e) => updateAction(action.id, { amount: sanitizeAmount(e.target.value) })} placeholder="0.0" style={INPUT_STYLE} />
+                {customFor?.id === action.id && customFor?.field === "token" && (<div style={{ display: "flex", gap: 8, marginTop: 8 }}><input value={customToken} onChange={(e) => setCustomToken(e.target.value)} placeholder="Token address 0x..." style={{ ...INPUT_STYLE, marginTop: 0, flex: 1 }} /><button onClick={() => importToken({ id: action.id, field: "token" })} style={BUTTON_OUTLINE}>Import</button></div>)}<input value={action.amount} inputMode="decimal" onChange={(e) => updateAction(action.id, { amount: sanitizeAmount(e.target.value) })} placeholder="0.0" style={INPUT_STYLE} />
                 <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Creates and initializes the pool at this price. Add Liquidity separately to fund it.</div>
               </>
             )}
@@ -1379,6 +1343,7 @@ export default function BundlerPage() {
             <button onClick={() => executeBundle(true)} style={{ flex: 1, background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.35)", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 15 }}>Simulate</button>
             <button onClick={() => executeBundle(false)} style={{ flex: 2, background: "#2561E5", color: "#fff", border: "none", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 16, boxShadow: "0 12px 28px rgba(37,97,229,0.45)" }}>Execute Bundle</button>
           </div>
+          {accountMode === "SMART" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(37,97,229,0.12)", border: "1px solid rgba(37,97,229,0.35)", color: "#D7E3F5", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Upgrade to a smart account to pay gas in USDC</div><div>Your address stays the same. Open MetaMask, select this account, enable the smart account upgrade, and confirm. Then come back here.</div><button onClick={async () => { const rpcProvider = new ethers.JsonRpcProvider(RPC); const code = await rpcProvider.getCode(wallet); const impl = code.startsWith("0xef0100") ? "0x" + code.slice(8) : ""; setDelegatedImpl(impl); setStatus(impl ? "Smart account active. Gas can now be paid in USDC." : "Not upgraded yet. Finish the upgrade in your wallet, then check again."); }} style={{ marginTop: 10, background: "#2561E5", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Check again</button></div>}
           {status && <div style={{ marginTop: 16, fontSize: 13, wordBreak: "break-all", padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", color: "#D7E3F5", lineHeight: 1.55 }}>{status}</div>}
           {txHash && <div style={{ marginTop: 6, fontSize: 13, wordBreak: "break-all" }}>Tx: <a href={`https://sepolia.arbiscan.io/tx/${txHash}`} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700 }}>{txHash}</a></div>}
         </div>

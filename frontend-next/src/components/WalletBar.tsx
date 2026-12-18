@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 import { ethers } from "ethers";
 
 const RPC = "https://sepolia-rollup.arbitrum.io/rpc";
-const SMART_ACCOUNT_FACTORY = "0xee11FA48793afBfCCcd2F3a2455DC0846E7fF5c7";
+
 
 export function WalletBar() {
   const [addr, setAddr] = useState("");
-  const [smartAddr, setSmartAddr] = useState("");
+  const [delegated, setDelegated] = useState(false);
   const [mode, setMode] = useState<"EOA" | "SMART">("EOA");
   const [open, setOpen] = useState(false); const [wallets, setWallets] = useState<{ uuid: string; name: string; icon: string; provider: any }[]>([]);
   useEffect(() => {
@@ -27,13 +27,13 @@ export function WalletBar() {
     return () => window.removeEventListener("merklefi:wallet", onWallet);
   }, []);
   useEffect(() => {
-    setSmartAddr("");
+    setDelegated(false);
     if (!addr) return;
     let cancelled = false;
     (async () => {
       try {
-        const factory = new ethers.Contract(SMART_ACCOUNT_FACTORY, ["function getAddress(address owner, uint256 salt) view returns (address)"], new ethers.JsonRpcProvider(RPC));
-        const ownCode = await new ethers.JsonRpcProvider(RPC).getCode(addr); const derived: string = ownCode.startsWith("0xef0100") ? addr : await factory["getAddress(address,uint256)"](addr, 2); if (!cancelled) setSmartAddr(derived);
+        
+        const ownCode = await new ethers.JsonRpcProvider(RPC).getCode(addr); if (!cancelled) setDelegated(ownCode.startsWith("0xef0100"));
       } catch { }
     })();
     return () => { cancelled = true; };
@@ -49,7 +49,7 @@ export function WalletBar() {
     window.dispatchEvent(new CustomEvent("merklefi:account-mode", { detail: m }));
     if (!addr) window.dispatchEvent(new Event("merklefi:connect"));
   }
-  const shown = mode === "SMART" && smartAddr ? smartAddr : addr;
+  const shown = addr;
   return (
     <span style={{ position: "relative", display: "inline-flex", gap: 8, alignItems: "center" }}>
       {addr ? (
@@ -77,7 +77,7 @@ export function WalletBar() {
           </button>
           <button onClick={() => pick("SMART")} style={{ textAlign: "left", padding: "10px 12px", borderRadius: 10, border: "none", background: mode === "SMART" ? "#EAF0FE" : "transparent", cursor: "pointer", fontFamily: "inherit" }}>
             <span style={{ display: "block", fontSize: 14, fontWeight: 800, color: "#0F2340" }}>Smart Account</span>
-            <span style={{ display: "block", fontSize: 12, color: "#687487" }}>{smartAddr ? smartAddr.slice(0, 6) + "..." + smartAddr.slice(-4) + " - gas in USDC" : "Gas paid in USDC via paymaster"}</span>
+            <span style={{ display: "block", fontSize: 12, color: "#687487" }}>{addr ? addr.slice(0, 6) + "..." + addr.slice(-4) + (delegated ? " - gas in USDC" : " - upgrade required") : "Gas paid in USDC via paymaster"}</span>
           </button>
         </span>
       )}

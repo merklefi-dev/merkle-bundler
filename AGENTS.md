@@ -1,20 +1,46 @@
-# Hardhat + ethers project
+# MerkleFi
 
-## Project layout
+Transaction bundler and execution layer on Arbitrum. Up to 5 actions in one transaction: send, swap, add/remove liquidity, wrap/unwrap, create token, create pool, vault deposit/withdraw.
 
-```
-contracts/        Solidity source files (*.sol) and unit tests (*.t.sol)
-test/             TypeScript integration tests and Solidity unit tests (*.sol)
-ignition/         Hardhat Ignition deployment modules
-scripts/          Standalone scripts run with `hardhat run`
-hardhat.config.ts
-```
+Network: Arbitrum Sepolia, chain ID 421614. Active addresses live in DEPLOYMENTS.md and sdk/src/constants.ts. Those two must always agree.
 
-## Working in this project
+## Layout
 
-When writing or modifying tests, configuring `hardhat.config.ts`, or interacting with the network from TypeScript, invoke the **`hardhat`** skill. It covers Solidity and TypeScript testing, how to choose between them, `forge-std` cheatcodes, the `network.create()` API, `networkHelpers`, and the compile-then-typecheck workflow. The skill itself points to the matching `hardhat-toolbox-*` skill for toolbox-specific guidance (signers, contract interaction, assertions).
+    contracts/          Active Solidity only
+    contracts/adapters/ DEX adapters: UniswapV3, CamelotV3, CamelotV2, PancakeV3, SushiV3
+    contracts/archive/  Superseded contracts, kept for reference, do not deploy
+    contracts/mocks/    Test mocks
+    frontend-next/      Next.js app: bundler, coin-manager, batch-sender
+    sdk/                @merklefi/sdk, published on npm
+    sdk/examples/       Runnable SDK examples
+    scripts/deploy/     Deploy scripts for active contracts
+    scripts/setup/      Relayer, paymaster, and delegation setup
+    scripts/test/       Smoke tests
+    assets/             Brand assets, transparent PNG and favicon
+    _archive/           Local archive, gitignored, never import from here
 
-## Docs
+## Active contracts
 
-- Hardhat 3 — https://hardhat.org/llms.txt
-- ethers.js — https://docs.ethers.org/v6/
+- MerkleBundler - bundle execution
+- MerklePaymaster - ERC-4337 v0.7 paymaster, gas paid in USDC, 10% markup
+- MerklePaymasterV3 - ERC-4337 v0.6 paymaster, same markup
+- Merkle7702Account - EIP-7702 delegation implementation
+- MerkleTokenFactory and MerkleToken - token creation
+- BatchSender - batch transfers outside the bundler
+
+USDC gas works through the Merkle local wallet. External wallets use EOA mode and pay gas in ETH. MetaMask-delegated wallets cannot sign UserOps through MerkleFi.
+
+## Commands
+
+    npx hardhat compile
+    cd frontend-next; npx tsc --noEmit; npm run build; cd ..
+    cd sdk; npx tsc --noEmit; cd ..
+
+## Rules
+
+- Never commit .env files. Private keys stay in .env and frontend-next/.env.local.
+- Write .sol files without BOM. In PowerShell use WriteAllText with UTF8Encoding false, never Set-Content -Encoding utf8.
+- Code, comments, and docs in English.
+- No dummy data. Real addresses from sdk/src/constants.ts, real balances and prices via RPC.
+- Contract verification happens once, at the end, when all features are final.
+- Superseded code goes to contracts/archive/ or _archive/, it is not deleted.

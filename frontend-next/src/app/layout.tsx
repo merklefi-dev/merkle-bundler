@@ -1,11 +1,11 @@
-import "./globals.css";
+﻿import "./globals.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChainSelector } from "../components/ChainSelector";
 import { WalletBar } from "../components/WalletBar";
 
 export const metadata = {
-  title: "MerkleFi — The Execution Layer for Every Transaction",
+  title: "MerkleFi - The Execution Layer for Every Transaction",
   description:
     "Bundle swaps, liquidity, token launches, and transfers into one transaction on Arbitrum. Preview every action, then execute once.",
 };
@@ -61,15 +61,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/batch-sender" style={{ color: "#687487", textDecoration: "none", whiteSpace: "nowrap" }}>
               Batch Sender
             </Link>
-            <Link href="/coin-creator" style={{ color: "#687487", textDecoration: "none", whiteSpace: "nowrap" }}>
-              Coin Creator
-            </Link>
-            <span
-              title="Coming soon"
-              style={{ color: "#687487", opacity: 0.55, whiteSpace: "nowrap", cursor: "default" }}
-            >
+            <Link href="/coin-manager" style={{ color: "#687487", textDecoration: "none", whiteSpace: "nowrap" }}>
               Coin Manager
-            </span>
+            </Link>
             <ChainSelector />
             <WalletBar />
           </nav>

@@ -39,7 +39,7 @@ Features:
 - Batch Sender: send to up to 5 addresses in 1 bundle, more addresses are auto-split into multiple bundles
 
 Live on Arbitrum Sepolia:
-- Bundler V8: `0x4EaC5DA2c4831521d26b526fe80C51F041e574c4`
+- Bundler: `0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565`
 - LP position NFTs are minted directly to the user wallet (V8 fix, verified on-chain)
 
 ### 2. MerkleTokenFactory
@@ -91,7 +91,7 @@ Deposit and withdraw via Bundler, in the same bundle as swap and LP.
 - Tested with MockVault on Sepolia: deposit 1 USDC -> 1 shares, withdraw 1 shares -> 1 USDC
 
 Live on Arbitrum Sepolia:
-- Bundler V8 actions: `DEPOSIT_VAULT` (8), `WITHDRAW_VAULT` (9)
+- Bundler actions: `DEPOSIT_VAULT` (8), `WITHDRAW_VAULT` (9)
 - `sdk/src/vault.ts` — `findBestVault(pair, amount)` reads on-chain TVL
 
 ### 6. Merkle Batch Sender (Tools)
@@ -133,7 +133,7 @@ UserOp gas limits used in production tests:
 
 These limits keep the Paymaster max cost low (~7.3 USDC per UserOp) while leaving 2-3x headroom over real gas used (~500k-800k per bundle).
 
-### Action Struct (V8)
+### Action Struct (V9)
 
 All actions use the same 9-field struct, in fixed order:
 
@@ -284,9 +284,11 @@ Network: Arbitrum Sepolia (Testnet) - Chain ID: 421614
 
 | Contract | Address |
 | :--- | :--- |
-| MerkleBundlerV8 | `0x4EaC5DA2c4831521d26b526fe80C51F041e574c4` |
-| MerklePaymasterV3 | `0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d` |
-| Smart Account V0.6 | `0xD5C84451A0566aF5551208595Fdb9f2465eeA8b2` |
+| MerkleBundler | `0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565` |
+| MerklePaymaster (ERC-4337 v0.7) | `0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735` |
+| MerklePaymasterV3 (ERC-4337 v0.6) | `0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d` |
+| Merkle7702Account (EIP-7702 impl) | `0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1` |
+| EntryPoint V0.7 | `0x0000000071727De22E5E9d8BAf0edAc6f37da032` |
 | EntryPoint V0.6 | `0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789` |
 | Token Factory | `0xC2F679445aa4d950959455B36a490872A4Dbd0d7` |
 | Treasury | `0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426` |
@@ -323,7 +325,7 @@ Local development (if you are editing the SDK itself):
 ```bash
 cd sdk
 npm run build
-node test/test-50-bundle-sdk.mjs
+node ../scripts/test/sdk-smoke.mjs
 ```
 
 - `sdk/src/pool.ts` — PoolFinder

@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { ethers } from "ethers";
+import { makeProvider } from "../../../lib/rpc";
+import { preflightUserOp } from "../../../lib/preflight";
 
-const RPC = process.env.ARBITRUM_SEPOLIA_RPC_URL || "https://sepolia-rollup.arbitrum.io/rpc";
 const ENTRYPOINT_V06 = "0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789";
 const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
-const PAYMASTER_V3 = "0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d";
-const PAYMASTER_V4 = "0x348d122bd37c5D915EF48cE0138A44716f1C1f3d";
-const BUNDLER_V8 = "0x4EaC5DA2c4831521d26b526fe80C51F041e574c4";
+const PAYMASTER_LEGACY = "0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d";
+const PAYMASTER = "0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735";
+const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
 const SMART_ACCOUNT_FACTORY = "0xee11FA48793afBfCCcd2F3a2455DC0846E7fF5c7";
 
 export async function POST(req: Request) {
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid userOp" }, { status: 400 });
     }
 
-    const provider = new ethers.JsonRpcProvider(RPC);
+    const provider = makeProvider();
     const relayerWallet = new ethers.Wallet(key, provider);
     const relayer = new ethers.NonceManager(relayerWallet);
 
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
         String(raw[8]),
       ];
       if (userOp[2] !== "0x") return NextResponse.json({ error: "Invalid initCode" }, { status: 400 });
-      if (!userOp[7].toLowerCase().startsWith(PAYMASTER_V4.toLowerCase())) {
+      if (!userOp[7].toLowerCase().startsWith(PAYMASTER.toLowerCase())) {
         return NextResponse.json({ error: "Invalid paymaster" }, { status: 400 });
       }
       const accountGasLimits = BigInt(userOp[4]);
@@ -63,8 +64,21 @@ export async function POST(req: Request) {
         ["tuple(address,uint256,bytes)[]"],
         decoded[1]
       )[0];
-      if (executions.length !== 1 || ethers.getAddress(executions[0][0]) !== BUNDLER_V8) {
+      const approveIface = new ethers.Interface(["function approve(address,uint256) returns (bool)"]);
+      const lastExec = executions[executions.length - 1];
+      const approvalsOk = [...executions].slice(0, -1).every((x: any) => {
+        try {
+          const d = approveIface.decodeFunctionData("approve", x[2]);
+          const spender = ethers.getAddress(d[0]);
+          return BigInt(x[1]) === 0n && (spender === BUNDLER || spender === PAYMASTER);
+        } catch { return false; }
+      });
+      if (!lastExec || !approvalsOk || ethers.getAddress(lastExec[0]) !== BUNDLER) {
         return NextResponse.json({ error: "Invalid target" }, { status: 400 });
+      }
+      const preflight = await preflightUserOp(raw);
+      if (!preflight.ok) {
+        return NextResponse.json({ error: "Simulation failed at " + preflight.stage + ": " + preflight.reason, stage: preflight.stage }, { status: 422 });
       }
       const entryPoint = new ethers.Contract(ENTRYPOINT_V07, [
         "function handleOps(tuple(address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)[],address) external",
@@ -91,7 +105,7 @@ export async function POST(req: Request) {
       String(raw[10]),
     ];
 
-    if (!userOp[9].toLowerCase().startsWith(PAYMASTER_V3.toLowerCase())) {
+    if (!userOp[9].toLowerCase().startsWith(PAYMASTER_LEGACY.toLowerCase())) {
       return NextResponse.json({ error: "Invalid paymaster" }, { status: 400 });
     }
     if (userOp[2] !== "0x" && !userOp[2].toLowerCase().startsWith(SMART_ACCOUNT_FACTORY.toLowerCase())) {
@@ -106,11 +120,11 @@ export async function POST(req: Request) {
 
     const acctIface = new ethers.Interface(["function execute(address,uint256,bytes)"]);
     const decoded = acctIface.decodeFunctionData("execute", userOp[3]);
-    if (ethers.getAddress(decoded[0]) !== BUNDLER_V8) {
+    if (ethers.getAddress(decoded[0]) !== BUNDLER) {
       return NextResponse.json({ error: "Invalid target" }, { status: 400 });
     }
 
-    const paymaster = new ethers.Contract(PAYMASTER_V3, [
+    const paymaster = new ethers.Contract(PAYMASTER_LEGACY, [
       "function isSponsored(address) view returns (bool)",
     ], provider);
     if (!(await paymaster.isSponsored(userOp[0]))) {
@@ -119,7 +133,19 @@ export async function POST(req: Request) {
 
     const entryPoint = new ethers.Contract(ENTRYPOINT_V06, [
       "function handleOps(tuple(address,uint256,bytes,bytes,uint256,uint256,uint256,uint256,uint256,bytes,bytes)[],address) external",
+      "function balanceOf(address) view returns (uint256)",
     ], relayer);
+
+    const maxCost = (userOp[4] + userOp[5] + userOp[6]) * userOp[7];
+    const pmDeposit: bigint = await entryPoint.balanceOf(PAYMASTER_LEGACY);
+    if (pmDeposit < maxCost) {
+      return NextResponse.json({ error: "Paymaster deposit too low" }, { status: 422 });
+    }
+    try {
+      await entryPoint.handleOps.staticCall([userOp], relayerWallet.address);
+    } catch (e: any) {
+      return NextResponse.json({ error: "Simulation failed: " + String(e?.reason || e?.shortMessage || e?.message || e).slice(0, 300) }, { status: 422 });
+    }
 
     const tx = await entryPoint.handleOps([userOp], relayerWallet.address, { gasLimit: 5000000 });
     return NextResponse.json({ hash: tx.hash, relayer: relayerWallet.address });
@@ -128,3 +154,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: String(msg).slice(0, 300) }, { status: 500 });
   }
 }
+
+
+
+

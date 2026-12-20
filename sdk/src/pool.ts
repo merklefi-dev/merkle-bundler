@@ -1,5 +1,5 @@
 import { ethers } from "ethers";
-import { ADAPTERS } from "./constants";
+import { ADAPTERS } from "./constants.js";
 
 export type DexName = "UniswapV3" | "CamelotV3" | "PancakeV3" | "SushiV3" | "CamelotV2";
 

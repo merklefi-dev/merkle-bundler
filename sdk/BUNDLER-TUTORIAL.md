@@ -21,7 +21,7 @@ ADD_LIQUIDITY needs WETH + USDC balance. If SWAP runs first, USDC is already use
 ```typescript
 if (cur + expanded > 5) continue;
 ```
-Bundler V8 only accepts max 5 user actions. PULL is not counted. More than that reverts directly.
+Bundler only accepts max 5 user actions. PULL is not counted. More than that reverts directly.
 
 ### 4. Token name MUST be unique per run
 ```typescript
@@ -66,7 +66,7 @@ Verified transactions:
 Verified swap transaction:
 
 - TX: `0x2555e5bc536f989d9d3418645b983f2383bf037d217d7bef0ba041e56b3077bb`
-- Action: `0.001 WETH -> USDC` via Bundler V8
+- Action: `0.001 WETH -> USDC` via Bundler
 - Tip: `0.0000055 ETH` (0.000005 base + 0.0000005 per action)
 
 Verified functions:
@@ -102,7 +102,7 @@ Verify the dist is fresh: after `npm run build`, `dist/executeBundle.js` must co
 
 ## Addresses (Arbitrum Sepolia)
 
-- Bundler V8: `0x4EaC5DA2c4831521d26b526fe80C51F041e574c4`
+- Bundler: `0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565`
 - Paymaster V3: `0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d`
 - WETH: `0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a`
 - USDC: `0xe323ABa063199b4F7fa29c981De1e37557ac634F`
@@ -112,7 +112,7 @@ Verify the dist is fresh: after `npm run build`, `dist/executeBundle.js` must co
 
 Note: USDC on this testnet uses `18` decimals, not `6`. Use `parseUnits(x, 18)` for USDC everywhere, never `parseUnits(x, 6)`.
 
-## Valid adapters on Bundler V8
+## Valid adapters on Bundler
 
 - UniswapV3: `0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23` - true
 - CamelotV3: `0xc74f2B33D9B1A8E00c3178FFe2AbbE88f617cD30` - true
@@ -120,7 +120,7 @@ Note: USDC on this testnet uses `18` decimals, not `6`. Use `parseUnits(x, 18)` 
 - PancakeV3: `0xAbcC685Ef8DfadAF296120df56f680C6c6a39062` - true
 - SushiV3: `0x16672cAA148BAf917c8ccF2A403A18049CF87193` - true
 
-WARNING: Do NOT use `0x3958e50358beb67E88A305Cb83f8482d65608767` for UniswapV3. It is an old adapter, `isAdapter = false` on V8, it will always revert.
+WARNING: Do NOT use `0x3958e50358beb67E88A305Cb83f8482d65608767` for UniswapV3. It is an old adapter, `isAdapter = false` on V9, it will always revert.
 
 ## Correct function signatures
 
@@ -290,7 +290,7 @@ Bundler must be allowed to pull WETH from your wallet. Skip if allowance is alre
 
 ```js
 const WETH = sdk.getTokenAddress("WETH");
-const BUNDLER = sdk.BUNDLER_V8;
+const BUNDLER = sdk.BUNDLER;
 
 const weth = new ethers.Contract(WETH, [
   "function approve(address spender, uint256 amount) returns (bool)",
@@ -531,7 +531,7 @@ console.log("Signer:", myAddr);
 
 const WETH = sdk.getTokenAddress("WETH");
 const USDC = sdk.getTokenAddress("USDC");
-const BUNDLER = sdk.BUNDLER_V8;
+const BUNDLER = sdk.BUNDLER;
 
 const WETH_ABI = [
   "function approve(address spender, uint256 amount) returns (bool)",
@@ -909,7 +909,7 @@ Do not use `sqrtPriceX96: 0` / hardcoded.
 
 ### 8 - DEPOSIT_VAULT - Deposit into vault
 
-Instruction: PULL token first, then DEPOSIT_VAULT. In V8, `tokenA` is vault address, `tokenB` is token to deposit, `adapter` is zero address, `amountA` is amount to deposit, `amountB` is `0n`, `data` is `"0x"` unless vault needs extra data. `to` is wallet that receives vault shares.
+Instruction: PULL token first, then DEPOSIT_VAULT. In V9, `tokenA` is vault address, `tokenB` is token to deposit, `adapter` is zero address, `amountA` is amount to deposit, `amountB` is `0n`, `data` is `"0x"` unless vault needs extra data. `to` is wallet that receives vault shares.
 
 ```js
 const VAULT = "0xb7C1B7658dB42126fDaC9b67Dbee6BE9013C2419";
@@ -1059,7 +1059,7 @@ const myAddr = await signer.getAddress();
 console.log("Signer:", myAddr);
 
 const ZERO = "0x0000000000000000000000000000000000000000";
-const BUNDLER = sdk.BUNDLER_V8;
+const BUNDLER = sdk.BUNDLER;
 const UNISWAP_ADAPTER = "0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23";
 const FACTORY = "0xC2F679445aa4d950959455B36a490872A4Dbd0d7";
 const WETH = sdk.getTokenAddress("WETH");
@@ -1233,12 +1233,12 @@ Target: `50/50 PASS`.
 
 - `amountOut: 0n`, `Route: null` - Symbol sent instead of address, or pool empty. Fix: Use address `0x...`, or use fixed `getQuote.ts` with resolver
 - `execution reverted 0x2423c735...0001` - Action index 1 (SWAP) failed. Fix: Check adapter is registered + `data` is `encode(["uint24"], [fee])`, not `"0x"`
-- `AdapterNotRegistered` - Adapter not registered on V8. Fix: Use adapter from valid list above, check `isAdapter(adapter) == true`
+- `AdapterNotRegistered` - Adapter not registered on V9. Fix: Use adapter from valid list above, check `isAdapter(adapter) == true`
 - `TS2305: no exported member getTokenAddress` - Wrong import source. Fix: Do not import from `constants` / `pool`. Use `TOKEN_MAP` from `constants` directly in `getQuote.ts`
 - `TSLAx -> USDC amountOut 0` - No pool / no liquidity for TSLAx-USDC. Fix: Not SDK bug. Create pool + add LP for TSLAx-USDC first
 - `Named export 'VAULT' not found` - `VAULT` does not exist in `constants.js`. Fix: Remove from import, hardcode `VAULT_ADDR = "0xb7C1..."`
 - `TS2339: Property 'ADD_LP' does not exist` - Correct name is `ADD_LIQUIDITY`. Fix: Replace all `ADD_LP` -> `ADD_LIQUIDITY`, `REMOVE_LP` -> `REMOVE_LIQUIDITY`
-- `ENOENT ... artifacts/...MerkleBundlerV8.json` - Artifacts path is wrong, `artifacts` is in root `D:\\MerkleFi`, not in `sdk/`. Fix: Use inline ABI, do not use `fs.readFileSync`, or path `../../artifacts/...`
+- `ENOENT ... artifacts/...MerkleBundler.json` - Artifacts path is wrong, `artifacts` is in root `D:\\MerkleFi`, not in `sdk/`. Fix: Use inline ABI, do not use `fs.readFileSync`, or path `../../artifacts/...`
 - `transaction execution reverted, data=null` in `ADD_LIQUIDITY` / `CREATE_TOKEN` only - `gasLimit: 500000` too small, out of gas. Fix: Change to `gasLimit: 5000000` in `src/executeBundle.ts`
 - `CREATE_TOKEN` fails on second+ run - Name / symbol duplicate from previous run. Fix: Use `RUN = Date.now().slice(-6)`, name `Test${RUN}${i}`
 - `ADD_LIQUIDITY` fails in `ATOMIC` but `PASS` in `NON-ATOMIC` - Ratio `WETH/USDC` wrong, or `tokenId` wrong. Fix: Ratio `0.001 WETH : 3 USDC`, `PASS NON-ATOMIC` is false PASS
@@ -1258,12 +1258,12 @@ import { ethers } from "ethers";
 
 const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
 const wallet = new ethers.Wallet(process.env.PRIVATE_KEY, provider);
-const BUNDLER_V8 = "0x4EaC5DA2c4831521d26b526fe80C51F041e574c4";
+const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
 const BUNDLER_ABI = [
   "function previewBundleCost(uint256,uint256,uint256) view returns (uint256,uint256,uint256)",
   "function executeActions((uint8,address,address,address,address,uint256,uint256,uint256,bytes)[],bool,address,uint256) payable"
 ];
-const bundler = new ethers.Contract(BUNDLER_V8, BUNDLER_ABI, wallet);
+const bundler = new ethers.Contract(BUNDLER, BUNDLER_ABI, wallet);
 
 // ... fill actions exactly as in SDK test ...
 
@@ -1284,7 +1284,7 @@ Check balance + allowance first before other debugging:
 ```js
 console.log("WETH bal:", await weth.balanceOf(wallet.address));
 console.log("USDC bal:", await usdc.balanceOf(wallet.address));
-console.log("allow:", await usdc.allowance(wallet.address, BUNDLER_V8));
+console.log("allow:", await usdc.allowance(wallet.address, BUNDLER));
 ```
 
 ## Files to fix before v0.1.1

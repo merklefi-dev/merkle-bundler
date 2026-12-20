@@ -15,9 +15,9 @@ ignition/deployments/
 dist/
 build/
 out/
-frontend-next/.next/
+.next/
 frontend-next/out/
-frontend/.next/
+*.tsbuildinfo
 
 # OS
 .DS_Store
@@ -28,12 +28,8 @@ Thumbs.db
 .idea/
 
 # Logs
-*.logtypes/
+*.log
 
+# Local archive and data
 _archive/
-
-_archive/
-
-frontend-next/tsconfig.tsbuildinfo
-
 recipients.txt

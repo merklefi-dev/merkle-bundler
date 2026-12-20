@@ -9,12 +9,14 @@ declare global {
 
 import { useState, useEffect, useRef } from "react";
 import { ethers } from "ethers";
+import { makeProvider, rpcSend } from "../../lib/rpc";
+import { getLocalWallet, createLocalWallet } from "../../lib/merkleWallet";
 
-const RPC = "https://sepolia-rollup.arbitrum.io/rpc";
-const BUNDLER_V8 = "0x4EaC5DA2c4831521d26b526fe80C51F041e574c4";
+const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
 const FACTORY = "0xC2F679445aa4d950959455B36a490872A4Dbd0d7";
 
 const WETH = "0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a";
+const NEW_TOKEN = "0x0000000000000000000000000000000000000001";
 const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
 const NVDAX = "0x0F19989b827Bc031e68ac5D06642BfB118800EFA";
 
@@ -71,9 +73,14 @@ const PM_ABI = [
   "function approve(address,uint256)",
   "function getApproved(uint256) view returns (address)",
   "function isApprovedForAll(address,address) view returns (bool)",
+  "function decreaseLiquidity((uint256 tokenId,uint128 liquidity,uint256 amount0Min,uint256 amount1Min,uint256 deadline) params) returns (uint256 amount0,uint256 amount1)",
 ];
 const ADAPTER_PM_ABI = ["function positionManager() view returns (address)"];
-const VAULT_ABI = ["function asset() view returns (address)", "function decimals() view returns (uint8)", "function symbol() view returns (string)", "function balanceOf(address) view returns (uint256)", "function convertToAssets(uint256) view returns (uint256)"]; const MOCK_VAULT = "0xb7C1B7658dB42126fDaC9b67Dbee6BE9013C2419"; const PAYMASTER_V3 = "0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d"; const ENTRYPOINT_V06 = "0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789"; const SMART_ACCOUNT_FACTORY = "0xee11FA48793afBfCCcd2F3a2455DC0846E7fF5c7"; const SMART_ACCOUNT_SALT = 2;
+const VAULT_ABI = ["function asset() view returns (address)", "function decimals() view returns (uint8)", "function symbol() view returns (string)", "function balanceOf(address) view returns (uint256)", "function convertToAssets(uint256) view returns (uint256)", "function convertToShares(uint256) view returns (uint256)", "function totalAssets() view returns (uint256)", "function name() view returns (string)", "function totalSupply() view returns (uint256)"]; const MOCK_VAULT = "0xb7C1B7658dB42126fDaC9b67Dbee6BE9013C2419"; const PAYMASTER_LEGACY = "0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d"; const ENTRYPOINT_V06 = "0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789"; const SMART_ACCOUNT_FACTORY = "0xee11FA48793afBfCCcd2F3a2455DC0846E7fF5c7"; const SMART_ACCOUNT_SALT = 2;
+
+const VAULT_CATALOG: { address: string; name: string; protocol: string; asset: string; apr: string | null }[] = [
+  { address: MOCK_VAULT, name: "mvUSDC Vault", protocol: "MerkleFi Testnet", asset: "USDC", apr: null },
+];
 
 const BUNDLER_ABI = [
   "function executeActions((uint8 actionType,address adapter,address tokenA,address tokenB,address to,uint256 amountA,uint256 amountB,uint256 deadline,bytes data)[] actions,bool atomic,address referrer,uint256 estimatedGasFee) payable",
@@ -87,6 +94,16 @@ const INPUT_STYLE: React.CSSProperties = {
   marginTop: 6, background: "#FFFFFF", color: "#0F2340", fontSize: 14, outline: "none", fontFamily: FONT,
 };
 
+const TOKEN_LOGOS: Record<string, string> = {
+  ETH: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png",
+  WETH: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
+  USDC: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
+  USDT: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xdAC17F958D2ee523a2206206994597C13D831ec7/logo.png",
+  DAI: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
+  WBTC: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599/logo.png",
+  LINK: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x514910771AF9a656af840dff83E8264EcF986CA/logo.png",
+  ARB: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x912CE59144191C1204E64559FE8253a0e49E6548/logo.png",
+};
 const CARD_STYLE: React.CSSProperties = {
   border: "1px solid #E4E0D4", borderRadius: 24, padding: 24, background: "#FFFFFF",
   boxShadow: "0 12px 32px rgba(15,35,64,0.06)",
@@ -103,8 +120,8 @@ const LABEL_STYLE: React.CSSProperties = {
 
 type TokenInfo = { address: string; symbol: string; decimals: number; balance: string; raw: bigint };
 type ActionKind = "SEND" | "SWAP" | "ADD_LIQUIDITY" | "REMOVE_LIQUIDITY" | "WRAP" | "UNWRAP" | "CREATE_POOL" | "DEPOSIT_VAULT" | "WITHDRAW_VAULT" | "CREATE_TOKEN";
-type Action = { id: number; kind: ActionKind; token: string; tokenTo: string; amount: string; amountB: string; to: string; dex: DexKey | "AUTO" | ""; slippage: string; fee: string; tokenName: string; tokenSymbol: string; vault: string; positionId: string };
-type LpPosition = { tokenId: string; token0: string; token1: string; fee: number; liquidity: string; label: string };
+type Action = { id: number; kind: ActionKind; token: string; tokenTo: string; amount: string; amountB: string; to: string; dex: DexKey | "AUTO" | ""; slippage: string; fee: string; tokenName: string; tokenSymbol: string; vault: string; positionId: string; poolAmountA?: string; poolAmountB?: string; tokenDecimals?: string; mintable?: boolean; logoURI?: string; advOpen?: boolean; launchPool?: boolean; launchPair?: string; launchPct?: string; launchAmount?: string; launchFee?: string };
+type LpPosition = { tokenId: string; token0: string; token1: string; fee: number; liquidity: string; label: string; symbol0?: string; symbol1?: string; amount0?: string; amount1?: string; valueUsd?: number };
 type SwapQuote = { loading: boolean; quote: string; minOut: string; error: string };
 type RouteQuote = { dex: DexKey; fee: number; quoteRaw: bigint; quote: string; minOut: string; minOutRaw: bigint; autoSlippage: string; autoSlipBps: number };
 
@@ -166,7 +183,7 @@ export default function BundlerPage() {
   const [tokens, setTokens] = useState<TokenInfo[]>([]);
   const [spamTokens, setSpamTokens] = useState<TokenInfo[]>([]);
   const [loadingTokens, setLoadingTokens] = useState(false);
-  const [customToken, setCustomToken] = useState(""); const [showPortfolio, setShowPortfolio] = useState(false); const [accountMode, setAccountMode] = useState<"EOA" | "SMART">("EOA"); const [smartAddr, setSmartAddr] = useState(""); const [delegatedImpl, setDelegatedImpl] = useState(""); const [, setSmartDeployed] = useState(false); const [customFor, setCustomFor] = useState<{ id: number; field: "token" | "tokenTo" } | null>(null); const sanitizeAmount = (v: string) => { const c = v.replace(",", ".").replace(/[^0-9.]/g, ""); const parts = c.split("."); return parts.length > 2 ? parts[0] + "." + parts.slice(1).join("") : c; };
+  const [customToken, setCustomToken] = useState(""); const [showPortfolio, setShowPortfolio] = useState(false); const [openPicker, setOpenPicker] = useState<string | null>(null); const [accountMode, setAccountMode] = useState<"EOA" | "SMART" | "LOCAL">("EOA"); const [smartAddr, setSmartAddr] = useState(""); const [delegatedImpl, setDelegatedImpl] = useState(""); const [, setSmartDeployed] = useState(false); const [customFor, setCustomFor] = useState<{ id: number; field: "token" | "tokenTo" } | null>(null); const sanitizeAmount = (v: string) => { const m = v.match(/^[0-9]*[.,]?[0-9]*/); return m ? m[0].replace(",", ".") : ""; };
   const [showSpam, setShowSpam] = useState(false);
   const [actions, setActions] = useState<Action[]>([]);
   const [quotes, setQuotes] = useState<Record<number, SwapQuote>>({});
@@ -175,24 +192,29 @@ export default function BundlerPage() {
   const [routeLoading, setRouteLoading] = useState<Record<number, boolean>>({});
   const [lpPositions, setLpPositions] = useState<Record<number, LpPosition[]>>({});
   const [lpLoading, setLpLoading] = useState<Record<number, boolean>>({});
-  const [lpPoolInfo, setLpPoolInfo] = useState<Record<number, string>>({}); const [vaultInfo, setVaultInfo] = useState<Record<number, string>>({}); const [vaultPositions, setVaultPositions] = useState<{ address: string; symbol: string; shares: string }[]>([]); const vaultCache = useRef<Record<number, string>>({});
+  const [lpPoolInfo, setLpPoolInfo] = useState<Record<number, string>>({}); const [poolCheck, setPoolCheck] = useState<Record<number, { pool: string; price: number } | null>>({}); const poolCheckCache = useRef<Record<number, string>>({}); const poolCheckTimer = useRef<any>(null); const [vaultMeta, setVaultMeta] = useState<Record<number, { tvl: string; sharePrice: string; assetSym: string; yourShares: string; yourWorth: string; estShares: string }>>({}); const [vaultInfo, setVaultInfo] = useState<Record<number, string>>({}); const [vaultPositions, setVaultPositions] = useState<{ address: string; symbol: string; shares: string }[]>([]); const vaultCache = useRef<Record<number, string>>({});
   const lpDetectTimer = useRef<any>(null);
   const lpDetectCache = useRef<Record<number, string>>({});
   const [status, setStatus] = useState("");
   const [atomic, setAtomic] = useState(false);
   const [txHash, setTxHash] = useState("");
+  const [result, setResult] = useState<{ token?: string; pool?: string; lpId?: string }>({});
   const quoteTimer = useRef<any>(null);
 
   useEffect(() => {
     const onConnect = () => connectWallet();
+    const onDisconnect = () => disconnectWallet();
     const onPortfolio = () => setShowPortfolio((v) => !v);
     window.addEventListener("merklefi:connect", onConnect);
+    window.addEventListener("merklefi:disconnect", onDisconnect);
     window.addEventListener("merklefi:toggle-portfolio", onPortfolio); const onMode = (e: Event) => switchAccountMode((e as CustomEvent).detail); window.addEventListener("merklefi:account-mode", onMode);
-    if ((window as any).ethereum) {
+    if ((window as any).ethereum && localStorage.getItem("merklefi_disconnected") !== "1" && localStorage.getItem("merklefi_account_mode") !== "LOCAL") {
       (window as any).ethereum.request({ method: "eth_accounts" }).then((a: string[]) => { if (a[0]) connectWallet(); }).catch(() => {});
     }
     return () => {
       window.removeEventListener("merklefi:connect", onConnect);
+      window.removeEventListener("merklefi:disconnect", onDisconnect);
+      window.removeEventListener("merklefi:account-mode", onMode);
       window.removeEventListener("merklefi:toggle-portfolio", onPortfolio);
     };
   }, []);
@@ -200,7 +222,7 @@ export default function BundlerPage() {
   useEffect(() => {
     if (!wallet) return;
     (async () => {
-    const rpcProvider = new ethers.JsonRpcProvider(RPC);
+    const rpcProvider = makeProvider();
       try {
           
         const ownCode = await rpcProvider.getCode(wallet); const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : ""; setDelegatedImpl(impl); const addr: string = wallet;
@@ -210,17 +232,56 @@ export default function BundlerPage() {
     })();
   }, [wallet, accountMode]);
 
-  function switchAccountMode(mode: "EOA" | "SMART") {
+  function switchAccountMode(mode: "EOA" | "SMART" | "LOCAL") {
     setAccountMode(mode);
+    if (mode === "LOCAL") {
+      const lw = getLocalWallet() || createLocalWallet();
+      sessionStorage.setItem("merklefi_active_wallet", "LOCAL:" + lw.address.toLowerCase());
+      setWallet(lw.address);
+      setSmartAddr(lw.address);
+      loadAllTokens(lw.address);
+      return;
+    }
     const addr = mode === "SMART" ? smartAddr : wallet;
     if (addr) loadAllTokens(addr);
   }
 
+  function disconnectWallet() {
+    setWallet("");
+    setProvider(null);
+    setEthBalance("");
+    setTokens([]);
+    setSpamTokens([]);
+    setShowPortfolio(false);
+    setAccountMode("EOA");
+    setSmartAddr("");
+    setDelegatedImpl("");
+    setSmartDeployed(false);
+    setQuotes({});
+    setRouteQuotes({});
+    setManualOpen({});
+    setRouteLoading({});
+    setLpPositions({});
+    setLpLoading({});
+    setLpPoolInfo({});
+    setVaultInfo({});
+    setVaultPositions([]);
+    vaultCache.current = {};
+    lpDetectCache.current = {};
+    (window as any).__merklePendingApprovals = [];
+    setTxHash("");
+    setStatus("Wallet disconnected");
+  }
+
   async function connectWallet() {
+    localStorage.removeItem("merklefi_disconnected");
     const injected = (window as any).__merkleProvider || window.ethereum; if (!injected) { setStatus("Install an EVM wallet first"); return; }
     const p = new ethers.BrowserProvider(injected);
     const signer = await p.getSigner();
     const addr = await signer.getAddress();
+    const prevActive = sessionStorage.getItem("merklefi_active_wallet") || "";
+    if (/^EOA:0x/.test(prevActive) && prevActive !== "EOA:" + addr.toLowerCase()) { sessionStorage.setItem("merklefi_active_wallet", "EOA:" + addr.toLowerCase()); window.location.reload(); return; }
+    sessionStorage.setItem("merklefi_active_wallet", "EOA:" + addr.toLowerCase());
     setProvider(p);
     setWallet(addr); window.dispatchEvent(new CustomEvent("merklefi:wallet", { detail: addr }));
     setStatus("");
@@ -228,9 +289,9 @@ export default function BundlerPage() {
   }
 
   async function loadAllTokens(addr: string) {
-    const rpcProvider = new ethers.JsonRpcProvider(RPC);
+    const rpcProvider = makeProvider();
     setLoadingTokens(true);
-    setStatus("Detecting ERC20...");
+    setStatus("Loading balances...");
     try {
       const ethRaw = await rpcProvider.getBalance(addr);
       setEthBalance(ethers.formatEther(ethRaw));
@@ -286,7 +347,7 @@ export default function BundlerPage() {
       spam.sort((a, b) => a.symbol.localeCompare(b.symbol));
       setTokens(good);
       setSpamTokens(spam);
-      setStatus(`Detected ${good.length} ERC20 + ${spam.length} test tokens hidden`);
+      setStatus("");
     } catch (e: any) {
       setStatus("Detection failed: " + e.message.slice(0, 120));
     }
@@ -301,7 +362,7 @@ export default function BundlerPage() {
   function addAction(kind: ActionKind) {
     if (actions.length >= 5) { setStatus("Max 5 actions per bundle"); return; }
     const presetToken = kind === "WRAP" ? "ETH" : kind === "UNWRAP" ? WETH : "";
-    setActions([...actions, { id: Date.now(), kind, token: presetToken, tokenTo: "", amount: "", amountB: "", to: "", dex: kind === "SWAP" ? "AUTO" : (kind === "ADD_LIQUIDITY" || kind === "REMOVE_LIQUIDITY" || kind === "CREATE_POOL") ? "UniswapV3" : "", slippage: "AUTO", fee: "3000", tokenName: "", tokenSymbol: "", vault: kind === "DEPOSIT_VAULT" ? MOCK_VAULT : "", positionId: "" }]);
+    setActions([...actions, { id: Date.now(), kind, token: presetToken, tokenTo: "", amount: "", amountB: "", to: "", dex: kind === "SWAP" ? "AUTO" : (kind === "ADD_LIQUIDITY" || kind === "REMOVE_LIQUIDITY" || kind === "CREATE_POOL") ? "UniswapV3" : "", slippage: "AUTO", fee: "3000", tokenName: "", tokenSymbol: "", tokenDecimals: "18", mintable: false, logoURI: "", vault: kind === "DEPOSIT_VAULT" ? MOCK_VAULT : "", positionId: "" }]);
   }
 
   function updateAction(id: number, patch: Partial<Action>) {
@@ -321,6 +382,12 @@ export default function BundlerPage() {
   }
 
   function setPercent(action: Action, pct: number) {
+    if (action.kind === "WITHDRAW_VAULT") {
+      const meta = vaultMeta[action.id]; const worth = parseFloat((meta?.yourWorth || "").replace(/,/g, "")) || (parseFloat(meta?.yourShares || "0") * parseFloat(meta?.sharePrice || "0"));
+      if (!(worth > 0)) return;
+      updateAction(action.id, { amount: (worth * pct / 100).toPrecision(12).replace(/\.?0+$/, "") });
+      return;
+    }
     if (action.token === "ETH") {
       updateAction(action.id, { amount: (parseFloat(ethBalance || "0") * pct / 100).toString() });
       return;
@@ -393,13 +460,13 @@ export default function BundlerPage() {
     if (a.kind === "ADD_LIQUIDITY") return `${i + 1}. ADD LIQUIDITY ${a.amount || "-"} ${getActionTokenLabel(a)} + ${a.amountB || "-"} ${getTokenToLabel(a)}`;
     if (a.kind === "REMOVE_LIQUIDITY") return `${i + 1}. REMOVE LIQUIDITY ${(lpPositions[a.id] || []).find((x) => x.tokenId === a.positionId)?.label || "select position"} via ${a.dex || "-"}`;
     if (a.kind === "CREATE_POOL") return `${i + 1}. CREATE POOL ${getActionTokenLabel(a)} / ${getTokenToLabel(a)} via ${a.dex || "-"} fee ${a.fee} price ${a.amount || "-"}`;
-    if (a.kind === "DEPOSIT_VAULT") return `${i + 1}. DEPOSIT VAULT ${a.amount || "-"} ${getActionTokenLabel(a)}`;
-    if (a.kind === "WITHDRAW_VAULT") return `${i + 1}. WITHDRAW VAULT ${a.amount || "-"} ${getActionTokenLabel(a)}`;
-    if (a.kind === "CREATE_TOKEN") return `${i + 1}. CREATE TOKEN ${a.tokenName || "-"} (${a.tokenSymbol || "-"}) supply ${a.amount || "-"}`;
+    if (a.kind === "DEPOSIT_VAULT") return `${i + 1}. DEPOSIT VAULT ${a.amount || "-"} ${vaultMeta[a.id]?.assetSym || VAULT_CATALOG.find((c) => c.address.toLowerCase() === a.vault.toLowerCase())?.asset || getActionTokenLabel(a)}`;
+    if (a.kind === "WITHDRAW_VAULT") return `${i + 1}. WITHDRAW VAULT ${a.amount || "-"} ${vaultMeta[a.id]?.assetSym || VAULT_CATALOG.find((c) => c.address.toLowerCase() === a.vault.toLowerCase())?.asset || getActionTokenLabel(a)}`;
+    if (a.kind === "CREATE_TOKEN") return `${i + 1}. CREATE TOKEN ${a.tokenName || "(name not set)"}${a.tokenSymbol ? " (" + a.tokenSymbol + ")" : " (symbol not set)"} supply ${a.amount ? Number(a.amount).toLocaleString("en-US") + (compactAmount(a.amount) ? " (" + compactAmount(a.amount).slice(2) + ")" : "") : "(not set)"}${a.launchPool ? ` + LAUNCH POOL ${a.launchPct ?? "80"}% supply / ${a.launchAmount || "-"} ${a.launchPair || "ETH"} fee ${Number(a.launchFee || "10000") / 10000}%` : ""}`;
     return `${i + 1}. ${a.kind}`;
   }
 
-  async function getSwapQuote(rpcProvider: ethers.JsonRpcProvider, dex: DexKey, tokenIn: string, tokenOut: string, amountIn: bigint, fee: number): Promise<bigint> {
+  async function getSwapQuote(rpcProvider: ethers.Provider, dex: DexKey, tokenIn: string, tokenOut: string, amountIn: bigint, fee: number): Promise<bigint> {
     if (dex === "CamelotV2") {
       const router = new ethers.Contract(CAMELOT_V2_ROUTER, CAMELOT_V2_ROUTER_ABI, rpcProvider);
       const amounts: bigint[] = await router.getAmountsOut(amountIn, [tokenIn, tokenOut]);
@@ -422,7 +489,7 @@ export default function BundlerPage() {
   }
 
   async function getAllRouteQuotes(a: Action): Promise<RouteQuote[]> {
-    const rpcProvider = new ethers.JsonRpcProvider(RPC);
+    const rpcProvider = makeProvider();
     const tokenIn = a.token === "ETH" ? WETH : a.token;
     const tokenOut = a.tokenTo === "ETH" ? WETH : a.tokenTo;
     const amountIn = ethers.parseUnits(a.amount, a.token === "ETH" ? 18 : getTokenDecimals(a.token));
@@ -496,7 +563,7 @@ export default function BundlerPage() {
   }, [actions, tokens, ethBalance]);
 
   useEffect(() => {
-    const rpcProvider = new ethers.JsonRpcProvider(RPC);
+    const rpcProvider = makeProvider();
     if (lpDetectTimer.current) clearTimeout(lpDetectTimer.current);
     const lps = actions.filter((a) => a.kind === "ADD_LIQUIDITY" && a.token && a.tokenTo && a.token !== a.tokenTo && a.dex && a.dex !== "AUTO");
     if (lps.length === 0) return;
@@ -570,11 +637,53 @@ export default function BundlerPage() {
   }, [actions]);
 
   useEffect(() => {
-    const rpcProvider = new ethers.JsonRpcProvider(RPC);
+    const rpcProvider = makeProvider();
+    if (poolCheckTimer.current) clearTimeout(poolCheckTimer.current);
+    const cps = actions.filter((a) => a.kind === "CREATE_POOL" && a.token && a.tokenTo && a.token !== a.tokenTo && a.dex && a.dex !== "AUTO" && a.fee);
+    if (cps.length === 0) return;
+    poolCheckTimer.current = setTimeout(async () => {
+      for (const a of cps) {
+        const key = [a.token, a.tokenTo, a.dex, a.fee, a.poolAmountA || ""].join("|");
+        if (poolCheckCache.current[a.id] === key) continue;
+        poolCheckCache.current[a.id] = key;
+        try {
+          const tokenA = a.token === "ETH" ? WETH : a.token;
+          const tokenB = a.tokenTo === "ETH" ? WETH : a.tokenTo;
+          const adapter = new ethers.Contract(ADAPTERS[a.dex as DexKey], ADAPTER_PM_ABI, rpcProvider);
+          const pmAddr: string = await adapter.positionManager();
+          const pm = new ethers.Contract(pmAddr, ["function factory() view returns (address)"], rpcProvider);
+          const factoryAddr: string = await pm.factory();
+          const factory = new ethers.Contract(factoryAddr, ["function getPool(address,address,uint24) view returns (address)"], rpcProvider);
+          const pool: string = await factory.getPool(tokenA, tokenB, parseInt(a.fee, 10));
+          if (!pool || pool === ZERO_ADDRESS) { setPoolCheck((st) => ({ ...st, [a.id]: null })); continue; }
+          const poolC = new ethers.Contract(pool, ["function slot0() view returns (uint160,int24,uint16,uint16,uint16,uint8,bool)"], rpcProvider);
+          const slot0 = await poolC.slot0();
+          const sqrtP = Number(BigInt(slot0[0].toString())) / Math.pow(2, 96);
+          if (!(sqrtP > 0)) { setPoolCheck((st) => ({ ...st, [a.id]: null })); continue; }
+          const decA = a.token === "ETH" ? 18 : getTokenDecimals(a.token);
+          const decB = a.tokenTo === "ETH" ? 18 : getTokenDecimals(a.tokenTo);
+          const aIsToken0 = tokenA.toLowerCase() < tokenB.toLowerCase();
+          const raw = sqrtP * sqrtP;
+          const price = (aIsToken0 ? raw : 1 / raw) * Math.pow(10, decA - decB);
+          setPoolCheck((st) => ({ ...st, [a.id]: { pool, price } }));
+          if (a.poolAmountA && parseFloat(a.poolAmountA) > 0 && price > 0) {
+            const wantB = parseFloat(a.poolAmountA) * price;
+            const haveB = parseFloat(a.poolAmountB || "0");
+            if (!haveB || Math.abs(haveB - wantB) / wantB > 0.001) {
+              updateAction(a.id, { poolAmountB: wantB.toPrecision(10).replace(/\.?0+$/, "") });
+            }
+          }
+        } catch { setPoolCheck((st) => ({ ...st, [a.id]: null })); }
+      }
+    }, 600);
+  }, [actions]);
+
+  useEffect(() => {
+    const rpcProvider = makeProvider();
     if (!wallet) return;
     const vaults = actions.filter((a) => (a.kind === "DEPOSIT_VAULT" || a.kind === "WITHDRAW_VAULT") && ethers.isAddress(a.vault));
     for (const a of vaults) {
-      const key = a.vault.toLowerCase() + "|" + wallet.toLowerCase();
+      const key = a.vault.toLowerCase() + "|" + wallet.toLowerCase() + "|" + a.amount;
       if (vaultCache.current[a.id] === key) continue;
       vaultCache.current[a.id] = key;
       (async () => {
@@ -585,10 +694,28 @@ export default function BundlerPage() {
           try { assetSym = await new ethers.Contract(assetAddr, ERC20_ABI, rpcProvider).symbol(); } catch { }
           const bal = ethers.formatUnits(rawBal, dec);
           let worth = "";
-          try { worth = " ≈ " + ethers.formatUnits(await v.convertToAssets(rawBal), dec) + " " + assetSym; } catch { }
+          try { worth = " â‰ˆ " + ethers.formatUnits(await v.convertToAssets(rawBal), dec) + " " + assetSym; } catch { }
           setVaultInfo((st) => ({ ...st, [a.id]: sym + " vault, asset " + assetSym + ". Your shares: " + bal + worth }));
-          if (a.kind === "WITHDRAW_VAULT" && !a.amount && rawBal > BigInt(0)) updateAction(a.id, { amount: bal });
-          if (a.kind === "DEPOSIT_VAULT" && !a.token) updateAction(a.id, { token: assetAddr });
+          try {
+            let assetDec = dec;
+            try { assetDec = Number(await new ethers.Contract(assetAddr, ERC20_ABI, rpcProvider).decimals()); } catch { }
+            let total = BigInt(0);
+            try { total = await v.totalAssets(); } catch { try { total = await v.convertToAssets(await v.totalSupply()); } catch { } }
+            let supply = BigInt(0);
+            try { supply = await v.totalSupply(); } catch { }
+            const tvlNum = Number(ethers.formatUnits(total, assetDec));
+            const supplyNum = Number(ethers.formatUnits(supply, dec));
+            const priceNum = supplyNum > 0 ? tvlNum / supplyNum : 0;
+            let worthNum = "";
+            try { worthNum = Number(ethers.formatUnits(await v.convertToAssets(rawBal), assetDec)).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + assetSym; } catch { } if (!worthNum || parseFloat(worthNum.replace(/,/g, "")) <= 0) worthNum = (parseFloat(bal) * priceNum).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + assetSym;
+            let est = "";
+            if (a.amount && parseFloat(a.amount) > 0) {
+              try { est = ethers.formatUnits(await v.convertToShares(ethers.parseUnits(a.amount, assetDec)), dec); } catch { }
+            }
+            setVaultMeta((st) => ({ ...st, [a.id]: { tvl: String(tvlNum), sharePrice: String(priceNum), assetSym, yourShares: bal, yourWorth: worthNum, estShares: est } }));
+          } catch { }
+          if (a.kind === "WITHDRAW_VAULT" && !a.amount && rawBal > BigInt(0)) { try { const ad = Number(await new ethers.Contract(assetAddr, ERC20_ABI, rpcProvider).decimals()); updateAction(a.id, { amount: ethers.formatUnits(await v.convertToAssets(rawBal), ad) }); } catch { updateAction(a.id, { amount: bal }); } }
+          if (a.kind === "DEPOSIT_VAULT" && a.token.toLowerCase() !== assetAddr.toLowerCase()) updateAction(a.id, { token: assetAddr });
         } catch {
           setVaultInfo((st) => ({ ...st, [a.id]: "Vault detection failed. Check the address." }));
         }
@@ -599,7 +726,7 @@ export default function BundlerPage() {
   useEffect(() => {
     if (!wallet) return;
     (async () => {
-    const rpcProvider = new ethers.JsonRpcProvider(RPC);
+    const rpcProvider = makeProvider();
       const seen = new Set<string>(); const all = [...tokens, ...spamTokens, { address: MOCK_VAULT, symbol: "mvUSDC", decimals: 18 }].filter((t) => { const k = t.address.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
       const probed = await Promise.all(all.map(async (t) => {
         try {
@@ -616,7 +743,7 @@ export default function BundlerPage() {
   }, [tokens, spamTokens, wallet, status]);
 
   async function loadLpPositions(actionId: number, dex: DexKey) {
-    const rpcProvider = new ethers.JsonRpcProvider(RPC);
+    const rpcProvider = makeProvider();
     if (!wallet) return;
     setLpLoading((st) => ({ ...st, [actionId]: true }));
     try {
@@ -633,26 +760,83 @@ export default function BundlerPage() {
         symCache.set(key, sym);
         return sym;
       };
-      const idx = Array.from({ length: Math.min(count, 50) }, (_, i) => i);
-      const tids = await Promise.all(idx.map((i) => pm.tokenOfOwnerByIndex(wallet, i).catch(() => null)));
-      const poss = await Promise.all(tids.map((tid) => tid === null ? null : pm.positions(tid).catch(() => null)));
-      const found: LpPosition[] = [];
-      for (let i = 0; i < tids.length; i++) {
-        const tid = tids[i]; const pos = poss[i];
-        if (tid === null || !pos) continue;
-        if (BigInt(pos[7].toString()) === BigInt(0)) continue;
-        const [s0, s1] = await Promise.all([symOf(pos[2]), symOf(pos[3])]);
-        found.push({ tokenId: tid.toString(), token0: pos[2], token1: pos[3], fee: Number(pos[4]), liquidity: pos[7].toString(), label: `#${tid.toString()} ${s0}/${s1} fee ${Number(pos[4]) / 10000}%` });
+      const candidates: { tid: any; pos: any }[] = [];
+      for (let base = count; base > 0 && candidates.length < 20; base -= 50) {
+        const idx = Array.from({ length: Math.min(50, base) }, (_, i) => base - 1 - i);
+        const tids = await Promise.all(idx.map((i) => pm.tokenOfOwnerByIndex(wallet, i).catch(() => null)));
+        const poss = await Promise.all(tids.map((tid) => tid === null ? null : pm.positions(tid).catch(() => null)));
+        for (let i = 0; i < tids.length; i++) {
+          if (tids[i] === null || !poss[i]) continue;
+          if (BigInt(poss[i][7].toString()) === BigInt(0)) continue;
+          candidates.push({ tid: tids[i], pos: poss[i] });
+          if (candidates.length >= 20) break;
+        }
       }
+      const decCache = new Map<string, number>();
+      const decOf = async (addr: string) => {
+        const key = addr.toLowerCase();
+        if (decCache.has(key)) return decCache.get(key)!;
+        let dec = 18;
+        try { dec = Number(await new ethers.Contract(addr, ERC20_ABI, rpcProvider).decimals()); } catch { }
+        decCache.set(key, dec);
+        return dec;
+      };
+      const priceCache = new Map<string, number>();
+      const priceOf = async (addr: string) => {
+        const key = addr.toLowerCase();
+        if (key === USDC.toLowerCase()) return 1;
+        if (priceCache.has(key)) return priceCache.get(key)!;
+        let price = 0;
+        if (dex === "UniswapV3" || dex === "CamelotV3") {
+          const dec = await decOf(addr);
+          const usdcDec = await decOf(USDC);
+          for (const feeTier of [3000, 500, 10000, 100]) {
+            try {
+              const q = await getSwapQuote(rpcProvider, dex, addr, USDC, ethers.parseUnits("0.001", dec), feeTier);
+              if (q > BigInt(0)) { price = parseFloat(ethers.formatUnits(q, usdcDec)) * 1000; break; }
+            } catch { }
+          }
+        }
+        priceCache.set(key, price);
+        return price;
+      };
+      const found: LpPosition[] = [];
+      for (const { tid, pos } of candidates) {
+        const [s0, s1] = await Promise.all([symOf(pos[2]), symOf(pos[3])]);
+        let amount0 = ""; let amount1 = "";
+        for (let attempt = 0; attempt < 2 && !amount0; attempt++) {
+          try {
+            if (attempt > 0) await new Promise((r) => setTimeout(r, 600));
+            const [d0, d1, sim] = await Promise.all([
+              decOf(pos[2]),
+              decOf(pos[3]),
+              pm.decreaseLiquidity.staticCall({ tokenId: tid, liquidity: pos[7], amount0Min: 0, amount1Min: 0, deadline: Math.floor(Date.now() / 1000) + 600 }, { from: wallet }),
+            ]);
+            const fmt = (raw: bigint, dec: number) => Number(ethers.formatUnits(raw, dec)).toLocaleString("en-US", { maximumFractionDigits: 6 });
+            amount0 = fmt(BigInt(sim[0].toString()) + BigInt(pos[10].toString()), d0);
+            amount1 = fmt(BigInt(sim[1].toString()) + BigInt(pos[11].toString()), d1);
+          } catch (e) { if (attempt === 1) console.warn("LP value sim failed", tid.toString(), e); }
+        }
+        let valueUsd = 0;
+        if (amount0) {
+          const [p0, p1] = [await priceOf(pos[2]), await priceOf(pos[3])];
+          valueUsd = parseFloat(amount0.replace(/,/g, "")) * p0 + parseFloat(amount1.replace(/,/g, "")) * p1;
+        }
+        const usdText = valueUsd > 0 ? " \u2248 $" + valueUsd.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "";
+        const valueText = amount0 ? " \u00B7 " + amount0 + " " + s0 + " + " + amount1 + " " + s1 + usdText : "";
+        found.push({ tokenId: tid.toString(), token0: pos[2], token1: pos[3], fee: Number(pos[4]), liquidity: pos[7].toString(), symbol0: s0, symbol1: s1, amount0, amount1, valueUsd, label: "#" + tid.toString() + " " + s0 + "/" + s1 + " fee " + (Number(pos[4]) / 10000) + "%" + valueText });
+      }
+      found.sort((a, b) => (b.valueUsd || 0) - (a.valueUsd || 0));
       setLpPositions((st) => ({ ...st, [actionId]: found }));
-    } catch {
+    } catch (e) {
+      console.error("loadLpPositions failed", dex, e);
       setLpPositions((st) => ({ ...st, [actionId]: [] }));
     }
     setLpLoading((st) => ({ ...st, [actionId]: false }));
   }
 
   async function importToken(target?: { id: number; field: "token" | "tokenTo" }) {
-    const rpcProvider = new ethers.JsonRpcProvider(RPC);
+    const rpcProvider = makeProvider();
     const addr = customToken.trim();
     if (!ethers.isAddress(addr)) { setStatus("Custom token address is invalid"); return; }
     try {
@@ -667,9 +851,78 @@ export default function BundlerPage() {
     } catch { setStatus("Import failed: not an ERC20 on Arbitrum Sepolia"); }
   }
 
-  async function executeBundle(dryRun = false) { setTxHash("");
-    const rpcProvider = new ethers.JsonRpcProvider(RPC);
-    if (!wallet || !provider) { setStatus("Connect wallet first"); return; }
+
+  async function enableUsdcFee() {
+    try {
+      if (!wallet) { setStatus("Connect wallet first"); return; }
+      const wallets: any[] = [];
+      const handler = (e: any) => wallets.push(e.detail);
+      window.addEventListener("eip6963:announceProvider", handler);
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+      await new Promise((r) => setTimeout(r, 500));
+      window.removeEventListener("eip6963:announceProvider", handler);
+      const mm = wallets.find((w) => w.info.name === "MetaMask")?.provider;
+      if (!mm) { setStatus("MetaMask not found for USDC fee permission"); return; }
+      const rpc = makeProvider();
+      const usdcC = new ethers.Contract(USDC, ["function decimals() view returns (uint8)"], rpc);
+      const dec: bigint = await usdcC.decimals();
+      const periodAmount = "0x" + ethers.parseUnits("1", dec).toString(16);
+      const now = Math.floor(Date.now() / 1000);
+      const expiry = now + 86400;
+      setStatus("Requesting USDC fee permission...");
+      const granted = await mm.request({
+        method: "wallet_requestExecutionPermissions",
+        params: [{
+          chainId: "0x66eee",
+          to: "0x33F041C6eB1a182252b2CDF0dd7Fb41821327ee2",
+          permission: {
+            type: "erc20-token-periodic",
+            isAdjustmentAllowed: true,
+            data: {
+              tokenAddress: USDC,
+              periodAmount,
+              periodDuration: 86400,
+              startTime: now,
+              justification: "MerkleFi bundle fees in USDC",
+            },
+          },
+          rules: [{ type: "expiry", data: { timestamp: expiry } }],
+        }],
+      });
+      const res = await fetch("/api/fee-permission", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "store", from: granted[0].from, context: granted[0].context, expiry }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to store fee permission");
+      setStatus("USDC fee permission enabled for " + granted[0].from);
+    } catch (e: any) {
+      setStatus("USDC fee permission failed: " + String(e?.message || e).slice(0, 300));
+    }
+  }
+
+  async function redeemUsdcFee() {
+    try {
+      const res = await fetch("/api/fee-permission", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "redeem", from: wallet }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.hash) {
+        setStatus((prev: string) => prev + " | Fee " + data.feeUsdc + " USDC redeemed: " + data.hash);
+      } else {
+        console.log("Fee redeem skipped:", data.error);
+      }
+    } catch (e) {
+      console.log("Fee redeem skipped:", e);
+    }
+  }
+
+  async function executeBundle(dryRun = false) { setTxHash(""); setResult({});
+    const rpcProvider = makeProvider();
+    if (!wallet || (accountMode !== "LOCAL" && !provider)) { setStatus("Connect wallet first"); return; }
     if (actions.length === 0) { setStatus("Add at least 1 action"); return; }
     if (actions.some((a) => a.kind === "ADD_LIQUIDITY") && actions.some((a) => a.kind === "REMOVE_LIQUIDITY")) {
       setStatus("Add Liquidity and Remove Liquidity cannot be in the same bundle.");
@@ -680,9 +933,11 @@ export default function BundlerPage() {
       if (a.kind === "ADD_LIQUIDITY" && (!a.amountB || parseFloat(a.amountB) <= 0)) { setStatus("Amount B is required for Add Liquidity"); return; }
       if (a.kind === "REMOVE_LIQUIDITY" && !a.positionId) { setStatus("Select an LP position to remove"); return; }
       if (a.kind === "CREATE_POOL" && (!a.token || !a.tokenTo || a.token === a.tokenTo)) { setStatus("Create Pool needs two different tokens"); return; }
+      if (a.kind === "CREATE_POOL" && ((a.poolAmountA && !a.poolAmountB) || (!a.poolAmountA && a.poolAmountB))) { setStatus("Initial liquidity needs both amounts. Set the initial price first."); return; }
       if ((a.kind === "DEPOSIT_VAULT" || a.kind === "WITHDRAW_VAULT") && !ethers.isAddress(a.vault)) { setStatus("Vault address is invalid"); return; }
       if (a.kind === "DEPOSIT_VAULT" && !a.token) { setStatus("Deposit Vault needs an asset token"); return; }
       if (a.kind === "CREATE_TOKEN" && (!a.tokenName.trim() || !a.tokenSymbol.trim())) { setStatus("Create Token needs name and symbol"); return; }
+      if (a.kind === "CREATE_TOKEN" && !(Number(a.amount) > 0)) { setStatus("Create Token needs a total supply above 0"); return; }
       if (a.kind === "SEND" && !ethers.isAddress(a.to)) { setStatus("Recipient address is invalid"); return; }
       if (a.kind === "SEND" && !a.token) { setStatus("Token is required"); return; }
       if (a.kind === "SWAP") {
@@ -705,8 +960,8 @@ export default function BundlerPage() {
     try {
       setStatus("Building bundle...");
       setTxHash("");
-      const injectedWallet = (window as any).__merkleProvider || (window as any).ethereum; if (!dryRun && injectedWallet) { try { await injectedWallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x66eee" }] }); const accs: string[] = await injectedWallet.request({ method: "eth_requestAccounts" }); if (!accs[0] || accs[0].toLowerCase() !== wallet.toLowerCase()) { setStatus("Switch your wallet account to " + wallet.slice(0, 6) + "..." + wallet.slice(-4) + ", then execute again."); return; } } catch { setStatus("Switch your wallet to Arbitrum Sepolia, then execute again."); return; } }
-      const signer = await provider.getSigner(); const actor = accountMode === "SMART" ? smartAddr : wallet; if (accountMode === "SMART" && !actor) { setStatus("Smart account not derived yet"); return; }
+      const injectedWallet = (window as any).__merkleProvider || (window as any).ethereum; if (!dryRun && accountMode !== "LOCAL" && injectedWallet) { try { await injectedWallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x66eee" }] }); const accs: string[] = await injectedWallet.request({ method: "eth_requestAccounts" }); if (!accs[0] || accs[0].toLowerCase() !== wallet.toLowerCase()) { setStatus("Switch your wallet account to " + wallet.slice(0, 6) + "..." + wallet.slice(-4) + ", then execute again."); return; } } catch { setStatus("Switch your wallet to Arbitrum Sepolia, then execute again."); return; } }
+      (window as any).__merklePendingApprovals = []; const signer: any = accountMode === "LOCAL" ? getLocalWallet()?.connect(makeProvider()) : await provider!.getSigner(); const actor = accountMode === "SMART" ? smartAddr : wallet; if (!signer) { setStatus("Local wallet not found. Pick Merkle Local Wallet again."); return; } if (accountMode === "SMART" && !actor) { setStatus("Smart account not derived yet"); return; }
       const deadline = Math.floor(Date.now() / 1000) + 3600;
       const referrer = ethers.ZeroAddress;
       const estimatedGasFee = BigInt(0);
@@ -814,10 +1069,10 @@ export default function BundlerPage() {
           const pmAddr: string = await adapter.positionManager();
           const pm = new ethers.Contract(pmAddr, PM_ABI, signer);
           const approved: string = await pm.getApproved(BigInt(pos.tokenId));
-          const approvedAll: boolean = await pm.isApprovedForAll(actor, BUNDLER_V8);
-          if (approved.toLowerCase() !== BUNDLER_V8.toLowerCase() && !approvedAll) {
+          const approvedAll: boolean = await pm.isApprovedForAll(actor, BUNDLER);
+          if (approved.toLowerCase() !== BUNDLER.toLowerCase() && !approvedAll) {
             setStatus(`Approving LP NFT #${pos.tokenId} to bundler...`);
-            const approveTx = await pm.approve(BUNDLER_V8, BigInt(pos.tokenId));
+            const approveTx = await pm.approve(BUNDLER, BigInt(pos.tokenId));
             await approveTx.wait();
           }
           rawActions.push({ actionType: 3, adapter: ADAPTERS[dex], tokenA: pos.token0, tokenB: pos.token1, to: ZERO_ADDRESS, amountA: BigInt(pos.tokenId), amountB: BigInt(pos.liquidity), deadline, data: "0x" });
@@ -834,27 +1089,64 @@ export default function BundlerPage() {
           if (sqrtPriceX96 <= BigInt(0)) { setStatus("Initial price is invalid"); return; }
           const poolData = ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "uint160"], [fee, sqrtPriceX96]);
           rawActions.push({ actionType: 7, adapter: ADAPTERS[dex], tokenA: a.token, tokenB: a.tokenTo, to: ZERO_ADDRESS, amountA: BigInt(0), amountB: BigInt(0), deadline, data: poolData });
+          if (a.poolAmountA && a.poolAmountB && parseFloat(a.poolAmountA) > 0 && parseFloat(a.poolAmountB) > 0) {
+            const spacing = fee === 100 ? 1 : fee === 500 ? 10 : fee === 3000 ? 60 : 200;
+            const maxTick = Math.floor(887272 / spacing) * spacing;
+            const liqA = ethers.parseUnits(a.poolAmountA, decA);
+            const liqB = ethers.parseUnits(a.poolAmountB, decB);
+            pullShortfall(a.token, liqA);
+            pullShortfall(a.tokenTo, liqB);
+            const lpData = ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "int24", "int24"], [fee, -maxTick, maxTick]);
+            rawActions.push({ actionType: 2, adapter: ADAPTERS[dex], tokenA: a.token, tokenB: a.tokenTo, to: actor, amountA: liqA, amountB: liqB, deadline, data: lpData });
+          }
         } else if (a.kind === "DEPOSIT_VAULT") {
           const amount = ethers.parseUnits(a.amount, getTokenDecimals(a.token));
           rawActions.push({ actionType: 6, adapter: ZERO_ADDRESS, tokenA: a.token, tokenB: ZERO_ADDRESS, to: ZERO_ADDRESS, amountA: amount, amountB: BigInt(0), deadline, data: "0x" });
           rawActions.push({ actionType: 8, adapter: ZERO_ADDRESS, tokenA: a.vault, tokenB: a.token, to: ZERO_ADDRESS, amountA: amount, amountB: BigInt(0), deadline, data: "0x" });
         } else if (a.kind === "WITHDRAW_VAULT") {
           const vaultC = new ethers.Contract(a.vault, VAULT_ABI, rpcProvider);
-          const vDec = Number(await vaultC.decimals());
-          const shares = ethers.parseUnits(a.amount, vDec);
+          const assetAddr: string = await vaultC.asset();
+          let assetDec = Number(await vaultC.decimals());
+          try { assetDec = Number(await new ethers.Contract(assetAddr, ERC20_ABI, rpcProvider).decimals()); } catch { }
+          const wantAssets = ethers.parseUnits(a.amount, assetDec);
+          let shares = await vaultC.convertToShares(wantAssets);
+          try {
+            const myShares: bigint = await vaultC.balanceOf(actor);
+            const myWorth: bigint = await vaultC.convertToAssets(myShares);
+            if (wantAssets >= myWorth || shares > myShares) shares = myShares;
+          } catch { }
           rawActions.push({ actionType: 6, adapter: ZERO_ADDRESS, tokenA: a.vault, tokenB: ZERO_ADDRESS, to: ZERO_ADDRESS, amountA: shares, amountB: BigInt(0), deadline, data: "0x" });
           rawActions.push({ actionType: 9, adapter: ZERO_ADDRESS, tokenA: a.vault, tokenB: ZERO_ADDRESS, to: ZERO_ADDRESS, amountA: shares, amountB: BigInt(0), deadline, data: "0x" });
         } else if (a.kind === "CREATE_TOKEN") {
-          const supply = ethers.parseUnits(a.amount, 18);
-          const tokenData = ethers.AbiCoder.defaultAbiCoder().encode(["string", "string", "uint256", "uint8", "bool", "string"], [a.tokenName.trim(), a.tokenSymbol.trim(), supply, 18, false, ""]);
+          const supply = BigInt(a.amount);
+          const tokenData = ethers.AbiCoder.defaultAbiCoder().encode(["string", "string", "uint256", "uint8", "bool", "string"], [a.tokenName.trim(), a.tokenSymbol.trim(), supply, Number(a.tokenDecimals || "18"), !!a.mintable, (a.logoURI || "").trim()]);
           rawActions.push({ actionType: 10, adapter: ZERO_ADDRESS, tokenA: ZERO_ADDRESS, tokenB: ZERO_ADDRESS, to: ZERO_ADDRESS, amountA: BigInt(0), amountB: BigInt(0), deadline, data: tokenData });
+          if (a.launchPool) {
+            const pct = parseFloat(a.launchPct || "80");
+            if (!(pct > 0 && pct <= 100)) { setStatus("Supply into pool must be between 0 and 100%."); return; }
+            if (!(parseFloat(a.launchAmount || "0") > 0)) { setStatus("Enter the initial liquidity amount for the launch pool."); return; }
+            const dec = Number(a.tokenDecimals || "18");
+            const tokenAmount = (supply * BigInt(10) ** BigInt(dec) * BigInt(Math.round(pct * 100))) / BigInt(10000);
+            const pairIsEth = (a.launchPair || "ETH") === "ETH";
+            const pairAddr = pairIsEth ? WETH : USDC;
+            const pairAmount = ethers.parseUnits(a.launchAmount || "0", pairIsEth ? 18 : getTokenDecimals(USDC));
+            const fee = parseInt(a.launchFee || "10000", 10);
+            if (pairIsEth) { rawActions.push({ actionType: 4, adapter: ZERO_ADDRESS, tokenA: WETH, tokenB: ZERO_ADDRESS, to: actor, amountA: pairAmount, amountB: BigInt(0), deadline, data: "0x" }); creditBundle(WETH, pairAmount); }
+            else pullShortfall(USDC, pairAmount);
+            const poolData = ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "uint160"], [fee, BigInt(0)]);
+            rawActions.push({ actionType: 7, adapter: ADAPTERS.UniswapV3, tokenA: NEW_TOKEN, tokenB: pairAddr, to: ZERO_ADDRESS, amountA: tokenAmount, amountB: pairAmount, deadline, data: poolData });
+            const spacing = fee === 100 ? 1 : fee === 500 ? 10 : fee === 3000 ? 60 : 200;
+            const maxTick = Math.floor(887272 / spacing) * spacing;
+            const lpData = ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "int24", "int24"], [fee, -maxTick, maxTick]);
+            rawActions.push({ actionType: 2, adapter: ADAPTERS.UniswapV3, tokenA: NEW_TOKEN, tokenB: pairAddr, to: actor, amountA: tokenAmount, amountB: pairAmount, deadline, data: lpData });
+          }
         }
       }
       const ordered = rawActions;
       const mergedPulls = rawActions.filter((x) => x.actionType === 6);
       const createTokenCount = ordered.filter((x) => x.actionType === 10).length;
       const userActionCount = ordered.filter((x) => x.actionType !== 6).length;
-      const bundler = new ethers.Contract(BUNDLER_V8, BUNDLER_ABI, signer);
+      const bundler = new ethers.Contract(BUNDLER, BUNDLER_ABI, signer);
       const preview = await bundler.previewBundleCost(userActionCount, estimatedGasFee, createTokenCount);
       const tip = BigInt(preview[0].toString());
       const factoryFees = BigInt(preview[1].toString());
@@ -869,19 +1161,18 @@ export default function BundlerPage() {
       for (const p of mergedPulls) tokensToApprove.add(p.tokenA);
       for (const tokenAddr of tokensToApprove) {
         const token = new ethers.Contract(tokenAddr, ERC20_ABI, signer);
-        const allowance: bigint = await new ethers.Contract(tokenAddr, ERC20_ABI, rpcProvider).allowance(actor, BUNDLER_V8);
+        const allowance: bigint = await new ethers.Contract(tokenAddr, ERC20_ABI, rpcProvider).allowance(actor, BUNDLER);
         if (allowance < ethers.MaxUint256 / BigInt(2)) {
-          if (dryRun) { setStatus(`Simulation: approval needed for ${tokenAddr.slice(0, 6)}...${tokenAddr.slice(-4)} first. Execute once to approve, or approve manually.`); return; }
+          if (dryRun && accountMode !== "LOCAL") { setStatus(`Simulation: approval needed for ${tokenAddr.slice(0, 6)}...${tokenAddr.slice(-4)} first. Execute once to approve, or approve manually.`); return; }
           setStatus(`Approving ${tokenAddr.slice(0, 6)}...`);
-          if (accountMode === "SMART") {
-            const data = token.interface.encodeFunctionData("approve", [BUNDLER_V8, ethers.MaxUint256]);
+          if (accountMode === "SMART" || accountMode === "LOCAL") {
+            const data = token.interface.encodeFunctionData("approve", [BUNDLER, ethers.MaxUint256]);
             const ownCode = await rpcProvider.getCode(wallet);
             const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
-            if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && impl.toLowerCase() !== "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b" && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
-            const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER_V8, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) });
-            await approveTx.wait();
+            if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && impl.toLowerCase() !== "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b" && impl.toLowerCase() !== "0xbb6be4ecf4defb3f37462a89088d67aa2073499f1" && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
+            if (accountMode === "LOCAL") { (window as any).__merklePendingApprovals.push({ token: tokenAddr, spender: BUNDLER }); } else { const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) }); await approveTx.wait(); }
           } else {
-            const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER_V8, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) });
+            const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) });
             await approveTx.wait();
           }
         }
@@ -890,23 +1181,55 @@ export default function BundlerPage() {
         actionType: x.actionType, adapter: x.adapter, tokenA: x.tokenA, tokenB: x.tokenB,
         to: x.to, amountA: x.amountA, amountB: x.amountB, deadline: x.deadline ?? deadline, data: x.data,
       }));
+      const pullTotals = new Map<string, bigint>();
+      for (const x of cleanActions) {
+        if (x.actionType === 6 && x.tokenA && x.tokenA !== ZERO_ADDRESS) {
+          const k = x.tokenA.toLowerCase();
+          pullTotals.set(k, (pullTotals.get(k) || BigInt(0)) + BigInt(x.amountA));
+        }
+      }
+      for (const [tokenAddr, needed] of pullTotals) {
+        const bal: bigint = await new ethers.Contract(tokenAddr, ERC20_ABI, rpcProvider).balanceOf(actor);
+        if (needed > bal) {
+          const dec = getTokenDecimals(tokenAddr);
+          const sym = tokens.find((t: any) => t.address.toLowerCase() === tokenAddr)?.symbol || tokenAddr.slice(0, 6) + "..." + tokenAddr.slice(-4);
+          const fmtAmt = (v: bigint) => Number(ethers.formatUnits(v, dec)).toLocaleString("en-US", { maximumFractionDigits: 6 }); setStatus("Insufficient " + sym + " balance: need " + fmtAmt(needed) + ", have " + fmtAmt(bal) + ".");
+          return;
+        }
+      }
       if (dryRun) {
         setStatus("Simulating...");
-        await bundler.executeActions.staticCall(cleanActions, atomic, referrer, estimatedGasFee, { value: finalValue, from: actor });
-        setStatus(`Simulation OK. ${userActionCount} actions, TIP ${ethers.formatEther(tip)} ETH + factory ${ethers.formatEther(factoryFees)} ETH + ETH needed ${ethers.formatEther(ethNeeded)} ETH. Safe to execute.`);
+        if (accountMode === "SMART" || accountMode === "LOCAL") {
+          const simData = bundler.interface.encodeFunctionData("executeActions", [cleanActions, true, referrer, estimatedGasFee]);
+          const actorBalance = await rpcProvider.getBalance(actor);
+          if (accountMode === "LOCAL") {
+            const pendingSim: any[] = (window as any).__merklePendingApprovals || [];
+            const approveSimIface = new ethers.Interface(["function approve(address,uint256) returns (bool)"]);
+            const simCalls = [...pendingSim.map((x) => [x.token, BigInt(0), approveSimIface.encodeFunctionData("approve", [x.spender, ethers.MaxUint256])]), [BUNDLER, finalValue, simData]];
+            const simExecutionData = ethers.AbiCoder.defaultAbiCoder().encode(["tuple(address,uint256,bytes)[]"], [simCalls]);
+            const simBatchIface = new ethers.Interface(["function execute(bytes32,bytes) external"]);
+            const simCallData = simBatchIface.encodeFunctionData("execute", ["0x01" + "00".repeat(31), simExecutionData]);
+            await rpcSend("eth_call", [{ from: actor, to: actor, data: simCallData, value: "0x0" }, "latest", { [actor]: { balance: ethers.toQuantity(actorBalance + finalValue) } }]);
+          } else {
+            await rpcSend("eth_call", [{ from: actor, to: BUNDLER, data: simData, value: ethers.toQuantity(finalValue) }, "latest", { [actor]: { balance: ethers.toQuantity(actorBalance + finalValue) } }]);
+          }
+        } else {
+          await bundler.executeActions.staticCall(cleanActions, true, referrer, estimatedGasFee, { value: finalValue, from: actor });
+        }
+        setStatus(`Simulation OK. ${userActionCount} action${userActionCount === 1 ? "" : "s"}. Total ETH from wallet: ${ethers.formatEther(tip + factoryFees + ethNeeded)} ETH (TIP ${ethers.formatEther(tip)} + factory ${ethers.formatEther(factoryFees)}${ethNeeded > 0n ? ` + action ETH ${ethers.formatEther(ethNeeded)}` : ""}). Safe to execute.`);
         return;
       }
       setStatus(`Sending bundle... TIP ${ethers.formatEther(tip)} ETH + factory ${ethers.formatEther(factoryFees)} ETH`);
       let tx: any;
-      if (accountMode === "SMART") {
+      if (accountMode === "SMART" || accountMode === "LOCAL") {
         const PAYMASTER_USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
-        const PAYMASTER_V4 = "0x348d122bd37c5D915EF48cE0138A44716f1C1f3d";
+        const PAYMASTER = "0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735";
         const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
         const MM_DELEGATOR = "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B";
         const ownCode = await rpcProvider.getCode(wallet);
         const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
-        const isMetaMaskDelegated = impl.toLowerCase() === MM_DELEGATOR.toLowerCase();
-        if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && !isMetaMaskDelegated && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
+        const isMetaMaskDelegated = impl.toLowerCase() === MM_DELEGATOR.toLowerCase(); const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1"; const isMerkleDelegated = impl.toLowerCase() === MERKLE_IMPL_V2.toLowerCase();
+        if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && !isMetaMaskDelegated && !isMerkleDelegated && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
         const bundlerIface = new ethers.Interface(BUNDLER_ABI);
         const innerData = bundlerIface.encodeFunctionData("executeActions", [cleanActions, atomic, referrer, estimatedGasFee]);
         const feeData = await rpcProvider.getFeeData();
@@ -922,38 +1245,68 @@ export default function BundlerPage() {
           const iface = new ethers.Interface(["function execute(bytes32,bytes) external"]);
           return iface.encodeFunctionData("execute", [BATCH_MODE, executionData]);
         };
-        if (isMetaMaskDelegated) {
-          const usdcAllow: bigint = await usdcC.allowance(actor, PAYMASTER_V4);
+        if (isMetaMaskDelegated) { setStatus("This wallet is delegated to MetaMask smart account. MetaMask blocks external apps from signing UserOps for it, so gas in USDC is not available here. Use EOA mode, or use a Merkle local wallet."); return; }
+          if (isMerkleDelegated) {
+          const usdcAllow: bigint = await usdcC.allowance(actor, PAYMASTER);
           if (usdcAllow < ethers.MaxUint256 / BigInt(2)) {
             setStatus("Approving USDC to paymaster...");
-            const approveData = usdcC.interface.encodeFunctionData("approve", [PAYMASTER_V4, ethers.MaxUint256]);
+            const approveData = usdcC.interface.encodeFunctionData("approve", [PAYMASTER, ethers.MaxUint256]);
+            if (accountMode === "LOCAL") { (window as any).__merklePendingApprovals.push({ token: PAYMASTER_USDC, spender: PAYMASTER }); } else {
             const fdB = await rpcProvider.getFeeData(); const mfB = (fdB.maxFeePerGas || fdB.gasPrice || BigInt(100000000)) * BigInt(2); const atx = await signer.sendTransaction({ maxFeePerGas: mfB, maxPriorityFeePerGas: fdB.maxPriorityFeePerGas && fdB.maxPriorityFeePerGas < mfB ? fdB.maxPriorityFeePerGas : BigInt(0),
               to: PAYMASTER_USDC,
               data: approveData,
             });
-            await atx.wait();
+            await atx.wait(); }
           }
           const ep = new ethers.Contract(ENTRYPOINT_V07, [
             "function getNonce(address,uint192) view returns (uint256)",
           ], rpcProvider);
           const nonce: bigint = await ep.getNonce(actor, 0);
-          const callData = encodeBatch([[BUNDLER_V8, finalValue, innerData]]);
+          const pendingApprovals: any[] = (window as any).__merklePendingApprovals || []; const approveIface = new ethers.Interface(["function approve(address,uint256) returns (bool)"]); const callData = encodeBatch([...pendingApprovals.map((x) => [x.token, BigInt(0), approveIface.encodeFunctionData("approve", [x.spender, ethers.MaxUint256])]), [BUNDLER, finalValue, innerData]]);
           const accountGasLimits = ethers.zeroPadValue(
-            ethers.toBeHex((BigInt(600000) << BigInt(128)) | BigInt(3000000)), 32
+            ethers.toBeHex((BigInt(150000) << BigInt(128)) | BigInt(500000)), 32
           );
           const gasFees = ethers.zeroPadValue(
             ethers.toBeHex((priorityFee << BigInt(128)) | maxFee), 32
           );
-          const paymasterAndData = PAYMASTER_V4
-            + ethers.zeroPadValue(ethers.toBeHex(200000), 16).slice(2)
-            + ethers.zeroPadValue(ethers.toBeHex(200000), 16).slice(2)
+          const paymasterAndData = PAYMASTER
+            + ethers.zeroPadValue(ethers.toBeHex(100000), 16).slice(2)
+            + ethers.zeroPadValue(ethers.toBeHex(100000), 16).slice(2)
             + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2)
-            + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2);
-          const userOp: any = [actor, nonce, "0x", callData, accountGasLimits, BigInt(100000), gasFees, paymasterAndData, "0x"];
-          const network = await rpcProvider.getNetwork();
-          const epHash = new ethers.Contract(ENTRYPOINT_V07, ["function getUserOpHash(tuple(address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)) view returns (bytes32)"], rpcProvider);
-          const opHash: string = await epHash.getUserOpHash(userOp);
-          userOp[8] = await signer.signMessage(ethers.getBytes(opHash));
+            + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2)
+            + ethers.zeroPadValue(ethers.toBeHex(finalValue), 32).slice(2);
+          const userOp: any = [actor, nonce, "0x", callData, accountGasLimits, BigInt(50000), gasFees, paymasterAndData, "0x"];
+          userOp[8] = isMetaMaskDelegated
+            ? await signer.signTypedData(
+                { name: "EIP7702StatelessDeleGator", version: "1", chainId: 421614, verifyingContract: actor },
+                { PackedUserOperation: [
+                  { name: "sender", type: "address" },
+                  { name: "nonce", type: "uint256" },
+                  { name: "initCode", type: "bytes" },
+                  { name: "callData", type: "bytes" },
+                  { name: "accountGasLimits", type: "bytes32" },
+                  { name: "preVerificationGas", type: "uint256" },
+                  { name: "gasFees", type: "bytes32" },
+                  { name: "paymasterAndData", type: "bytes" },
+                  { name: "entryPoint", type: "address" },
+                ] },
+                { sender: actor, nonce, initCode: "0x", callData, accountGasLimits, preVerificationGas: BigInt(50000), gasFees, paymasterAndData, entryPoint: ENTRYPOINT_V07 }
+              )
+            : await signer.signTypedData(
+                { name: "Merkle7702Account", version: "1", chainId: 421614, verifyingContract: MERKLE_IMPL_V2 },
+                { UserOperation: [
+                  { name: "sender", type: "address" },
+                  { name: "nonce", type: "uint256" },
+                  { name: "initCodeHash", type: "bytes32" },
+                  { name: "callDataHash", type: "bytes32" },
+                  { name: "accountGasLimits", type: "bytes32" },
+                  { name: "preVerificationGas", type: "uint256" },
+                  { name: "gasFees", type: "bytes32" },
+                  { name: "paymasterAndDataHash", type: "bytes32" },
+                  { name: "entryPoint", type: "address" },
+                ] },
+                { sender: actor, nonce, initCodeHash: ethers.keccak256("0x"), callDataHash: ethers.keccak256(callData), accountGasLimits, preVerificationGas: BigInt(50000), gasFees, paymasterAndDataHash: ethers.keccak256(paymasterAndData), entryPoint: ENTRYPOINT_V07 }
+              );
           setStatus("Submitting UserOp via relayer, gas in USDC...");
           const relayRes = await fetch("/api/relay", {
             method: "POST",
@@ -967,12 +1320,12 @@ export default function BundlerPage() {
           if (!relayRes.ok || !relayData.hash) throw new Error(relayData.error || "Relayer failed");
           tx = { hash: relayData.hash, wait: async () => rpcProvider.waitForTransaction(relayData.hash) };
         } else {
-          const pmc = new ethers.Contract(PAYMASTER_V3, ["function isSponsored(address) view returns (bool)"], rpcProvider);
+          const pmc = new ethers.Contract(PAYMASTER_LEGACY, ["function isSponsored(address) view returns (bool)"], rpcProvider);
           if (!(await pmc.isSponsored(actor))) { setStatus("Smart account is not sponsored by paymaster yet: " + actor); return; }
-          const usdcAllow: bigint = await usdcC.allowance(actor, PAYMASTER_V3);
+          const usdcAllow: bigint = await usdcC.allowance(actor, PAYMASTER_LEGACY);
           if (usdcAllow < ethers.MaxUint256 / BigInt(2)) {
             setStatus("Approving USDC to paymaster...");
-            const fdC = await rpcProvider.getFeeData(); const mfC = (fdC.maxFeePerGas || fdC.gasPrice || BigInt(100000000)) * BigInt(2); const atx = await (usdcC.connect(signer) as any).approve(PAYMASTER_V3, ethers.MaxUint256, { maxFeePerGas: mfC, maxPriorityFeePerGas: fdC.maxPriorityFeePerGas && fdC.maxPriorityFeePerGas < mfC ? fdC.maxPriorityFeePerGas : BigInt(0) });
+            const fdC = await rpcProvider.getFeeData(); const mfC = (fdC.maxFeePerGas || fdC.gasPrice || BigInt(100000000)) * BigInt(2); const atx = await (usdcC.connect(signer) as any).approve(PAYMASTER_LEGACY, ethers.MaxUint256, { maxFeePerGas: mfC, maxPriorityFeePerGas: fdC.maxPriorityFeePerGas && fdC.maxPriorityFeePerGas < mfC ? fdC.maxPriorityFeePerGas : BigInt(0) });
             await atx.wait();
           }
           const ep = new ethers.Contract(ENTRYPOINT_V06, [
@@ -985,9 +1338,9 @@ export default function BundlerPage() {
           const factoryIface = new ethers.Interface(["function createAccount(address,uint256) returns (address)"]);
           const initCode = deployed ? "0x" : SMART_ACCOUNT_FACTORY + factoryIface.encodeFunctionData("createAccount", [wallet, SMART_ACCOUNT_SALT]).slice(2);
           const acctIface = new ethers.Interface(["function execute(address,uint256,bytes) external"]);
-          const callData = acctIface.encodeFunctionData("execute", [BUNDLER_V8, finalValue, innerData]);
-          const paymasterAndData = PAYMASTER_V3 + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2) + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2);
-          const userOp: any = [actor, nonce, initCode, callData, BigInt(3000000), BigInt(600000), BigInt(100000), maxFee, priorityFee, paymasterAndData, "0x"];
+          const callData = acctIface.encodeFunctionData("execute", [BUNDLER, finalValue, innerData]);
+          const paymasterAndData = PAYMASTER_LEGACY + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2) + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2);
+          const userOp: any = [actor, nonce, initCode, callData, BigInt(500000), BigInt(150000), BigInt(50000), maxFee, priorityFee, paymasterAndData, "0x"];
           const opHash: string = await ep.getUserOpHash(userOp);
           userOp[10] = await signer.signMessage(ethers.getBytes(opHash));
           setStatus("Submitting UserOp via relayer, gas in USDC...");
@@ -1008,28 +1361,77 @@ export default function BundlerPage() {
       const receipt = await tx.wait();
       if (receipt.status === 1) {
         setStatus(`Bundle success. Tx: ${tx.hash}`);
+        try {
+          const tcTopic = ethers.id("TokenCreated(address,address,string,string,uint256)");
+          const pcTopic = ethers.id("PoolCreated(address,address,uint24,int24,address)");
+          const trTopic = ethers.id("Transfer(address,address,uint256)");
+          const out: { token?: string; pool?: string; lpId?: string } = {};
+          for (const log of receipt.logs || []) {
+            if (log.topics[0] === tcTopic && log.topics[2]) out.token = ethers.getAddress("0x" + log.topics[2].slice(26));
+            if (log.topics[0] === pcTopic) out.pool = ethers.getAddress("0x" + log.data.slice(-40));
+            if (log.topics[0] === trTopic && log.topics.length === 4 && ("0x" + log.topics[1].slice(26)).toLowerCase() === BUNDLER.toLowerCase() && ("0x" + log.topics[2].slice(26)).toLowerCase() === actor.toLowerCase()) out.lpId = BigInt(log.topics[3]).toString();
+          }
+          setResult(out);
+        } catch {}
+        await redeemUsdcFee();
         await loadAllTokens(actor);
       } else {
         setStatus("Bundle failed on-chain. Tx: " + tx.hash);
       }
     } catch (e: any) {
       console.error(e); const msg = (e?.code ? e.code + " | " : "") + (e?.info?.error?.message || e?.error?.message || e?.reason || e?.shortMessage || e?.message || "Unknown error") + " || " + JSON.stringify(e?.info?.error || e?.error || {}).slice(0, 250);
-      setStatus("Bundle failed: " + String(msg).slice(0, 600));
+      const rawErr = String(msg) + " " + JSON.stringify(e || {}).slice(0, 2000);
+      let friendly = "";
+      const atomicMatch = rawErr.match(/2423c735([0-9a-fA-F]{64})/);
+      if (atomicMatch) friendly = "Action " + (parseInt(atomicMatch[1], 16) + 1) + " would fail. Check token balance and allowance for that action.";
+      else if (rawErr.includes("e450d38c")) friendly = "Insufficient token balance for this bundle.";
+      else if (rawErr.includes("fb8f41b2")) friendly = "Insufficient token allowance. Approve the bundler first.";
+      else if (/insufficient funds/i.test(rawErr)) friendly = "Insufficient balance to cover gas and fees.";
+      else if (/user rejected|denied/i.test(rawErr)) friendly = "Request rejected in wallet.";
+      setStatus((dryRun ? "Simulation failed: " : "Bundle failed: ") + (friendly || String(msg).slice(0, 600)));
     }
   }
 
+    function tokenIcon(symbol: string, size: number) {
+    const src = TOKEN_LOGOS[symbol.toUpperCase()];
+    if (src) return <img src={src} alt={symbol} width={size} height={size} style={{ borderRadius: 999, flexShrink: 0 }} />;
+    return <span style={{ width: size, height: size, borderRadius: 999, background: "#EAF0FE", color: "#2561E5", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: size * 0.42, flexShrink: 0 }}>{symbol.slice(0, 1)}</span>;
+  }
+
+  function renderTokenPicker(action: Action, field: "token" | "tokenTo", includeEth: boolean, placeholder: string, excludeAddress?: string) {
+    const key = action.id + ":" + field;
+    const open = openPicker === key;
+    const value = action[field];
+    const selected = value === "ETH" ? { symbol: "ETH", balance: ethBalance || "0" } : [...tokens, ...spamTokens].find((t) => t.address === value);
+    const pick = (v: string) => { setOpenPicker(null); if (v === "__CUSTOM__") { setCustomFor({ id: action.id, field }); } else { setCustomFor(null); updateAction(action.id, { [field]: v } as Partial<Action>); } };
+    const row = (v: string, symbol: string, balance: string) => (
+      <button key={v} type="button" onClick={() => pick(v)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "10px 14px", border: "none", borderTop: "1px solid #EEF0F3", background: value === v ? "#EAF0FE" : "#FFFFFF", cursor: "pointer", fontFamily: FONT }}>
+        {tokenIcon(symbol, 26)}
+        <span style={{ fontWeight: 700, color: "#0F2340", fontSize: 14 }}>{symbol}</span>
+        <span style={{ marginLeft: "auto", color: "#687487", fontSize: 13, fontWeight: 600 }}>{Number(balance || 0).toLocaleString("en-US", { maximumFractionDigits: 6 })}</span>
+      </button>
+    );
+    return (
+      <div style={{ position: "relative", marginTop: 10 }}>
+        <button type="button" onClick={() => setOpenPicker(open ? null : key)} style={{ ...INPUT_STYLE, marginTop: 0, display: "flex", alignItems: "center", gap: 10, cursor: "pointer", textAlign: "left", fontFamily: FONT }}>
+          {selected ? <>{tokenIcon(selected.symbol, 24)}<span style={{ fontWeight: 700 }}>{selected.symbol}</span></> : <span style={{ color: "#687487" }}>{placeholder}</span>}
+          <span style={{ marginLeft: "auto", color: "#687487", fontSize: 12 }}>{"\u25BE"}</span>
+        </button>
+        {open && (
+          <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 40, background: "#FFFFFF", border: "1px solid #E2E4E8", borderRadius: 14, overflow: "hidden", boxShadow: "0 12px 32px rgba(15,35,64,0.14)", maxHeight: 320, overflowY: "auto" }}>
+            {includeEth && row("ETH", "ETH", ethBalance || "0")}
+            {visibleTokens().filter((t) => t.address !== excludeAddress).map((t) => row(t.address, t.symbol, t.balance))}
+            <button type="button" onClick={() => pick("__CUSTOM__")} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "10px 14px", border: "none", borderTop: "1px solid #EEF0F3", background: "#FFFFFF", cursor: "pointer", fontFamily: FONT, color: "#2561E5", fontWeight: 700, fontSize: 14 }}>+ Add custom token</button>
+          </div>
+        )}
+      </div>
+    );
+  }
   function renderTokenSelect(action: Action, field: "token" | "tokenTo", label: string, includeEth: boolean) {
     return (
       <>
         <label style={LABEL_STYLE}>{label}</label>
-        <select value={customFor?.id === action.id && customFor?.field === field ? "__CUSTOM__" : action[field]} onChange={(e) => { if (e.target.value === "__CUSTOM__") { setCustomFor({ id: action.id, field }); } else { setCustomFor(null); updateAction(action.id, { [field]: e.target.value } as Partial<Action>); } }} style={INPUT_STYLE}>
-          <option value="">{!wallet ? "Connect wallet first" : loadingTokens ? "Detecting..." : tokens.length === 0 ? "No token detected" : "Select token"}</option>
-          {includeEth && <option value="ETH">ETH - {ethBalance ? parseFloat(ethBalance).toFixed(4) : "0"}</option>}
-          {visibleTokens().map((t) => (
-            <option key={t.address} value={t.address}>{tokenLabel(t)}</option>
-          ))}
-          <option value="__CUSTOM__">+ Add custom token</option>
-        </select>
+        {renderTokenPicker(action, field, includeEth, !wallet ? "Connect wallet first" : loadingTokens ? "Detecting..." : tokens.length === 0 ? "No token detected" : "Select token")}
         {customFor?.id === action.id && customFor?.field === field && (
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <input value={customToken} onChange={(e) => setCustomToken(e.target.value)} placeholder="Token address 0x..." style={{ ...INPUT_STYLE, marginTop: 0, flex: 1 }} />
@@ -1041,11 +1443,27 @@ export default function BundlerPage() {
     );
   }
 
+  function formatAmountInput(v: string) {
+    if (!v) return "";
+    const [whole, ...rest] = v.split(".");
+    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return rest.length ? grouped + "." + rest.join("") : grouped;
+  }
+
+  function compactAmount(v: string) {
+    const n = Number(v);
+    if (!(n >= 100000)) return "";
+    return "= " + n.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 });
+  }
+
   function renderAmount(action: Action, label: string, field: "amount" | "amountB" = "amount", showPercent = true) {
     return (
       <>
         <label style={LABEL_STYLE}>{label}</label>
-        <input value={action[field]} inputMode="decimal" onChange={(e) => updateAction(action.id, { [field]: sanitizeAmount(e.target.value) } as Partial<Action>)} placeholder="0.0" style={INPUT_STYLE} />
+        <div style={{ position: "relative" }}>
+          <input value={formatAmountInput(action[field])} inputMode="decimal" onChange={(e) => updateAction(action.id, { [field]: sanitizeAmount(e.target.value) } as Partial<Action>)} placeholder="0.0" style={{ ...INPUT_STYLE, paddingRight: 76 }} />
+          {compactAmount(action[field]) && <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 800, color: "#2561E5", pointerEvents: "none" }}>{compactAmount(action[field]).slice(2)}</span>}
+        </div>
         {showPercent && field === "amount" && (
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             {[25, 50, 75, 100].map((p) => (
@@ -1090,26 +1508,35 @@ export default function BundlerPage() {
         </div>
 
 {wallet && showPortfolio && (
-          <div style={{ ...CARD_STYLE, marginTop: 8 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
+          <div style={{ ...CARD_STYLE, marginTop: 8, padding: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.1em", color: "#687487" }}>PORTFOLIO</div>
-                <div style={{ fontWeight: 800, wordBreak: "break-all", marginTop: 6 }}>{wallet}</div>
-                <div style={{ marginTop: 6, fontSize: 14 }}>ETH: <b>{ethBalance ? parseFloat(ethBalance).toFixed(4) : "-"}</b></div>
-                <div style={{ marginTop: 4, color: "#687487", fontSize: 13 }}>{loadingTokens ? "Detecting ERC20..." : `${tokens.length} ERC20 + ${spamTokens.length} test tokens hidden`}</div>
+                <div style={{ fontSize: 13, color: "#687487", marginTop: 3, fontWeight: 600 }}>{wallet.slice(0, 6)}...{wallet.slice(-4)}</div>
               </div>
-              <span style={{ padding: "6px 12px", borderRadius: 999, background: "#EAF0FE", color: "#2561E5", fontSize: 12, fontWeight: 800 }}>Arbitrum Sepolia</span>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ padding: "6px 12px", borderRadius: 999, background: "#EAF0FE", color: "#2561E5", fontSize: 12, fontWeight: 800 }}>Arbitrum Sepolia</span>
+                <button onClick={() => loadAllTokens(wallet)} title="Refresh" style={{ width: 32, height: 32, borderRadius: 999, border: "1px solid #E2E4E8", background: "#fff", cursor: "pointer", color: "#0F2340", fontSize: 16, lineHeight: 1, fontFamily: FONT }}>{"\u21BB"}</button>
+              </div>
             </div>
-            <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
-              <button onClick={() => loadAllTokens(wallet)} style={BUTTON_OUTLINE}>Refresh Tokens</button>
-              <button onClick={() => setShowSpam(!showSpam)} style={{ ...BUTTON_OUTLINE, background: showSpam ? "#2561E5" : "#fff", color: showSpam ? "#fff" : "#0F2340" }}>{showSpam ? "Hide Test Tokens" : `Show Test Tokens (${spamTokens.length})`}</button>
-            </div>
-
-            <div style={{ marginTop: 14, display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {visibleTokens().slice(0, 20).map((t) => (
-                <span key={t.address} style={{ border: "1px solid #E2E4E8", borderRadius: 999, padding: "6px 12px", fontSize: 13, background: "#FDFBF6", color: "#0F2340", fontWeight: 600 }}>{t.symbol}: {parseFloat(t.balance).toFixed(4)}</span>
+            <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 2px", borderTop: "1px solid #EEF0F3" }}>
+                <img src={TOKEN_LOGOS.ETH} alt="ETH" width={36} height={36} style={{ borderRadius: 999, flexShrink: 0 }} />
+                <span style={{ fontWeight: 700, color: "#0F2340" }}>ETH</span>
+                <span style={{ marginLeft: "auto", fontWeight: 800, color: "#0F2340" }}>{ethBalance ? Number(ethBalance).toLocaleString(undefined, { maximumFractionDigits: 6 }) : "-"}</span>
+              </div>
+              {visibleTokens().filter((t) => showSpam || parseFloat(t.balance) > 0).slice(0, 20).map((t) => (
+                <div key={t.address} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 2px", borderTop: "1px solid #EEF0F3" }}>
+                  {TOKEN_LOGOS[t.symbol.toUpperCase()] ? <img src={TOKEN_LOGOS[t.symbol.toUpperCase()]} alt={t.symbol} width={36} height={36} style={{ borderRadius: 999, flexShrink: 0 }} /> : <span style={{ width: 36, height: 36, borderRadius: 999, background: "#EAF0FE", color: "#2561E5", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 14, flexShrink: 0 }}>{t.symbol.slice(0, 1)}</span>}
+                  <span style={{ fontWeight: 700, color: "#0F2340" }}>{t.symbol}</span>
+                  <span style={{ marginLeft: "auto", fontWeight: 800, color: "#0F2340" }}>{Number(t.balance).toLocaleString(undefined, { maximumFractionDigits: 6 })}</span>
+                </div>
               ))}
+              {loadingTokens && <div style={{ padding: "10px 2px", borderTop: "1px solid #EEF0F3", color: "#687487", fontSize: 13 }}>Loading tokens...</div>}
             </div>
+            {spamTokens.length > 0 && (
+              <button onClick={() => setShowSpam(!showSpam)} style={{ marginTop: 10, border: "none", background: "transparent", cursor: "pointer", color: "#687487", fontWeight: 700, fontSize: 13, padding: 0, fontFamily: FONT }}>{showSpam ? "Hide test tokens" : "Show test tokens (" + spamTokens.length + ")"}</button>
+            )}
           </div>
         )}
 
@@ -1173,20 +1600,12 @@ export default function BundlerPage() {
                       ))}
                     </div>
                   </div>
-                  <select value={customFor?.id === action.id && customFor?.field === "token" ? "__CUSTOM__" : action.token} onChange={(e) => { if (e.target.value === "__CUSTOM__") { setCustomFor({ id: action.id, field: "token" }); } else { setCustomFor(null); updateAction(action.id, { token: e.target.value }); } }} style={{ ...INPUT_STYLE, marginTop: 10 }}>
-                    <option value="">{!wallet ? "Connect wallet first" : "Select token"}</option>
-                    <option value="ETH">ETH - {ethBalance ? parseFloat(ethBalance).toFixed(4) : "0"}</option>
-                    {visibleTokens().map((t) => (<option key={t.address} value={t.address}>{tokenLabel(t)}</option>))}<option value="__CUSTOM__">+ Add custom token</option>
-                  </select>
+                  {renderTokenPicker(action, "token", true, !wallet ? "Connect wallet first" : "Select token")}
                   {customFor?.id === action.id && customFor?.field === "token" && (<div style={{ display: "flex", gap: 8, marginTop: 8 }}><input value={customToken} onChange={(e) => setCustomToken(e.target.value)} placeholder="Token address 0x..." style={{ ...INPUT_STYLE, marginTop: 0, flex: 1 }} /><button onClick={() => importToken({ id: action.id, field: "token" })} style={BUTTON_OUTLINE}>Import</button></div>)}<input value={action.amount} inputMode="decimal" onChange={(e) => updateAction(action.id, { amount: sanitizeAmount(e.target.value) })} placeholder="0.0" style={{ ...INPUT_STYLE, fontSize: 22, fontWeight: 800, padding: 14 }} />
                   <div style={{ fontSize: 12, color: "#687487", marginTop: 6 }}>Balance: {action.token ? getBalanceText(action.token) : "-"}</div>
-                  <div style={{ textAlign: "center", fontSize: 20, fontWeight: 800, margin: "12px 0 4px", color: "#0F2340" }}>↓</div>
+                  <div style={{ textAlign: "center", fontSize: 20, fontWeight: 800, margin: "12px 0 4px", color: "#0F2340" }}>â†“</div>
                   <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", color: "#687487" }}>TO</div>
-                  <select value={customFor?.id === action.id && customFor?.field === "tokenTo" ? "__CUSTOM__" : action.tokenTo} onChange={(e) => { if (e.target.value === "__CUSTOM__") { setCustomFor({ id: action.id, field: "tokenTo" }); } else { setCustomFor(null); updateAction(action.id, { tokenTo: e.target.value }); } }} style={{ ...INPUT_STYLE, marginTop: 10 }}>
-                    <option value="">Select destination token</option>
-                    <option value="ETH">ETH</option>
-                    {visibleTokens().filter((t) => t.address !== action.token).map((t) => (<option key={t.address} value={t.address}>{tokenLabel(t)}</option>))}<option value="__CUSTOM__">+ Add custom token</option>
-                  </select>
+                  {renderTokenPicker(action, "tokenTo", true, "Select destination token", action.token)}
                   {customFor?.id === action.id && customFor?.field === "tokenTo" && (<div style={{ display: "flex", gap: 8, marginTop: 8 }}><input value={customToken} onChange={(e) => setCustomToken(e.target.value)} placeholder="Token address 0x..." style={{ ...INPUT_STYLE, marginTop: 0, flex: 1 }} /><button onClick={() => importToken({ id: action.id, field: "tokenTo" })} style={BUTTON_OUTLINE}>Import</button></div>)}
                 </div>
                 <label style={LABEL_STYLE}>Route</label>
@@ -1197,7 +1616,7 @@ export default function BundlerPage() {
                 {action.dex !== "AUTO" && !manualOpen[action.id] && (
                   <button type="button" onClick={() => setManualOpen((o) => ({ ...o, [action.id]: true }))} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", marginTop: 10, padding: "12px 14px", border: "1px solid #2561E5", borderRadius: 14, background: "#DBE7FD", cursor: "pointer", fontFamily: FONT }}>
                     <span style={{ fontSize: 13, fontWeight: 800, color: "#2561E5" }}>{DEX_OPTIONS.find((d) => d.key === action.dex)?.label} fee {action.fee}</span>
-                    <span style={{ fontSize: 13, textAlign: "right" }}>{quotes[action.id]?.quote ? (<><span style={{ fontWeight: 800 }}>{quotes[action.id].quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "#687487" }}>Min {quotes[action.id].minOut}</span></>) : "Select DEX"} <span style={{ color: "#687487" }}>▾</span></span>
+                    <span style={{ fontSize: 13, textAlign: "right" }}>{quotes[action.id]?.quote ? (<><span style={{ fontWeight: 800 }}>{quotes[action.id].quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "#687487" }}>Min {quotes[action.id].minOut}</span></>) : "Select DEX"} <span style={{ color: "#687487" }}>â–¾</span></span>
                   </button>
                 )}
                 {action.dex !== "AUTO" && manualOpen[action.id] && (
@@ -1248,6 +1667,7 @@ export default function BundlerPage() {
                   <option value="">{!wallet ? "Connect wallet first" : lpLoading[action.id] ? "Scanning positions..." : (lpPositions[action.id] || []).length === 0 ? "No LP position found, click to rescan" : "Select position"}</option>
                   {(lpPositions[action.id] || []).map((pos) => (<option key={pos.tokenId} value={pos.tokenId}>{pos.label}</option>))}
                 </select>
+                {(() => { const sel = (lpPositions[action.id] || []).find((x) => x.tokenId === action.positionId); return sel && sel.amount0 ? <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#FDFBF6", border: "1px solid #E4E0D4", fontSize: 14, color: "#0F2340" }}>You receive approx. <b>{sel.amount0} {sel.symbol0}</b> + <b>{sel.amount1} {sel.symbol1}</b></div> : null; })()}
                 <button onClick={() => loadLpPositions(action.id, (action.dex || "UniswapV3") as DexKey)} style={{ ...BUTTON_OUTLINE, marginTop: 10 }}>Rescan Positions</button>
                 <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Full liquidity removal. Tokens return to your wallet, the LP NFT is returned after removal.</div>
               </>
@@ -1282,6 +1702,11 @@ export default function BundlerPage() {
             {action.kind === "CREATE_POOL" && (
               <>
                 {renderTokenSelect(action, "token", "Token A", false)}
+                <div style={{ display: "flex", justifyContent: "center", margin: "10px 0 2px" }}>
+                  <button type="button" title="Swap Token A and Token B" onClick={() => { const p = parseFloat(action.amount); updateAction(action.id, { token: action.tokenTo, tokenTo: action.token, amount: p > 0 ? (1 / p).toPrecision(10).replace(/\.?0+$/, "") : action.amount, poolAmountA: action.poolAmountB || "", poolAmountB: action.poolAmountA || "" }); }} style={{ width: 38, height: 38, borderRadius: 999, border: "1px solid #E4E0D4", background: "#FDFBF6", color: "#0F2340", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4v13" /><path d="m4 14 3 3 3-3" /><path d="M17 20V7" /><path d="m14 10 3-3 3 3" /></svg>
+                  </button>
+                </div>
                 {renderTokenSelect(action, "tokenTo", "Token B", false)}
                 <label style={LABEL_STYLE}>DEX</label>
                 <select value={action.dex} onChange={(e) => updateAction(action.id, { dex: e.target.value as DexKey })} style={INPUT_STYLE}>
@@ -1294,25 +1719,46 @@ export default function BundlerPage() {
                 <select value={action.fee} onChange={(e) => updateAction(action.id, { fee: e.target.value })} style={INPUT_STYLE}>
                   {FEE_TIERS.map((f) => (<option key={f} value={f}>{f / 10000}%</option>))}
                 </select>
-                <label style={LABEL_STYLE}>Initial Price (Token B per 1 Token A)</label>
+                {poolCheck[action.id] ? (<div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 14, background: "#FFFBEB", border: "1px solid #FDE68A", fontSize: 13, color: "#92400E", lineHeight: 1.5 }}>This pool already exists at <b>{poolCheck[action.id]!.pool.slice(0, 6)}...{poolCheck[action.id]!.pool.slice(-4)}</b> with a current price of <b>1 {getActionTokenLabel(action)} = {poolCheck[action.id]!.price.toLocaleString("en-US", { maximumFractionDigits: 6 })} {getTokenToLabel(action)}</b>. The initial price below will be ignored, and initial liquidity follows the pool price. Pick another fee tier to create a separate pool.</div>) : null}
+                <label style={LABEL_STYLE}>Initial Price ({getTokenToLabel(action)} per 1 {getActionTokenLabel(action)})</label>
                 {customFor?.id === action.id && customFor?.field === "token" && (<div style={{ display: "flex", gap: 8, marginTop: 8 }}><input value={customToken} onChange={(e) => setCustomToken(e.target.value)} placeholder="Token address 0x..." style={{ ...INPUT_STYLE, marginTop: 0, flex: 1 }} /><button onClick={() => importToken({ id: action.id, field: "token" })} style={BUTTON_OUTLINE}>Import</button></div>)}<input value={action.amount} inputMode="decimal" onChange={(e) => updateAction(action.id, { amount: sanitizeAmount(e.target.value) })} placeholder="0.0" style={INPUT_STYLE} />
-                <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Creates and initializes the pool at this price. Add Liquidity separately to fund it.</div>
+                {action.amount && parseFloat(action.amount) > 0 ? (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#FDFBF6", border: "1px solid #E4E0D4", fontSize: 14, color: "#0F2340" }}>Pool starts at <b>1 {getActionTokenLabel(action)} = {action.amount} {getTokenToLabel(action)}</b>. Add Liquidity follows this ratio, for example 10 {getActionTokenLabel(action)} pairs with {(parseFloat(action.amount) * 10).toLocaleString("en-US", { maximumFractionDigits: 6 })} {getTokenToLabel(action)}.</div>) : (<div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Creates and initializes the pool at this price. Add Liquidity separately to fund it.</div>)}
+                <label style={LABEL_STYLE}>Initial Liquidity (optional)</label>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  <div>
+                    <div style={{ fontSize: 12, color: "#687487", marginBottom: 6 }}>{getActionTokenLabel(action)} amount</div>
+                    <input value={formatAmountInput(action.poolAmountA || "")} inputMode="decimal" placeholder="0.0" style={{ ...INPUT_STYLE, marginTop: 0 }} onChange={(e) => { const v = sanitizeAmount(e.target.value); const p = parseFloat(action.amount); const b = v && p > 0 ? (parseFloat(v) * p).toPrecision(10).replace(/\.?0+$/, "") : ""; updateAction(action.id, { poolAmountA: v, poolAmountB: b }); }} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 12, color: "#687487", marginBottom: 6 }}>{getTokenToLabel(action)} amount</div>
+                    <input value={formatAmountInput(action.poolAmountB || "")} inputMode="decimal" placeholder="0.0" style={{ ...INPUT_STYLE, marginTop: 0 }} onChange={(e) => { const v = sanitizeAmount(e.target.value); const p = parseFloat(action.amount); const a2 = v && p > 0 ? (parseFloat(v) / p).toPrecision(10).replace(/\.?0+$/, "") : ""; updateAction(action.id, { poolAmountB: v, poolAmountA: a2 }); }} />
+                  </div>
+                </div>
+                {action.poolAmountA && action.poolAmountB ? (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#EFF6FF", border: "1px solid #BFDBFE", fontSize: 14, color: "#0F2340" }}>You deposit <b>{action.poolAmountA} {getActionTokenLabel(action)} + {action.poolAmountB} {getTokenToLabel(action)}</b> into the new pool and receive an LP NFT. Leave both empty to create the pool without funding it.</div>) : (<div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Fill one side and the pair amount is calculated from the initial price.</div>)}
               </>
             )}
 
             {(action.kind === "DEPOSIT_VAULT" || action.kind === "WITHDRAW_VAULT") && (
               <>
-                <label style={LABEL_STYLE}>Vault Position</label>
-                <select value={action.vault} onChange={(e) => { if (e.target.value) { delete vaultCache.current[action.id]; updateAction(action.id, { vault: e.target.value, amount: "" }); } }} style={INPUT_STYLE}>
-                  <option value="">{vaultPositions.length === 0 ? "No vault position detected" : "Select vault position"}</option>
-                  {vaultPositions.map((v) => <option key={v.address} value={v.address}>{v.symbol} - {v.shares} shares ({v.address.slice(0, 6)}...{v.address.slice(-4)})</option>)}
-                  {action.kind === "DEPOSIT_VAULT" && !vaultPositions.some((v) => v.address.toLowerCase() === MOCK_VAULT.toLowerCase()) && <option value={MOCK_VAULT}>mvUSDC vault ({MOCK_VAULT.slice(0, 6)}...{MOCK_VAULT.slice(-4)})</option>}
+                <label style={LABEL_STYLE}>{action.kind === "DEPOSIT_VAULT" ? "Vault" : "Vault Position"}</label>
+                <select value={action.vault} onChange={(e) => { if (e.target.value) { delete vaultCache.current[action.id]; updateAction(action.id, { vault: e.target.value, amount: "", token: "" }); } }} style={INPUT_STYLE}>
+                  <option value="">{action.kind === "DEPOSIT_VAULT" ? "Select vault" : vaultPositions.length === 0 ? "No vault position detected" : "Select vault position"}</option>
+                  {action.kind === "DEPOSIT_VAULT" && VAULT_CATALOG.map((v) => <option key={v.address} value={v.address}>{v.name} - {v.protocol} - deposit {v.asset} - APR {v.apr || "0.00% (testnet)"}</option>)}
+                  {vaultPositions.filter((v) => action.kind === "WITHDRAW_VAULT" || !VAULT_CATALOG.some((c) => c.address.toLowerCase() === v.address.toLowerCase())).map((v) => <option key={v.address} value={v.address}>{v.symbol} - {v.shares} shares ({v.address.slice(0, 6)}...{v.address.slice(-4)})</option>)}
                 </select>
-
-                {vaultInfo[action.id] && <div style={{ fontSize: 12, color: "#2561E5", marginTop: 6, fontWeight: 600 }}>{vaultInfo[action.id]}</div>}
-                {action.kind === "DEPOSIT_VAULT" && renderTokenSelect(action, "token", "Asset Token", false)}
-                {renderAmount(action, action.kind === "DEPOSIT_VAULT" ? "Amount" : "Shares Amount", "amount", action.kind === "DEPOSIT_VAULT")}
-                <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>{action.kind === "DEPOSIT_VAULT" ? "Shares are minted to your wallet." : "Assets return to your wallet."}</div>
+                {action.vault && (() => { const cat = VAULT_CATALOG.find((c) => c.address.toLowerCase() === action.vault.toLowerCase()); const meta = vaultMeta[action.id]; return (
+                  <div style={{ marginTop: 12, padding: "14px 16px", borderRadius: 16, background: "#FDFBF6", border: "1px solid #E4E0D4" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#687487", fontWeight: 700 }}>APR</div><div style={{ fontSize: 18, fontWeight: 800, color: "#0F2340" }}>{cat ? (cat.apr || "0.00%") : "-"}</div></div>
+                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#687487", fontWeight: 700 }}>TVL</div><div style={{ fontSize: 18, fontWeight: 800, color: "#0F2340" }}>{meta ? Number(meta.tvl).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + meta.assetSym : "..."}</div></div>
+                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#687487", fontWeight: 700 }}>YOUR POSITION</div><div style={{ fontSize: 14, fontWeight: 700, color: "#0F2340" }}>{meta ? meta.yourShares + " shares" + (meta.yourWorth ? " (" + meta.yourWorth + ")" : "") : "..."}</div></div>
+                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#687487", fontWeight: 700 }}>SHARE PRICE</div><div style={{ fontSize: 14, fontWeight: 700, color: "#0F2340" }}>{meta ? "1 share = " + Number(meta.sharePrice).toLocaleString("en-US", { maximumFractionDigits: 6 }) + " " + meta.assetSym : "..."}</div></div>
+                    </div>
+                    {cat && !cat.apr && <div style={{ fontSize: 12, color: "#687487", marginTop: 10 }}>Testnet vault. No real yield, APR appears on mainnet vaults.</div>}
+                  </div>
+                ); })()}
+                {renderAmount(action, action.kind === "DEPOSIT_VAULT" ? "Deposit Amount" + (vaultMeta[action.id] ? " (" + vaultMeta[action.id].assetSym + ")" : "") : "Withdraw Amount" + (vaultMeta[action.id] ? " (" + vaultMeta[action.id].assetSym + ")" : ""), "amount", true)}
+                {vaultMeta[action.id]?.estShares ? (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#EFF6FF", border: "1px solid #BFDBFE", fontSize: 14, color: "#0F2340" }}>{action.kind === "DEPOSIT_VAULT" ? <>You deposit <b>{action.amount} {vaultMeta[action.id].assetSym}</b> and receive about <b>{Number(vaultMeta[action.id].estShares).toLocaleString("en-US", { maximumFractionDigits: 6 })} shares</b>.</> : <>You withdraw <b>{action.amount} {vaultMeta[action.id].assetSym}</b> to your wallet, burning about <b>{Number(vaultMeta[action.id].estShares).toLocaleString("en-US", { maximumFractionDigits: 6 })} shares</b>.</>}</div>) : (<div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>{action.kind === "DEPOSIT_VAULT" ? "Shares are minted to your wallet." : "Assets return to your wallet."}</div>)}
               </>
             )}
 
@@ -1321,10 +1767,45 @@ export default function BundlerPage() {
                 <label style={LABEL_STYLE}>Token Name</label>
                 <input value={action.tokenName} onChange={(e) => updateAction(action.id, { tokenName: e.target.value })} placeholder="My Token" style={INPUT_STYLE} />
                 <label style={LABEL_STYLE}>Token Symbol</label>
-                <input value={action.tokenSymbol} onChange={(e) => updateAction(action.id, { tokenSymbol: e.target.value })} placeholder="MTK" style={INPUT_STYLE} />
+                <input value={action.tokenSymbol} onChange={(e) => updateAction(action.id, { tokenSymbol: e.target.value.toUpperCase().replace(/\s/g, "").slice(0, 11) })} placeholder="MTK" style={{ ...INPUT_STYLE, textTransform: "uppercase" }} />
                 <label style={LABEL_STYLE}>Total Supply</label>
-                <input value={action.amount} inputMode="numeric" onChange={(e) => updateAction(action.id, { amount: e.target.value.replace(/[^0-9]/g, "") })} placeholder="1000000" style={INPUT_STYLE} />
-                <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>18 decimals, fixed supply. Factory fee is included in the bundle value.</div>
+                <div style={{ position: "relative" }}>
+                  <input value={formatAmountInput(action.amount)} inputMode="numeric" onChange={(e) => updateAction(action.id, { amount: e.target.value.replace(/[^0-9]/g, "") })} placeholder="1000000" style={{ ...INPUT_STYLE, paddingRight: 76 }} />
+                  {compactAmount(action.amount) && <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 800, color: "#2561E5", pointerEvents: "none" }}>{compactAmount(action.amount).slice(2)}</span>}
+                </div>
+                <label style={LABEL_STYLE}>Decimals</label>
+                <input value={action.tokenDecimals ?? "18"} inputMode="numeric" onChange={(e) => updateAction(action.id, { tokenDecimals: e.target.value.replace(/[^0-9]/g, "").slice(0, 2) })} placeholder="18" style={INPUT_STYLE} />
+                <label style={LABEL_STYLE}>Logo (optional)</label>
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                  <button onClick={() => document.getElementById("logo-file-" + action.id)?.click()} style={{ padding: "12px 18px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#FFFFFF", color: "#0F2340", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT, whiteSpace: "nowrap" }}>Choose Image</button>
+                  <input id={"logo-file-" + action.id} type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; setStatus("Uploading logo..."); const form = new FormData(); form.append("file", file); try { const res = await fetch("/api/upload-logo", { method: "POST", body: form }); const data = await res.json(); if (!res.ok) { setStatus(data.error || "Logo upload failed"); return; } updateAction(action.id, { logoURI: data.url }); setStatus("Logo uploaded."); } catch { setStatus("Logo upload failed"); } }} />
+                  <input value={action.logoURI && action.logoURI.includes("gateway.pinata.cloud") ? "Logo uploaded to IPFS" : (action.logoURI || "")} onChange={(e) => updateAction(action.id, { logoURI: e.target.value })} placeholder="or paste image URL" style={{ ...INPUT_STYLE, flex: 1 }} />
+                  {action.logoURI ? <img src={action.logoURI} alt="" width={96} height={96} style={{ borderRadius: 999, objectFit: "cover", border: "1px solid #E2E4E8", flexShrink: 0 }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : null}
+                </div>
+                <label style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", fontSize: 14, fontWeight: 700, color: "#0F2340" }}>
+                  <input type="checkbox" checked={!!action.mintable} onChange={(e) => updateAction(action.id, { mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Mintable (owner can create more supply later)
+                </label>
+                {action.mintable && <div style={{ fontSize: 12, color: "#B45309", marginTop: 6, lineHeight: 1.55 }}>Buyers can see this on-chain. Mintable tokens are usually trusted less than fixed supply.</div>}
+                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid #E2E4E8", background: "#F8F9FB", color: "#0F2340", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "▴" : "▾"}</span></button>
+                {action.advOpen && (
+                  <div style={{ marginTop: 12, padding: 18, borderRadius: 16, border: "1px solid #E2E4E8", background: "#F8F9FB" }}>
+                    <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "#0F2340" }}>
+                      <input type="checkbox" checked={!!action.launchPool} onChange={(e) => updateAction(action.id, { launchPool: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Launch Pool (create pool + add liquidity in the same bundle)
+                    </label>
+                    {action.launchPool && (<>
+                      <label style={LABEL_STYLE}>Pair With</label>
+                      <select value={action.launchPair || "ETH"} onChange={(e) => updateAction(action.id, { launchPair: e.target.value })} style={INPUT_STYLE}><option value="ETH">ETH</option><option value="USDC">USDC</option></select>
+                      <label style={LABEL_STYLE}>Supply Into Pool (%)</label>
+                      <input value={action.launchPct ?? "80"} inputMode="numeric" onChange={(e) => updateAction(action.id, { launchPct: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="80" style={INPUT_STYLE} />
+                      <label style={LABEL_STYLE}>Initial Liquidity ({action.launchPair || "ETH"})</label>
+                      <input value={action.launchAmount || ""} inputMode="decimal" onChange={(e) => updateAction(action.id, { launchAmount: e.target.value.replace(/[^0-9.]/g, "") })} placeholder={action.launchPair === "USDC" ? "1000" : "0.1"} style={INPUT_STYLE} />
+                      <label style={LABEL_STYLE}>Pool Fee</label>
+                      <select value={action.launchFee || "10000"} onChange={(e) => updateAction(action.id, { launchFee: e.target.value })} style={INPUT_STYLE}><option value="500">0.05%</option><option value="3000">0.3%</option><option value="10000">1%</option></select>
+                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "#687487", marginTop: 10, lineHeight: 1.6 }}>Initial market cap ≈ <span style={{ fontWeight: 800, color: "#0F2340" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
+                    </>)}
+                  </div>
+                )}
+                <div style={{ fontSize: 12, color: "#687487", marginTop: 8, lineHeight: 1.6 }}>{action.tokenDecimals || "18"} decimals, {action.mintable ? "mintable" : "fixed"} supply, minted to your wallet.{action.amount && Number(action.amount) > 0 ? ` Supply: ${Number(action.amount).toLocaleString("en-US")}${compactAmount(action.amount) ? " (" + compactAmount(action.amount).slice(2) + ")" : ""} ${action.tokenSymbol || "tokens"}.` : ""}<br /><span style={{ fontWeight: 800, color: "#0F2340" }}>Factory fee: 0.001 ETH</span> per token created, paid with the bundle.</div>
               </>
             )}
           </div>
@@ -1343,18 +1824,32 @@ export default function BundlerPage() {
             <button onClick={() => executeBundle(true)} style={{ flex: 1, background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.35)", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 15 }}>Simulate</button>
             <button onClick={() => executeBundle(false)} style={{ flex: 2, background: "#2561E5", color: "#fff", border: "none", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 16, boxShadow: "0 12px 28px rgba(37,97,229,0.45)" }}>Execute Bundle</button>
           </div>
-          {accountMode === "SMART" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(37,97,229,0.12)", border: "1px solid rgba(37,97,229,0.35)", color: "#D7E3F5", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Upgrade to a smart account to pay gas in USDC</div><div>Your address stays the same. Open MetaMask, select this account, enable the smart account upgrade, and confirm. Then come back here.</div><button onClick={async () => { const rpcProvider = new ethers.JsonRpcProvider(RPC); const code = await rpcProvider.getCode(wallet); const impl = code.startsWith("0xef0100") ? "0x" + code.slice(8) : ""; setDelegatedImpl(impl); setStatus(impl ? "Smart account active. Gas can now be paid in USDC." : "Not upgraded yet. Finish the upgrade in your wallet, then check again."); }} style={{ marginTop: 10, background: "#2561E5", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Check again</button></div>}
+          {accountMode === "SMART" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(37,97,229,0.12)", border: "1px solid rgba(37,97,229,0.35)", color: "#D7E3F5", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Pay gas in USDC with a Merkle local wallet</div><div>External wallets cannot delegate to MerkleFi yet, so USDC gas is available through the Merkle local wallet. With this wallet, use EOA mode and pay gas in ETH.</div><button onClick={async () => { const rpcProvider = makeProvider(); const code = await rpcProvider.getCode(wallet); const impl = code.startsWith("0xef0100") ? "0x" + code.slice(8) : ""; setDelegatedImpl(impl); setStatus(impl ? "This wallet is delegated, but not to MerkleFi. USDC gas needs a Merkle local wallet." : "This wallet is not delegated. Use EOA mode here, or switch to a Merkle local wallet for USDC gas."); }} style={{ marginTop: 10, background: "#2561E5", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Check again</button></div>}
           {status && <div style={{ marginTop: 16, fontSize: 13, wordBreak: "break-all", padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", color: "#D7E3F5", lineHeight: 1.55 }}>{status}</div>}
-          {txHash && <div style={{ marginTop: 6, fontSize: 13, wordBreak: "break-all" }}>Tx: <a href={`https://sepolia.arbiscan.io/tx/${txHash}`} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700 }}>{txHash}</a></div>}
+                    {txHash && <div style={{ marginTop: 6, fontSize: 13, wordBreak: "break-all" }}>Tx: <a href={`https://sepolia.arbiscan.io/tx/${txHash}`} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700 }}>{txHash}</a></div>}
+          {(result.token || result.pool || result.lpId) && (
+            <div style={{ marginTop: 14, padding: "14px 16px", borderRadius: 14, background: "rgba(37,97,229,0.14)", border: "1px solid rgba(37,97,229,0.4)", fontSize: 13, lineHeight: 1.9 }}>
+              <div style={{ fontWeight: 800, marginBottom: 4 }}>Bundle Result</div>
+              {result.token && <div>Token: <a href={"https://sepolia.arbiscan.io/token/" + result.token} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700, wordBreak: "break-all" }}>{result.token}</a> <button onClick={() => navigator.clipboard.writeText(result.token || "")} style={{ marginLeft: 6, padding: "2px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>}
+              {result.pool && <div>Pool: <a href={"https://sepolia.arbiscan.io/address/" + result.pool} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700, wordBreak: "break-all" }}>{result.pool}</a> <button onClick={() => navigator.clipboard.writeText(result.pool || "")} style={{ marginLeft: 6, padding: "2px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>}
+              {result.lpId && <div>LP Position ID: <span style={{ fontWeight: 800 }}>#{result.lpId}</span></div>}
+            </div>
+          )}
         </div>
           </>
         )}
 
         <footer style={{ marginTop: 48, paddingTop: 24, borderTop: "1px solid #E2E4E8", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, fontSize: 13, color: "#687487" }}>
           <span style={{ fontWeight: 800, letterSpacing: "0.18em", color: "#0F2340" }}>MERKLE<span style={{ color: "#2561E5" }}>FI</span></span>
-          <span>Merkle Bundler V8 - Arbitrum Sepolia</span>
+          <span>Merkle Bundler - Arbitrum Sepolia</span>
         </footer>
       </div>
     </div>
   );
 }
+
+
+
+
+
+

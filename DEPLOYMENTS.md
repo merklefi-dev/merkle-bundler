@@ -1,8 +1,33 @@
 # MerkleFi Deployments
 Network: Arbitrum Sepolia (Testnet) - Chain ID: 421614
-Updated: 2026-12-17 - Bundler V8 Active, Paymaster V3 Active
+Updated: 2026-12-21 - Bundler Active, Paymaster Active
 
-## Bundler V8 (Active)
+## Active Contracts
+
+| Contract | Address |
+| :--- | :--- |
+| MerkleBundler | 0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565 |
+| MerklePaymaster | 0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735 |
+| MerklePaymasterV3 | 0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d |
+| Merkle7702Account | 0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1 |
+| MerkleTokenFactory | 0xC2F679445aa4d950959455B36a490872A4Dbd0d7 |
+| Treasury | 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426 |
+| Deployer / Owner | 0xFF410D72e142293e052e0620e3a971B7dd5C2259 |
+
+### DEX Adapters
+
+| Adapter | Address |
+| :--- | :--- |
+| UniswapV3 | 0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23 |
+| CamelotV3 | 0xc74f2B33D9B1A8E00c3178FFe2AbbE88f617cD30 |
+| CamelotV2 | 0xBe65710Afb2461A63A45749a78b4623F1d0B1918 |
+| PancakeV3 | 0xAbcC685Ef8DfadAF296120df56f680C6c6a39062 |
+| SushiV3 | 0x16672cAA148BAf917c8ccF2A403A18049CF87193 |
+
+Paymaster markup: 1000 bps (10%) on V5 and V3. Both paymasters point to Bundler.
+
+## Historical Deployments
+### Bundler V8 (Superseded)
 
 | Field | Value |
 | :--- | :--- |

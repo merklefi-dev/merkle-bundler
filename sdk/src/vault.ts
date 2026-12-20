@@ -1,6 +1,6 @@
 import { ethers } from "ethers";
-import { ADAPTERS, NVDAx, SPYx, TSLAx, USDC, WETH } from "./constants";
-import { findAllPools } from "./pool";
+import { ADAPTERS, NVDAx, SPYx, TSLAx, USDC, WETH } from "./constants.js";
+import { findAllPools } from "./pool.js";
 
 export type VaultRoute = {
   pair: string;

@@ -1,6 +1,6 @@
 import { ethers } from "ethers";
 import { ACTIONS, ADAPTERS, BUNDLER, CREATE_TOKEN_FEE } from "./constants.js";
-import type { Action, BundleResult } from "./types.js";
+import type { Action, ActionInput, BundleResult } from "./types.js";
 
 export interface ExecuteBundleOptions {
   atomic?: boolean;
@@ -53,7 +53,18 @@ function normalizeActions(input: any[], deadline: number): Action[] {
   const out: Action[] = [];
   for (const a of input) {
     if (typeof a.actionType === "number") {
-      out.push(a as Action);
+      const needsAdapter = [ACTIONS.SWAP, ACTIONS.ADD_LIQUIDITY, ACTIONS.REMOVE_LIQUIDITY, ACTIONS.CREATE_POOL].includes(a.actionType);
+      out.push({
+        actionType: a.actionType,
+        adapter: a.adapter ?? (needsAdapter ? ADAPTERS.UniswapV3 : ethers.ZeroAddress),
+        tokenA: a.tokenA ?? ethers.ZeroAddress,
+        tokenB: a.tokenB ?? ethers.ZeroAddress,
+        to: a.to ?? ethers.ZeroAddress,
+        amountA: a.amountA ?? 0n,
+        amountB: a.amountB ?? 0n,
+        deadline: a.deadline ?? deadline,
+        data: a.data ?? "0x"
+      });
       continue;
     }
     const type = String(a.type || a.kind || "").toUpperCase();
@@ -140,10 +151,10 @@ function normalizeActions(input: any[], deadline: number): Action[] {
 }
 
 export async function executeBundle(params: ExecuteBundleParams): Promise<BundleResult>;
-export async function executeBundle(signer: ethers.Signer, actions: Action[], options?: ExecuteBundleOptions): Promise<BundleResult>;
+export async function executeBundle(signer: ethers.Signer, actions: ActionInput[], options?: ExecuteBundleOptions): Promise<BundleResult>;
 export async function executeBundle(
   signerOrParams: ethers.Signer | ExecuteBundleParams,
-  actionsArg?: Action[],
+  actionsArg?: ActionInput[],
   optionsArg: ExecuteBundleOptions = {}
 ): Promise<BundleResult> {
   const isParams = (signerOrParams as ExecuteBundleParams).signer !== undefined;
@@ -228,10 +239,10 @@ export async function executeBundle(
   } as BundleResult;
 }
 
-export async function executeBundleAtomic(signer: ethers.Signer, actions: Action[], options: Omit<ExecuteBundleOptions, "atomic"> = {}): Promise<BundleResult> {
+export async function executeBundleAtomic(signer: ethers.Signer, actions: ActionInput[], options: Omit<ExecuteBundleOptions, "atomic"> = {}): Promise<BundleResult> {
   return executeBundle(signer, actions, { ...options, atomic: true });
 }
 
-export async function executeBundleNonAtomic(signer: ethers.Signer, actions: Action[], options: Omit<ExecuteBundleOptions, "atomic"> = {}): Promise<BundleResult> {
+export async function executeBundleNonAtomic(signer: ethers.Signer, actions: ActionInput[], options: Omit<ExecuteBundleOptions, "atomic"> = {}): Promise<BundleResult> {
   return executeBundle(signer, actions, { ...options, atomic: false });
 }

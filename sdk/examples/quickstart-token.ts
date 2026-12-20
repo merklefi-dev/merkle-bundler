@@ -1,14 +1,13 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 import { ethers } from "ethers";
-import { executeBundle, ACTIONS } from "@merklefi/sdk";
+import { executeBundle, ACTIONS, USDC } from "@merklefi/sdk";
 
 const RPC = process.env.RPC_URL || "https://sepolia-rollup.arbitrum.io/rpc";
 const PRIVATE_KEY = process.env.PRIVATE_KEY;
-const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
 
 async function main() {
   const provider = new ethers.JsonRpcProvider(RPC);
-  const signer = new ethers.Wallet(PRIVATE_KEY, provider);
+  const signer = new ethers.Wallet(PRIVATE_KEY!, provider);
   const owner = await signer.getAddress();
   const deadline = Math.floor(Date.now() / 1000) + 3600;
 

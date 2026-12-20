@@ -1,4 +1,4 @@
-{
+﻿{
   "compilerOptions": {
     "target": "ES2022",
     "module": "CommonJS",
@@ -12,6 +12,6 @@
     "rootDir": "./src",
     "verbatimModuleSyntax": false
   },
-  "include": ["src", "test/test-debug-single.mjs"],
-  "exclude": ["node_modules", "dist", "tests"]
+  "include": ["src"],
+  "exclude": ["node_modules", "dist", "examples"]
 }

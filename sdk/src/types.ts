@@ -12,6 +12,18 @@ export interface Action {
 
 export type BundleAction = Action;
 
+export interface ActionInput {
+  actionType: number;
+  adapter?: string;
+  tokenA?: string;
+  tokenB?: string;
+  to?: string;
+  amountA?: bigint;
+  amountB?: bigint;
+  deadline?: number;
+  data?: string;
+}
+
 export interface CreateTokenParams {
   name: string;
   symbol: string;
@@ -40,6 +52,7 @@ export interface RouteResult {
 
 export interface BundleResult {
   hash: string;
+  txHash: string;
   receipt: any;
   tip: bigint;
   factoryFees: bigint;

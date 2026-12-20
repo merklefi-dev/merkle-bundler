@@ -21,7 +21,7 @@ export {
   TOKEN_FACTORY,
   PAYMASTER,
   PAYMASTER_LEGACY,
-  MERKLE_7702_IMPL_V2,
+  MERKLE_7702_IMPL,
   ENTRYPOINT_V07,
   ENTRYPOINT_V06,
   TREASURY,
@@ -31,7 +31,7 @@ export {
   SPYx,
   TSLAx,
 } from "./constants.js";
-export type { RouteResult, BundleAction, CreateTokenParams, BundleResult } from "./types.js";
+export type { RouteResult, BundleAction, ActionInput, CreateTokenParams, BundleResult } from "./types.js";
 export * from "./pool.js";
 export * from "./vault";
 export * from "./chainedSwap";

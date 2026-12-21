@@ -318,6 +318,7 @@ await executeBundle({ signer, actions, atomic: true });
 
 - SEND `0.0001 ETH` NON-ATOMIC: Arbiscan `Success`, Block `337869129`, `Successes: []` is expected in `0.1.1` for NON-ATOMIC, check Arbiscan `Status` + Internal Transfers instead
 - SEND `0.0001 ETH` ATOMIC: Arbiscan `Success`, `Successes: [ true ]`, `Atomic: true`
+- Quickstart verified from npm 0.1.5 in a fresh folder: SEND 10 USDC + SWAP 0.01 WETH atomic, tx `[STRIPPED 66 bytes]`
 - Tip for 1 action: `0.0000055 ETH` (`0.000005` base + `0.0000005` per action)
 
 Local development (if you are editing the SDK itself):

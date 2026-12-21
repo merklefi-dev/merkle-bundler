@@ -66,6 +66,8 @@ A plain EOA cannot be validated by the ERC-4337 EntryPoint, cannot execute a bat
 
 Delegation is required for the paymaster path. Without it there is no smart account for the EntryPoint to validate, and no account the paymaster can sponsor.
 
+A fresh wallet must delegate to Merkle7702Account before its first paymaster transaction. The user only signs the EIP-7702 authorization, the MerkleFi relayer submits the type 4 transaction and pays its gas, so a fresh wallet with 0 ETH can still be upgraded. Delegation is one time. After that, every bundle can run through the paymaster. Preflight rejects any sender that is not delegated to Merkle7702Account.
+
 ### 3. Paymaster flow
 
 1. The app builds a UserOp: the delegated account calls the bundler with the packed actions.

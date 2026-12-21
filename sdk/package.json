@@ -1,6 +1,6 @@
 {
   "name": "@merklefi/sdk",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "MerkleFi Bundler SDK - bundle multiple transactions into one on Arbitrum",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

@@ -147,7 +147,31 @@ function normalizeActions(input: any[], deadline: number): Action[] {
       throw new Error("Unsupported action descriptor: " + type);
     }
   }
-  return out;
+  const explicit = new Map<string, bigint>();
+  for (const a of out) {
+    if (a.actionType === ACTIONS.PULL) explicit.set(a.tokenA.toLowerCase(), (explicit.get(a.tokenA.toLowerCase()) || 0n) + a.amountA);
+  }
+  const produced = new Set<string>();
+  const needed = new Map<string, { token: string; amount: bigint }>();
+  const need = (token: string, amount: bigint) => {
+    if (!token || token === ethers.ZeroAddress || amount <= 0n) return;
+    if (produced.has(token.toLowerCase())) return;
+    const key = token.toLowerCase();
+    const cur = needed.get(key);
+    needed.set(key, { token, amount: (cur ? cur.amount : 0n) + amount });
+  };
+  for (const a of out) {
+    if (a.actionType === ACTIONS.SEND || a.actionType === ACTIONS.SWAP) need(a.tokenA, a.amountA);
+    else if (a.actionType === ACTIONS.ADD_LIQUIDITY) { need(a.tokenA, a.amountA); need(a.tokenB, a.amountB); }
+    else if (a.actionType === ACTIONS.DEPOSIT_VAULT) need(a.tokenB, a.amountA);
+    if (a.actionType === ACTIONS.SWAP) produced.add(a.tokenB.toLowerCase());
+  }
+  const autoPulls: Action[] = [];
+  for (const { token, amount } of needed.values()) {
+    const rest = amount - (explicit.get(token.toLowerCase()) || 0n);
+    if (rest > 0n) autoPulls.push({ actionType: ACTIONS.PULL, adapter: ethers.ZeroAddress, tokenA: token, tokenB: ethers.ZeroAddress, to: ethers.ZeroAddress, amountA: rest, amountB: 0n, deadline: 0, data: "0x" });
+  }
+  return [...autoPulls, ...out];
 }
 
 export async function executeBundle(params: ExecuteBundleParams): Promise<BundleResult>;

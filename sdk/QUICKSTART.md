@@ -7,34 +7,41 @@ Network: Arbitrum Sepolia, chain ID 421614. You need testnet ETH for gas and the
 ## 1. Install SDK
 
     npm init -y
-    npm install @merklefi/sdk ethers
+    npm install @merklefi/sdk ethers dotenv
 
 ## 2. Set your private key
 
-    $env:PRIVATE_KEY = "0xyour_testnet_private_key"
+Create a .env file next to your script:
+
+    PRIVATE_KEY=0xyour_testnet_private_key
 
 Use a testnet-only wallet. Never put a mainnet key in an example.
 
 ## 3. Run a bundle
 
-Save this as quickstart.ts. It sends 10 USDC to yourself and swaps 0.01 WETH to USDC, both in one transaction.
+Save this as quickstart.ts. It sends 10 USDC to yourself and swaps 0.01 WETH to USDC, both in one transaction. Token pulls and approvals are handled by the SDK.
 
+    import "dotenv/config";
     import { ethers } from "ethers";
     import { executeBundle, ACTIONS, USDC, WETH } from "@merklefi/sdk";
 
-    const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
-    const signer = new ethers.Wallet(process.env.PRIVATE_KEY!, provider);
-    const me = await signer.getAddress();
-    const deadline = Math.floor(Date.now() / 1000) + 3600;
+    async function main() {
+      const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
+      const signer = new ethers.Wallet(process.env.PRIVATE_KEY!, provider);
+      const me = await signer.getAddress();
+      const deadline = Math.floor(Date.now() / 1000) + 3600;
 
-    const result = await executeBundle(signer, [
-      { actionType: ACTIONS.SEND, tokenA: USDC, to: me, amountA: ethers.parseUnits("10", 18), deadline },
-      { actionType: ACTIONS.SWAP, tokenA: WETH, tokenB: USDC, amountA: ethers.parseEther("0.01"), deadline },
-    ], { atomic: true });
+      const result = await executeBundle(signer, [
+        { actionType: ACTIONS.SEND, tokenA: USDC, to: me, amountA: ethers.parseUnits("10", 18), deadline },
+        { actionType: ACTIONS.SWAP, tokenA: WETH, tokenB: USDC, amountA: ethers.parseEther("0.01"), deadline },
+      ], { atomic: true });
 
-    console.log("Bundle tx:", result.txHash);
-    console.log("Atomic:", result.atomic);
-    console.log("Success:", result.successes);
+      console.log("Bundle tx:", result.txHash);
+      console.log("Atomic:", result.atomic);
+      console.log("Success:", result.successes);
+    }
+
+    main().catch((e) => { console.error(e); process.exit(1); });
 
     npx tsx quickstart.ts
 

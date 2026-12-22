@@ -1,8 +1,13 @@
-﻿import "./globals.css";
+import "./globals.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChainSelector } from "../components/ChainSelector";
-import { WalletBar } from "../components/WalletBar";
+import { NavLinks } from "../components/NavLinks";
+import { HeaderActions } from "../components/HeaderActions";
+import { ProductToolbar } from "../components/ProductToolbar";
+
+
+import { Footer } from "../components/Footer";
+import { ScrollReveal } from "../components/ScrollReveal";
 
 export const metadata = {
   title: "MerkleFi - The Execution Layer for Every Transaction",
@@ -13,6 +18,11 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+      </head>
       <body
         style={{
           margin: 0,
@@ -20,24 +30,25 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           background: "#FDFBF6",
           fontFamily: "'Manrope', system-ui, -apple-system, sans-serif",
           color: "#0F2340",
+          display: "flex",
+          flexDirection: "column",
+          minHeight: "100vh",
         }}
       >
+        <ScrollReveal />
         <header
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-            padding: "16px 24px",
             borderBottom: "1px solid #E2E4E8",
-            background: "#FDFBF6",
+            background: "rgba(253,251,246,0.95)",
             position: "sticky",
             top: 0,
             zIndex: 50,
           }}
         >
-          <Link href="/" style={{ textDecoration: "none", flexShrink: 0 }}>
-            <span style={{ fontWeight: 800, fontSize: 22, letterSpacing: "0.18em" }}>
+          <div className="mf-header-inner" style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 16, padding: "16px 32px" }}>
+          <Link href="/landing.html" style={{ textDecoration: "none", flexShrink: 0, display: "flex", alignItems: "center", gap: 8 }}>
+            <img src="/merklefi-mark.png" alt="" style={{ height: 24, width: "auto", display: "block" }} />
+            <span className="mf-logo-text" style={{ fontWeight: 800, fontSize: 24, letterSpacing: "0.06em" }}>
               <span style={{ color: "#0F2340" }}>MERKLE</span>
               <span style={{ color: "#2561E5" }}>FI</span>
             </span>
@@ -47,29 +58,21 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 24,
+              gap: 18,
               fontSize: 14,
               fontWeight: 700,
             }}
           >
-            <Link href="/" style={{ color: "#687487", textDecoration: "none", whiteSpace: "nowrap" }}>
-              Home
-            </Link>
-            <Link href="/bundler" style={{ color: "#0F2340", textDecoration: "none", whiteSpace: "nowrap" }}>
-              Bundler
-            </Link>
-            <Link href="/batch-sender" style={{ color: "#687487", textDecoration: "none", whiteSpace: "nowrap" }}>
-              Batch Sender
-            </Link>
-            <Link href="/coin-manager" style={{ color: "#687487", textDecoration: "none", whiteSpace: "nowrap" }}>
-              Coin Manager
-            </Link>
-            <ChainSelector />
-            <WalletBar />
+            <NavLinks />
+            
+            
           </nav>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12 }}><HeaderActions /></div>
+          </div>
         </header>
 
-        <main>{children}</main>
+        <main style={{ flex: 1 }}>{children}</main>
+        <Footer />
       </body>
     </html>
   );

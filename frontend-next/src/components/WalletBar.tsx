@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { ethers } from "ethers";
@@ -46,7 +46,7 @@ export function WalletBar() {
   const [keyCopied, setKeyCopied] = useState(false);
   const [copied, setCopied] = useState(false);
   const [walletIcon, setWalletIcon] = useState("");
-  const [wallets, setWallets] = useState<{ uuid: string; name: string; icon: string; provider: any }[]>([]);
+  const [wallets, setWallets] = useState<{ uuid: string; name: string; icon: string; rdns?: string; provider: any }[]>([]);
   const addr = mode === "LOCAL" ? localAddr : eoaAddr;
   function reloadIfWalletChanged(key: string) { const prev = sessionStorage.getItem("merklefi_active_wallet") || ""; sessionStorage.setItem("merklefi_active_wallet", key); if (/^(EOA|LOCAL):0x/.test(prev) && prev !== key) { window.location.reload(); return true; } return false; }
 
@@ -54,7 +54,7 @@ export function WalletBar() {
     const disconnected = localStorage.getItem("merklefi_disconnected") === "1";
     if (localStorage.getItem("merklefi_account_mode") === "SMART") localStorage.removeItem("merklefi_account_mode");
     const eth = (window as any).ethereum;
-    if (eth && !disconnected) {
+    if (eth && !disconnected && !localStorage.getItem("merklefi_wallet_uuid") && !localStorage.getItem("merklefi_wallet_rdns")) {
       eth.request({ method: "eth_accounts" }).then((a: string[]) => { if (a[0]) setEoaAddr(a[0]); }).catch(() => {});
     }
     if (eth) {
@@ -74,8 +74,24 @@ export function WalletBar() {
     };
     const onAnnounce = (e: Event) => {
       const d = (e as CustomEvent).detail;
-      setWallets((w) => w.some((x) => x.uuid === d.info.uuid) ? w : [...w, { uuid: d.info.uuid, name: d.info.name, icon: d.info.icon, provider: d.provider }]);
-      if (localStorage.getItem("merklefi_wallet_uuid") === d.info.uuid) (window as any).__merkleProvider = d.provider;
+      setWallets((w) => w.some((x) => x.uuid === d.info.uuid) ? w : [...w, { uuid: d.info.uuid, name: d.info.name, icon: d.info.icon, rdns: d.info.rdns, provider: d.provider }]);
+      if (localStorage.getItem("merklefi_wallet_rdns") ? localStorage.getItem("merklefi_wallet_rdns") === d.info.rdns : localStorage.getItem("merklefi_wallet_uuid") === d.info.uuid) {
+        (window as any).__merkleProvider = d.provider;
+        setWalletIcon(d.info.icon);
+        localStorage.setItem("merklefi_wallet_icon", d.info.icon);
+        if (localStorage.getItem("merklefi_disconnected") !== "1" && localStorage.getItem("merklefi_account_mode") !== "LOCAL") {
+          d.provider.request({ method: "eth_accounts" }).then((a: string[]) => {
+            if (a[0]) { setEoaAddr(a[0]); window.dispatchEvent(new CustomEvent("merklefi:wallet", { detail: a[0] })); }
+          }).catch(() => {});
+        }
+        d.provider.on?.("accountsChanged", (a: string[]) => {
+          if (localStorage.getItem("merklefi_disconnected") === "1") return;
+          if (!a[0]) { sessionStorage.setItem("merklefi_active_wallet", ""); window.location.reload(); return; }
+          if (localStorage.getItem("merklefi_account_mode") !== "LOCAL" && reloadIfWalletChanged("EOA:" + a[0].toLowerCase())) return;
+          setEoaAddr(a[0]);
+          window.dispatchEvent(new CustomEvent("merklefi:wallet", { detail: a[0] }));
+        });
+      }
       const eth2 = (window as any).ethereum;
       if (eth2 && !localStorage.getItem("merklefi_wallet_icon") && (d.provider === eth2 || (d.provider.isMetaMask && eth2.isMetaMask))) { setWalletIcon(d.info.icon); localStorage.setItem("merklefi_wallet_icon", d.info.icon); }
     };
@@ -118,7 +134,14 @@ export function WalletBar() {
     return createLocalWallet();
   }
 
-  function pickWallet(w: { provider: any; icon?: string; uuid?: string }) { if (w.uuid) localStorage.setItem("merklefi_wallet_uuid", w.uuid);
+  async function pickWallet(w: { provider: any; icon?: string; uuid?: string; name?: string; rdns?: string }) {
+    try {
+      await Promise.race([
+        w.provider.request({ method: "eth_requestAccounts" }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("No response from " + (w as any).name + " (" + ((w as any).rdns || "no rdns") + "). Open the extension manually and check for a pending request.")), 4000)),
+      ]);
+    } catch (e: any) { window.alert("Wallet connect failed: " + (e?.message || e)); return; }
+    if (w.uuid) localStorage.setItem("merklefi_wallet_uuid", w.uuid); if ((w as any).rdns) localStorage.setItem("merklefi_wallet_rdns", (w as any).rdns);
     if (w.icon) { setWalletIcon(w.icon); localStorage.setItem("merklefi_wallet_icon", w.icon); }
     (window as any).__merkleProvider = w.provider;
     localStorage.removeItem("merklefi_disconnected");
@@ -131,6 +154,7 @@ export function WalletBar() {
   }
 
   function pick(m: "EOA" | "SMART" | "LOCAL") {
+    if (m === "EOA" && !eoaAddr) { setShowSwitch(true); return; }
     if (m === "LOCAL" && !ensureLocalWallet()) return;
     const wasDisconnected = localStorage.getItem("merklefi_disconnected") === "1";
     localStorage.removeItem("merklefi_disconnected");

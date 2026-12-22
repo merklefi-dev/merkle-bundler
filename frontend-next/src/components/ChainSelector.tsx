@@ -3,74 +3,63 @@
 import { useState, useEffect } from "react";
 
 const CHAINS = [
-  {
-    id: 421614,
-    name: "Arbitrum Sepolia",
-    rpc: "https://sepolia-rollup.arbitrum.io/rpc",
-    explorer: "https://sepolia.arbiscan.io",
-  },
-  {
-    id: 42161,
-    name: "Arbitrum One",
-    rpc: "https://arb1.arbitrum.io/rpc",
-    explorer: "https://arbiscan.io",
-  },
-  {
-    id: 46630,
-    name: "Robinhood Testnet",
-    rpc: "https://rpc.testnet.chain.robinhood.com",
-    explorer: "https://explorer.testnet.chain.robinhood.com",
-  },
-  {
-    id: 4663,
-    name: "Robinhood Mainnet",
-    rpc: "https://rpc.mainnet.chain.robinhood.com",
-    explorer: "https://robinhoodchain.blockscout.com",
-  },
+  { id: 421614, name: "Arbitrum Sepolia", rpc: "https://sepolia-rollup.arbitrum.io/rpc", explorer: "https://sepolia.arbiscan.io" },
+  { id: 42161, name: "Arbitrum One", rpc: "https://arb1.arbitrum.io/rpc", explorer: "https://arbiscan.io" },
+  { id: 46630, name: "Robinhood Chain Testnet", rpc: "https://rpc.testnet.chain.robinhood.com", explorer: "https://explorer.testnet.chain.robinhood.com" },
+  { id: 4663, name: "Robinhood Chain Mainnet", rpc: "https://rpc.chain.robinhood.com", explorer: "https://explorer.chain.robinhood.com" },
 ];
+
+function ChainLogo({ id, size = 22 }: { id: number; size?: number }) {
+  if (id === 46630 || id === 4663) {
+    return (
+      <span style={{ width: size, height: size, borderRadius: "50%", background: "#00C805", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.58, fontWeight: 900, lineHeight: 1, flexShrink: 0 }}>R</span>
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0, display: "block" }}>
+      <circle cx="12" cy="12" r="12" fill="#213147" />
+      <path d="M12 4.5 L17.5 18 H14.6 L12 11.2 L9.4 18 H6.5 Z" fill="#12AAFF" />
+      <path d="M10.1 15.2 H13.9 L12.9 12.6 H11.1 Z" fill="#213147" />
+    </svg>
+  );
+}
 
 export function ChainSelector() {
   const [open, setOpen] = useState(false);
   const [chainId, setChainId] = useState(421614);
 
+  function prov() {
+    return (window as any).__merkleProvider || ((localStorage.getItem("merklefi_wallet_uuid") || localStorage.getItem("merklefi_wallet_rdns")) ? null : (window as any).ethereum);
+  }
+
   useEffect(() => {
     const saved = localStorage.getItem("merklefi-chain");
     if (saved) setChainId(Number(saved));
-    if ((window as any).ethereum) {
-      (window as any).ethereum.request({ method: "eth_chainId" }).then((hex: string) => {
-        setChainId(parseInt(hex, 16));
-      });
-      (window as any).ethereum.on("chainChanged", (hex: string) => {
-        setChainId(parseInt(hex, 16));
-      });
-    }
+    const read = () => {
+      const eth = prov();
+      if (!eth) return;
+      eth.request({ method: "eth_chainId" }).then((hex: string) => setChainId(parseInt(hex, 16))).catch(() => {});
+      eth.on?.("chainChanged", (hex: string) => { const id = parseInt(hex, 16); setChainId(id); localStorage.setItem("merklefi-chain", String(id)); window.dispatchEvent(new CustomEvent("merklefi:chain", { detail: id })); window.location.reload(); });
+    };
+    read();
+    window.addEventListener("merklefi:wallet", read);
+    return () => window.removeEventListener("merklefi:wallet", read);
   }, []);
 
   async function switchChain(id: number) {
     setOpen(false);
     setChainId(id);
-    localStorage.setItem("merklefi-chain", String(id));
-
-    if (!(window as any).ethereum) return;
-
+    localStorage.setItem("merklefi-chain", String(id)); window.dispatchEvent(new CustomEvent("merklefi:chain", { detail: id }));
+    const eth = prov(); if (!eth) return;
     try {
-      await (window as any).ethereum.request({
-        method: "wallet_switchEthereumChain",
-        params: [{ chainId: "0x" + id.toString(16) }],
-      });
+      await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + id.toString(16) }] });
     } catch (e: any) {
       if (e.code === 4902) {
         const chain = CHAINS.find((c) => c.id === id);
         if (!chain) return;
-        await (window as any).ethereum.request({
+        await eth.request({
           method: "wallet_addEthereumChain",
-          params: [{
-            chainId: "0x" + id.toString(16),
-            chainName: chain.name,
-            rpcUrls: [chain.rpc],
-            blockExplorerUrls: [chain.explorer],
-            nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 },
-          }],
+          params: [{ chainId: "0x" + id.toString(16), chainName: chain.name, rpcUrls: [chain.rpc], blockExplorerUrls: [chain.explorer], nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 } }],
         });
       }
     }
@@ -83,21 +72,30 @@ export function ChainSelector() {
     <div style={{ position: "relative" }}>
       <button
         onClick={() => setOpen(!open)}
-        style={{ padding: "8px 14px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#EAF0FE", color: "#2561E5", cursor: "pointer", fontWeight: 800, fontSize: 14, fontFamily: "inherit", whiteSpace: "nowrap" }}
+        title={isUnknown ? `Chain ${chainId}` : active.name}
+        aria-label={isUnknown ? `Chain ${chainId}` : active.name}
+        style={{ padding: "7px 10px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#fff", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
       >
-        {isUnknown ? `Chain ${chainId}` : active.name} ▾
+        {isUnknown ? (
+          <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#FEECEC", color: "#D92D20", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 900 }}>!</span>
+        ) : (
+          <ChainLogo id={active.id} />
+        )}
+        <span style={{ display: "inline-block", width: 7, height: 7, borderRight: "2px solid #687487", borderBottom: "2px solid #687487", transform: open ? "rotate(225deg)" : "rotate(45deg)", transition: "transform .25s ease" }} />
       </button>
 
       {open && (
-        <div style={{ position: "absolute", right: 0, top: 42, width: 220, background: "#fff", border: "1px solid #E2E4E8", borderRadius: 12, boxShadow: "0 8px 24px rgba(0,0,0,0.08)", overflow: "hidden", zIndex: 50 }}>
+        <div style={{ position: "absolute", right: 0, top: 46, width: 232, background: "#fff", border: "1px solid #E2E4E8", borderRadius: 14, boxShadow: "0 16px 40px rgba(15,35,64,0.14)", overflow: "hidden", zIndex: 50, padding: 6 }}>
           {CHAINS.map((c) => (
             <button
               key={c.id}
               onClick={() => switchChain(c.id)}
-              style={{ display: "flex", justifyContent: "space-between", width: "100%", padding: "12px 14px", border: "none", background: c.id === chainId ? "#FDFBF6" : "#fff", cursor: "pointer", fontWeight: c.id === chainId ? 800 : 600, textAlign: "left", color: "#0F2340" }}
+              className="mf-tools-item"
+              style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "10px 12px", border: "none", borderRadius: 10, background: "transparent", cursor: "pointer", fontWeight: c.id === chainId ? 800 : 600, textAlign: "left", color: "#0F2340", fontSize: 14, fontFamily: "inherit" }}
             >
-              {c.name}
-              {c.id === chainId && <span>✓</span>}
+              <ChainLogo id={c.id} size={20} />
+              <span style={{ flex: 1 }}>{c.name}</span>
+              {c.id === chainId && <span style={{ color: "#2561E5", fontWeight: 900 }}>{"\u2713"}</span>}
             </button>
           ))}
         </div>
@@ -105,3 +103,4 @@ export function ChainSelector() {
     </div>
   );
 }
+

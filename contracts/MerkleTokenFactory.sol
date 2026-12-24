@@ -10,7 +10,7 @@ contract MerkleTokenFactory {
 
     address public immutable treasury;
     address public owner;
-    uint256 public creationFee = 0.001 ether;
+    uint256 public creationFee = 0.01 ether;
 
     constructor(address treasury_) {
         treasury = treasury_;

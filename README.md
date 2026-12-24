@@ -14,6 +14,7 @@ It works for crypto and tokenized stocks in the same flow.
 | Coin Creator | Create a token, its pool, and initial liquidity in one click |
 | Coin Manager | Scan every token you created, manage supply, logo, and ownership |
 | Batch Sender | Send to hundreds of addresses, chunked automatically |
+| Vanity Generator | Grind a custom wallet address in your browser with CPU and GPU, then upgrade it to pay gas in USDC |
 | SDK | The same execution engine as an npm package for builders and searchers |
 | Gas in USDC | ERC-4337 paymaster plus EIP-7702 delegation, no ETH needed to start |
 
@@ -74,7 +75,7 @@ A fresh wallet must delegate to Merkle7702Account before its first paymaster tra
 2. Preflight simulation validates the account, the paymaster, and the execution before anything is relayed. A bundle that would fail is rejected here, so paymaster funds are never spent on failed transactions.
 3. The relayer submits the UserOp to the EntryPoint (v0.7).
 4. The EntryPoint asks MerklePaymaster to validate. The paymaster checks the user holds enough USDC and has approved it, then fronts the ETH for gas from its EntryPoint deposit.
-5. The bundle executes. The user repays the gas cost plus a 10% markup in USDC.
+5. The bundle executes. The user repays the gas cost plus a 7% markup in USDC.
 6. The bundle tip is settled as part of the same execution.
 
 Paymaster deposits are held in the EntryPoint under the paymaster, kept small, topped up by a keeper, and withdrawable by the owner. USDC collected by the paymaster is withdrawable to treasury.
@@ -90,10 +91,12 @@ MerkleFi does not run its own pools or vaults. It finds the best existing ones:
 
 ## Fees
 
-- Bundle tip: 0.000005 ETH base plus 0.0000005 ETH per action, user can raise it.
-- Swap fee: flat 0.1%.
-- Create token fee: 0.001 ETH to treasury, prevents spam.
-- Paymaster markup: 10% on gas, repaid in USDC.
+- Bundle tip: 0.000005 ETH base plus 0.0000005 ETH per action, user can raise it. Priority tiers add 10% of the estimated priority cost to the tip.
+- Create token fee: 0.01 ETH to treasury, prevents spam.
+- Paymaster markup: 7% on gas, repaid in USDC.
+- Batch Sender fee: 0.000005 ETH per recipient, up to 1,000 recipients per chunk.
+- Import coin fee: 0.005 ETH one-time to manage a coin created outside MerkleFi.
+- Vanity Generator: patterns up to 4 characters are free. 5 characters is $29, 6 is $79, 7 is $129, 8 is $299, one-time per wallet, payable in USDC or ETH.
 
 ## Deployments
 
@@ -144,14 +147,14 @@ Arbitrum Sepolia, all actions covered:
     contracts/          active contracts, mocks/, archive/ for superseded versions
     scripts/            deploy/ and test/, kept for mainnet redeploy
     sdk/                @merklefi/sdk source, examples, guides
-    frontend-next/      web app: bundle builder, coin creator, coin manager, batch sender
+    frontend-next/      web app: bundle builder, coin creator, coin manager, batch sender, vanity generator, docs
     DEPLOYMENTS.md      every deployed address, current and historical
 
 ## Roadmap
 
 - Mainnet launch on Arbitrum, then additional EVM chains
 - Telegram bot surface for swap and perps execution
-- Batch sender, airdrop rescue, and AI assistant tools
+- Airdrop rescue and AI assistant tools
 - MRKL governance token, revenue share for holders
 
 ## Links

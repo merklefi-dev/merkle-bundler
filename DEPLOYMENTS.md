@@ -11,6 +11,10 @@ Updated: 2026-12-21 - Bundler Active, Paymaster Active
 | MerklePaymasterV3 | 0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d |
 | Merkle7702Account | 0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1 |
 | MerkleTokenFactory | 0xC2F679445aa4d950959455B36a490872A4Dbd0d7 |
+| BatchSender | 0xf36C746870e188a6F2CEB4F2eed0c4d9f1bF57b8 |
+| CoinRegistry | 0xb1838168143c64ae594855e0De13bb15b02c7713 |
+| VanityRegistry | 0xbb0697c3EDa56D60b440719c30BFb1685d582367 |
+| MetadataRegistry | 0x28b9499D70d71E77e6c0C33B518C32C318aEba3e |
 | Treasury | 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426 |
 | Deployer / Owner | 0xFF410D72e142293e052e0620e3a971B7dd5C2259 |
 
@@ -24,7 +28,7 @@ Updated: 2026-12-21 - Bundler Active, Paymaster Active
 | PancakeV3 | 0xAbcC685Ef8DfadAF296120df56f680C6c6a39062 |
 | SushiV3 | 0x16672cAA148BAf917c8ccF2A403A18049CF87193 |
 
-Paymaster markup: 1000 bps (10%) on V5 and V3. Both paymasters point to Bundler.
+Paymaster markup: 700 bps (7%) on the active MerklePaymaster. TIP config (active bundler): baseTip 0.000005 ETH, perActionTip 0.0000005 ETH, minTip 0.000005 ETH, gasShareBps 0.
 
 ## Historical Deployments
 ### Bundler V8 (Superseded)
@@ -39,13 +43,13 @@ Paymaster markup: 1000 bps (10%) on V5 and V3. Both paymasters point to Bundler.
 | Treasury | 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426 |
 | Status | Deployed + Verified (Arbiscan, Sourcify) + Tested 450/450 PASS |
 
-### TIP Config (V8)
+### TIP Config (V8, historical)
 
 | Field | Value |
 | :--- | :--- |
-| baseTip | 0.000005 ETH |
+| baseTip | 0.000002 ETH |
 | perActionTip | 0.0000005 ETH |
-| minTip | 0.000005 ETH |
+| minTip | 0.000002 ETH |
 | Formula | baseTip + (actionCount * perActionTip) + gasShare |
 | User TIP | User can set TIP above minimum only |
 

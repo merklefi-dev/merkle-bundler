@@ -9,11 +9,11 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 contract BatchSender is Ownable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
-    uint256 public feePerChunk = 0.001 ether;
+    uint256 public feePerRecipient = 0.000005 ether;
     address public treasury;
 
     event BatchSent(address indexed sender, address indexed token, uint256 recipients, uint256 totalAmount, uint256 fee);
-    event FeeUpdated(uint256 feePerChunk);
+    event FeeUpdated(uint256 feePerRecipient);
     event TreasuryUpdated(address treasury);
 
     error LengthMismatch();
@@ -30,7 +30,8 @@ contract BatchSender is Ownable, ReentrancyGuard {
         uint256 len = recipients.length;
         if (len == 0) revert EmptyBatch();
         if (len != amounts.length) revert LengthMismatch();
-        if (msg.value < feePerChunk) revert InsufficientFee(feePerChunk, msg.value);
+        uint256 requiredFee = feePerRecipient * len;
+        if (msg.value < requiredFee) revert InsufficientFee(requiredFee, msg.value);
 
         uint256 total;
         for (uint256 i = 0; i < len; i++) {
@@ -50,9 +51,9 @@ contract BatchSender is Ownable, ReentrancyGuard {
         emit BatchSent(msg.sender, token, len, total, msg.value);
     }
 
-    function setFeePerChunk(uint256 _feePerChunk) external onlyOwner {
-        feePerChunk = _feePerChunk;
-        emit FeeUpdated(_feePerChunk);
+    function setFeePerRecipient(uint256 _feePerRecipient) external onlyOwner {
+        feePerRecipient = _feePerRecipient;
+        emit FeeUpdated(_feePerRecipient);
     }
 
     function setTreasury(address _treasury) external onlyOwner {

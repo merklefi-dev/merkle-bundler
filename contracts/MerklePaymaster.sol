@@ -87,8 +87,8 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
         ethUsdOracle = _ethUsdOracle;
         treasury = _treasury;
         bundler = _bundler;
-        markupBps = 1000;
-        gasShareBps = 1500;
+        markupBps = 700;
+        gasShareBps = 0;
         baseTip = 0.000005 ether;
         perActionTip = 0.0000005 ether;
         maxCostUsdc = 50 * (10 ** usdcDecimals);

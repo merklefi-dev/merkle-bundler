@@ -84,6 +84,7 @@ const VAULT_CATALOG: { address: string; name: string; protocol: string; asset: s
 
 const BUNDLER_ABI = [
   "function executeActions((uint8 actionType,address adapter,address tokenA,address tokenB,address to,uint256 amountA,uint256 amountB,uint256 deadline,bytes data)[] actions,bool atomic,address referrer,uint256 estimatedGasFee) payable",
+  "function executeActionsWithTip((uint8 actionType,address adapter,address tokenA,address tokenB,address to,uint256 amountA,uint256 amountB,uint256 deadline,bytes data)[] actions,bool atomic,address referrer,uint256 userTip,uint256 estimatedGasFee) payable",
   "function previewBundleCost(uint256 actionCount,uint256 estimatedGasFee,uint256 createTokenCount) view returns (uint256 tip,uint256 factoryFees,uint256 total)",
 ];
 
@@ -185,6 +186,7 @@ export default function BundlerPage() {
   const [loadingTokens, setLoadingTokens] = useState(false);
   const [customToken, setCustomToken] = useState(""); const [showPortfolio, setShowPortfolio] = useState(false); const [openPicker, setOpenPicker] = useState<string | null>(null); const [accountMode, setAccountMode] = useState<"EOA" | "SMART" | "LOCAL">("EOA"); const [smartAddr, setSmartAddr] = useState(""); const [delegatedImpl, setDelegatedImpl] = useState(""); const [, setSmartDeployed] = useState(false); const [customFor, setCustomFor] = useState<{ id: number; field: "token" | "tokenTo" } | null>(null); const sanitizeAmount = (v: string) => { const m = v.replace(/,/g, "").match(/^[0-9]*\.?[0-9]*/); return m ? m[0] : ""; };
   const [showSpam, setShowSpam] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState("");
   const [actions, setActions] = useState<Action[]>([]);
   const urlActionDone = useRef(false); const connectedRef = useRef("");
   useEffect(() => {
@@ -221,7 +223,7 @@ export default function BundlerPage() {
   const lpDetectTimer = useRef<any>(null);
   const lpDetectCache = useRef<Record<number, string>>({});
   const [status, setStatus] = useState("");
-  const [atomic, setAtomic] = useState(false);
+  const [atomic, setAtomic] = useState(false); const [customPriorityInput, setCustomPriorityInput] = useState("0.1"); const [priorityTier, setPriorityTier] = useState<"standard" | "fast" | "priority" | "sniper" | "custom">("standard"); const customPriorityWei = (() => { try { const v = ethers.parseUnits(customPriorityInput || "0", 9); return v > BigInt(500000000) ? BigInt(500000000) : v; } catch { return BigInt(0); } })(); const priorityFeeWei = priorityTier === "fast" ? BigInt(10000000) : priorityTier === "priority" ? BigInt(50000000) : priorityTier === "sniper" ? BigInt(500000000) : priorityTier === "custom" ? customPriorityWei : BigInt(0); const [tipInput, setTipInput] = useState(""); const [priorityEnabled, setPriorityEnabled] = useState(false);
   const [txHash, setTxHash] = useState("");
   const [result, setResult] = useState<{ token?: string; pool?: string; lpId?: string }>({});
   const quoteTimer = useRef<any>(null);
@@ -328,19 +330,13 @@ export default function BundlerPage() {
       const customSaved: string[] = JSON.parse(localStorage.getItem("merklefi_custom_tokens") || "[]");
       const customSet = new Set(customSaved.map((a) => a.toLowerCase()));
       const byAddr = new Map<string, TokenInfo>();
+      let discovered: string[] = [];
       try {
-        const res = await fetch("https://arbitrum-sepolia.blockscout.com/api/v2/addresses/" + addr + "/token-balances");
-        const rows = await res.json();
-        for (const row of Array.isArray(rows) ? rows : []) {
-          const tok = row.token || {};
-          if (!ethers.isAddress(tok.address || "")) continue;
-          const dec = Number(tok.decimals || 18);
-          const raw = BigInt(row.value || "0");
-          if (raw <= BigInt(0) && !customSet.has(tok.address.toLowerCase())) continue;
-          byAddr.set(tok.address.toLowerCase(), { address: ethers.getAddress(tok.address), symbol: tok.symbol || "?", decimals: dec, balance: ethers.formatUnits(raw, dec), raw } as TokenInfo);
-        }
+        const res = await fetch("/api/wallet-tokens?address=" + addr);
+        const json = await res.json();
+        if (Array.isArray(json.tokens)) discovered = json.tokens;
       } catch { }
-      const missing = [...KNOWN_TOKENS, ...customSaved].filter((a) => ethers.isAddress(a) && !byAddr.has(a.toLowerCase()));
+      const missing = [...new Set([...KNOWN_TOKENS, ...customSaved, ...discovered].map((a) => a.toLowerCase()))].filter((a) => ethers.isAddress(a) && !byAddr.has(a));
       await Promise.all(missing.map(async (tokenAddr) => {
         try {
           const c = new ethers.Contract(tokenAddr, ERC20_ABI, rpcProvider);
@@ -851,9 +847,9 @@ export default function BundlerPage() {
     setLpLoading((st) => ({ ...st, [actionId]: false }));
   }
 
-  async function importToken(target?: { id: number; field: "token" | "tokenTo" }) {
+  async function importToken(target?: { id: number; field: "token" | "tokenTo" }, addrOverride?: string) {
     const rpcProvider = makeProvider();
-    const addr = customToken.trim();
+    const addr = (addrOverride || customToken).trim();
     if (!ethers.isAddress(addr)) { setStatus("Custom token address is invalid"); return; }
     try {
       const c = new ethers.Contract(addr, ERC20_ABI, rpcProvider);
@@ -977,7 +973,7 @@ export default function BundlerPage() {
       setStatus("Building bundle...");
       setTxHash("");
       const injectedWallet = (window as any).__merkleProvider || (window as any).ethereum; if (!dryRun && accountMode !== "LOCAL" && injectedWallet) { try { await injectedWallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x66eee" }] }); const accs: string[] = await injectedWallet.request({ method: "eth_requestAccounts" }); if (!accs[0] || accs[0].toLowerCase() !== wallet.toLowerCase()) { setStatus("Switch your wallet account to " + wallet.slice(0, 6) + "..." + wallet.slice(-4) + ", then execute again."); return; } } catch { setStatus("Switch your wallet to Arbitrum Sepolia, then execute again."); return; } }
-      (window as any).__merklePendingApprovals = []; const signer: any = accountMode === "LOCAL" ? getLocalWallet()?.connect(makeProvider()) : await provider!.getSigner(); const actor = accountMode === "SMART" ? smartAddr : wallet; if (!signer) { setStatus("Local wallet not found. Pick Merkle Local Wallet again."); return; } if (accountMode === "SMART" && !actor) { setStatus("Smart account not derived yet"); return; }
+      (window as any).__merklePendingApprovals = []; const signer: any = accountMode === "LOCAL" ? getLocalWallet()?.connect(makeProvider()) : await provider!.getSigner(); const actor = accountMode === "SMART" ? smartAddr : accountMode === "LOCAL" ? signer.address : wallet; if (!signer) { setStatus("Local wallet not found. Pick Merkle Local Wallet again."); return; } if (accountMode === "SMART" && !actor) { setStatus("Smart account not derived yet"); return; }
       const deadline = Math.floor(Date.now() / 1000) + 3600;
       const referrer = ethers.ZeroAddress;
       const estimatedGasFee = BigInt(0);
@@ -1166,13 +1162,13 @@ export default function BundlerPage() {
       const preview = await bundler.previewBundleCost(userActionCount, estimatedGasFee, createTokenCount);
       const tip = BigInt(preview[0].toString());
       const factoryFees = BigInt(preview[1].toString());
-      const total = BigInt(preview[2].toString());
+      const total = BigInt(preview[2].toString()); let userTip = tip; if (tipInput.trim()) { try { userTip = ethers.parseEther(tipInput.trim()); } catch { setStatus("Invalid tip amount."); return; } if (userTip < tip) { setStatus("Tip below minimum. Minimum is " + ethers.formatEther(tip) + " ETH."); return; } } const priorityProtocolFee = priorityFeeWei * BigInt(50000); userTip = userTip + priorityProtocolFee;
       let ethNeeded = BigInt(0);
       for (const x of ordered) {
         if (x.actionType === 0 && x.tokenA === ZERO_ADDRESS) ethNeeded += BigInt(x.amountA.toString());
         if (x.actionType === 4) ethNeeded += BigInt(x.amountA.toString());
       }
-      const finalValue = total + ethNeeded;
+      const finalValue = userTip + factoryFees + ethNeeded;
       const tokensToApprove = new Set<string>();
       for (const p of mergedPulls) tokensToApprove.add(p.tokenA);
       for (const tokenAddr of tokensToApprove) {
@@ -1183,9 +1179,9 @@ export default function BundlerPage() {
           setStatus(`Approving ${tokenAddr.slice(0, 6)}...`);
           if (accountMode === "SMART" || accountMode === "LOCAL") {
             const data = token.interface.encodeFunctionData("approve", [BUNDLER, ethers.MaxUint256]);
-            const ownCode = await rpcProvider.getCode(wallet);
+            const ownCode = await rpcProvider.getCode(accountMode === "LOCAL" ? actor : wallet);
             const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
-            if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && impl.toLowerCase() !== "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b" && impl.toLowerCase() !== "0xbb6be4ecf4defb3f37462a89088d67aa2073499f1" && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
+            if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && impl.toLowerCase() !== "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b" && impl.toLowerCase() !== "0xbb6be4ecf4deb3f37462a89088d67aa2073499f1" && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
             if (accountMode === "LOCAL") { (window as any).__merklePendingApprovals.push({ token: tokenAddr, spender: BUNDLER }); } else { const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) }); await approveTx.wait(); }
           } else {
             const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) });
@@ -1216,7 +1212,7 @@ export default function BundlerPage() {
       if (dryRun) {
         setStatus("Simulating...");
         if (accountMode === "SMART" || accountMode === "LOCAL") {
-          const simData = bundler.interface.encodeFunctionData("executeActions", [cleanActions, true, referrer, estimatedGasFee]);
+          const simData = bundler.interface.encodeFunctionData("executeActionsWithTip", [cleanActions, true, referrer, userTip, estimatedGasFee]);
           const actorBalance = await rpcProvider.getBalance(actor);
           if (accountMode === "LOCAL") {
             const pendingSim: any[] = (window as any).__merklePendingApprovals || [];
@@ -1230,27 +1226,27 @@ export default function BundlerPage() {
             await rpcSend("eth_call", [{ from: actor, to: BUNDLER, data: simData, value: ethers.toQuantity(finalValue) }, "latest", { [actor]: { balance: ethers.toQuantity(actorBalance + finalValue) } }]);
           }
         } else {
-          await bundler.executeActions.staticCall(cleanActions, true, referrer, estimatedGasFee, { value: finalValue, from: actor });
+          await bundler.executeActionsWithTip.staticCall(cleanActions, true, referrer, userTip, estimatedGasFee, { value: finalValue, from: actor });
         }
-        setStatus(`Simulation OK. ${userActionCount} action${userActionCount === 1 ? "" : "s"}. Total ETH from wallet: ${ethers.formatEther(tip + factoryFees + ethNeeded)} ETH (TIP ${ethers.formatEther(tip)} + factory ${ethers.formatEther(factoryFees)}${ethNeeded > 0n ? ` + action ETH ${ethers.formatEther(ethNeeded)}` : ""}). Safe to execute.`);
+        setStatus(`Simulation OK. ${userActionCount} action${userActionCount === 1 ? "" : "s"}. Total ETH from wallet: ${ethers.formatEther(userTip + factoryFees + ethNeeded)} ETH (TIP ${ethers.formatEther(userTip)} + factory ${ethers.formatEther(factoryFees)}${ethNeeded > 0n ? ` + action ETH ${ethers.formatEther(ethNeeded)}` : ""}). Safe to execute.`);
         return;
       }
-      setStatus(`Sending bundle... TIP ${ethers.formatEther(tip)} ETH + factory ${ethers.formatEther(factoryFees)} ETH`);
+      setStatus(`Sending bundle... TIP ${ethers.formatEther(userTip)} ETH + factory ${ethers.formatEther(factoryFees)} ETH`);
       let tx: any;
       if (accountMode === "SMART" || accountMode === "LOCAL") {
         const PAYMASTER_USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
         const PAYMASTER = "0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735";
         const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
         const MM_DELEGATOR = "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B";
-        const ownCode = await rpcProvider.getCode(wallet);
+        const ownCode = await rpcProvider.getCode(accountMode === "LOCAL" ? actor : wallet);
         const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
         const isMetaMaskDelegated = impl.toLowerCase() === MM_DELEGATOR.toLowerCase(); const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1"; const isMerkleDelegated = impl.toLowerCase() === MERKLE_IMPL_V2.toLowerCase();
         if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && !isMetaMaskDelegated && !isMerkleDelegated && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
         const bundlerIface = new ethers.Interface(BUNDLER_ABI);
-        const innerData = bundlerIface.encodeFunctionData("executeActions", [cleanActions, atomic, referrer, estimatedGasFee]);
+        const innerData = bundlerIface.encodeFunctionData("executeActionsWithTip", [cleanActions, atomic, referrer, userTip, estimatedGasFee]);
         const feeData = await rpcProvider.getFeeData();
-        const maxFee = feeData.maxFeePerGas || feeData.gasPrice || BigInt(100000000);
-        const priorityFee = feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas < maxFee ? feeData.maxPriorityFeePerGas : BigInt(0);
+        const latestBlock = await rpcProvider.getBlock("latest"); const baseFee = latestBlock?.baseFeePerGas || feeData.gasPrice || BigInt(100000000); const maxFee = (baseFee * BigInt(125)) / BigInt(100) + priorityFeeWei;
+        const priorityFee = priorityFeeWei;
         const usdcC = new ethers.Contract(PAYMASTER_USDC, ERC20_ABI, rpcProvider);
         const BATCH_MODE = "0x01" + "00".repeat(31);
         const encodeBatch = (calls: any[]) => {
@@ -1279,19 +1275,19 @@ export default function BundlerPage() {
           ], rpcProvider);
           const nonce: bigint = await ep.getNonce(actor, 0);
           const pendingApprovals: any[] = (window as any).__merklePendingApprovals || []; const approveIface = new ethers.Interface(["function approve(address,uint256) returns (bool)"]); const callData = encodeBatch([...pendingApprovals.map((x) => [x.token, BigInt(0), approveIface.encodeFunctionData("approve", [x.spender, ethers.MaxUint256])]), [BUNDLER, finalValue, innerData]]);
-          const accountGasLimits = ethers.zeroPadValue(
-            ethers.toBeHex((BigInt(150000) << BigInt(128)) | BigInt(500000)), 32
+          const heavyCount = ordered.filter((x) => [1, 2, 3, 7, 10].includes(x.actionType)).length; let callGas = BigInt(200000 + 150000 * userActionCount + 250000 * heavyCount); try { const est = await rpcProvider.estimateGas({ from: ENTRYPOINT_V07, to: actor, data: callData }); const estBuffered = (est * BigInt(120)) / BigInt(100); if (estBuffered < callGas) callGas = estBuffered; } catch {} if (callGas < BigInt(200000)) callGas = BigInt(200000); if (callGas > BigInt(1200000)) callGas = BigInt(1200000); const accountGasLimits = ethers.zeroPadValue(
+            ethers.toBeHex((BigInt(100000) << BigInt(128)) | callGas), 32
           );
           const gasFees = ethers.zeroPadValue(
             ethers.toBeHex((priorityFee << BigInt(128)) | maxFee), 32
           );
           const paymasterAndData = PAYMASTER
-            + ethers.zeroPadValue(ethers.toBeHex(100000), 16).slice(2)
-            + ethers.zeroPadValue(ethers.toBeHex(100000), 16).slice(2)
+            + ethers.zeroPadValue(ethers.toBeHex(110000), 16).slice(2)
+            + ethers.zeroPadValue(ethers.toBeHex(90000), 16).slice(2)
             + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2)
             + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2)
             + ethers.zeroPadValue(ethers.toBeHex(finalValue), 32).slice(2);
-          const userOp: any = [actor, nonce, "0x", callData, accountGasLimits, BigInt(50000), gasFees, paymasterAndData, "0x"];
+          const userOp: any = [actor, nonce, "0x", callData, accountGasLimits, BigInt(35000), gasFees, paymasterAndData, "0x"];
           userOp[8] = isMetaMaskDelegated
             ? await signer.signTypedData(
                 { name: "EIP7702StatelessDeleGator", version: "1", chainId: 421614, verifyingContract: actor },
@@ -1306,7 +1302,7 @@ export default function BundlerPage() {
                   { name: "paymasterAndData", type: "bytes" },
                   { name: "entryPoint", type: "address" },
                 ] },
-                { sender: actor, nonce, initCode: "0x", callData, accountGasLimits, preVerificationGas: BigInt(50000), gasFees, paymasterAndData, entryPoint: ENTRYPOINT_V07 }
+                { sender: actor, nonce, initCode: "0x", callData, accountGasLimits, preVerificationGas: BigInt(35000), gasFees, paymasterAndData, entryPoint: ENTRYPOINT_V07 }
               )
             : await signer.signTypedData(
                 { name: "Merkle7702Account", version: "1", chainId: 421614, verifyingContract: MERKLE_IMPL_V2 },
@@ -1321,7 +1317,7 @@ export default function BundlerPage() {
                   { name: "paymasterAndDataHash", type: "bytes32" },
                   { name: "entryPoint", type: "address" },
                 ] },
-                { sender: actor, nonce, initCodeHash: ethers.keccak256("0x"), callDataHash: ethers.keccak256(callData), accountGasLimits, preVerificationGas: BigInt(50000), gasFees, paymasterAndDataHash: ethers.keccak256(paymasterAndData), entryPoint: ENTRYPOINT_V07 }
+                { sender: actor, nonce, initCodeHash: ethers.keccak256("0x"), callDataHash: ethers.keccak256(callData), accountGasLimits, preVerificationGas: BigInt(35000), gasFees, paymasterAndDataHash: ethers.keccak256(paymasterAndData), entryPoint: ENTRYPOINT_V07 }
               );
           setStatus("Submitting UserOp via relayer, gas in USDC...");
           const relayRes = await fetch("/api/relay", {
@@ -1356,7 +1352,7 @@ export default function BundlerPage() {
           const acctIface = new ethers.Interface(["function execute(address,uint256,bytes) external"]);
           const callData = acctIface.encodeFunctionData("execute", [BUNDLER, finalValue, innerData]);
           const paymasterAndData = PAYMASTER_LEGACY + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2) + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2);
-          const userOp: any = [actor, nonce, initCode, callData, BigInt(500000), BigInt(150000), BigInt(50000), maxFee, priorityFee, paymasterAndData, "0x"];
+          const userOp: any = [actor, nonce, initCode, callData, BigInt(500000), BigInt(150000), BigInt(35000), maxFee, priorityFee, paymasterAndData, "0x"];
           const opHash: string = await ep.getUserOpHash(userOp);
           userOp[10] = await signer.signMessage(ethers.getBytes(opHash));
           setStatus("Submitting UserOp via relayer, gas in USDC...");
@@ -1370,7 +1366,7 @@ export default function BundlerPage() {
           tx = { hash: relayData.hash, wait: async () => rpcProvider.waitForTransaction(relayData.hash) };
         }
       } else {
-        const fd = await rpcProvider.getFeeData(); const mf = (fd.maxFeePerGas || fd.gasPrice || BigInt(100000000)) * BigInt(2); tx = await bundler.executeActions(cleanActions, atomic, referrer, estimatedGasFee, { value: finalValue, gasLimit: 9000000, maxFeePerGas: mf, maxPriorityFeePerGas: fd.maxPriorityFeePerGas && fd.maxPriorityFeePerGas < mf ? fd.maxPriorityFeePerGas : BigInt(0) });
+        const fd = await rpcProvider.getFeeData(); const mf = (fd.maxFeePerGas || fd.gasPrice || BigInt(100000000)) * BigInt(2); tx = await bundler.executeActionsWithTip(cleanActions, atomic, referrer, userTip, estimatedGasFee, { value: finalValue, gasLimit: 9000000, maxFeePerGas: mf + priorityFeeWei, maxPriorityFeePerGas: priorityFeeWei });
       }
       setStatus("Bundle sent, waiting for confirmation...");
       setTxHash(tx.hash);
@@ -1419,7 +1415,7 @@ export default function BundlerPage() {
     const open = openPicker === key;
     const value = action[field];
     const selected = value === "ETH" ? { symbol: "ETH", balance: ethBalance || "0" } : [...tokens, ...spamTokens].find((t) => t.address === value);
-    const pick = (v: string) => { setOpenPicker(null); if (v === "__CUSTOM__") { setCustomFor({ id: action.id, field }); } else { setCustomFor(null); updateAction(action.id, { [field]: v } as Partial<Action>); } };
+    const pick = (v: string) => { setOpenPicker(null); setPickerQuery(""); if (v === "__CUSTOM__") { setCustomFor({ id: action.id, field }); } else { setCustomFor(null); updateAction(action.id, { [field]: v } as Partial<Action>); } };
     const row = (v: string, symbol: string, balance: string) => (
       <button key={v} type="button" onClick={() => pick(v)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "10px 14px", border: "none", borderTop: "1px solid #EEF0F3", background: value === v ? "#EAF0FE" : "#FFFFFF", cursor: "pointer", fontFamily: FONT }}>
         {tokenIcon(symbol, 26)}
@@ -1429,15 +1425,29 @@ export default function BundlerPage() {
     );
     return (
       <div style={{ position: "relative", marginTop: 10 }}>
-        <button type="button" onClick={() => setOpenPicker(open ? null : key)} style={{ ...INPUT_STYLE, marginTop: 0, display: "flex", alignItems: "center", gap: 10, cursor: "pointer", textAlign: "left", fontFamily: FONT }}>
+        <button type="button" onClick={() => { setOpenPicker(open ? null : key); setPickerQuery(""); }} style={{ ...INPUT_STYLE, marginTop: 0, display: "flex", alignItems: "center", gap: 10, cursor: "pointer", textAlign: "left", fontFamily: FONT }}>
           {selected ? <>{tokenIcon(selected.symbol, 24)}<span style={{ fontWeight: 700 }}>{selected.symbol}</span></> : <span style={{ color: "#687487" }}>{placeholder}</span>}
           <span style={{ marginLeft: "auto", color: "#687487", fontSize: 12 }}>{"\u25BE"}</span>
         </button>
         {open && (
           <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 40, background: "#FFFFFF", border: "1px solid #E2E4E8", borderRadius: 14, overflow: "hidden", boxShadow: "0 12px 32px rgba(15,35,64,0.14)", maxHeight: 320, overflowY: "auto" }}>
-            {includeEth && row("ETH", "ETH", ethBalance || "0")}
-            {visibleTokens().filter((t) => t.address.toLowerCase() !== (excludeAddress || "").toLowerCase()).map((t) => row(t.address, t.symbol, t.balance))}
-            <button type="button" onClick={() => pick("__CUSTOM__")} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "10px 14px", border: "none", borderTop: "1px solid #EEF0F3", background: "#FFFFFF", cursor: "pointer", fontFamily: FONT, color: "#2561E5", fontWeight: 700, fontSize: 14 }}>+ Add custom token</button>
+            <div style={{ position: "sticky", top: 0, zIndex: 2, background: "#FFFFFF", padding: 10, borderBottom: "1px solid #EEF0F3" }}>
+              <input autoFocus value={pickerQuery} onChange={(e) => setPickerQuery(e.target.value)} placeholder="Search symbol or paste address" style={{ width: "100%", padding: "10px 14px", borderRadius: 999, border: "1px solid #D9DEE7", boxSizing: "border-box", outline: "none", fontSize: 14, fontFamily: FONT, color: "#0F2340", background: "#FDFBF6" }} />
+              
+            </div>
+            {includeEth && "eth".includes(pickerQuery.trim().toLowerCase()) && row("ETH", "ETH", ethBalance || "0")}
+            {visibleTokens().filter((t) => t.address.toLowerCase() !== (excludeAddress || "").toLowerCase()).filter((t) => { const q = pickerQuery.trim().toLowerCase(); return !q || t.symbol.toLowerCase().includes(q) || t.address.toLowerCase().includes(q); }).map((t) => row(t.address, t.symbol, t.balance))}
+            {pickerQuery.trim() && !visibleTokens().some((t) => t.symbol.toLowerCase().includes(pickerQuery.trim().toLowerCase()) || t.address.toLowerCase().includes(pickerQuery.trim().toLowerCase())) && !(includeEth && "eth".includes(pickerQuery.trim().toLowerCase())) && (
+              <div style={{ padding: "16px 14px", textAlign: "center" }}>
+                <div style={{ color: "#687487", fontSize: 13, marginBottom: 10 }}>Coin not found in your wallet.</div>
+                {ethers.isAddress(pickerQuery.trim()) ? (
+                  <button type="button" onClick={() => { const q = pickerQuery.trim(); setOpenPicker(null); setPickerQuery(""); importToken({ id: action.id, field }, q); }} style={{ padding: "10px 18px", borderRadius: 999, border: "none", background: "#2561E5", color: "#FFFFFF", cursor: "pointer", fontFamily: FONT, fontWeight: 800, fontSize: 14 }}>Import {pickerQuery.trim().slice(0, 6)}...{pickerQuery.trim().slice(-4)}</button>
+                ) : (
+                  <button type="button" onClick={() => pick("__CUSTOM__")} style={{ padding: "10px 18px", borderRadius: 999, border: "1px solid #2561E5", background: "#FFFFFF", color: "#2561E5", cursor: "pointer", fontFamily: FONT, fontWeight: 800, fontSize: 14 }}>+ Import by address</button>
+                )}
+              </div>
+            )}
+            
           </div>
         )}
       </div>
@@ -1814,7 +1824,7 @@ export default function BundlerPage() {
                   <input type="checkbox" checked={!!action.mintable} onChange={(e) => updateAction(action.id, { mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Mintable (owner can create more supply later)
                 </label>
                 {action.mintable && <div style={{ fontSize: 12, color: "#B45309", marginTop: 6, lineHeight: 1.55 }}>Buyers can see this on-chain. Mintable tokens are usually trusted less than fixed supply.</div>}
-                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid #E2E4E8", background: "#F8F9FB", color: "#0F2340", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "▴" : "▾"}</span></button>
+                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid #E2E4E8", background: "#F8F9FB", color: "#0F2340", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "â–´" : "â–¾"}</span></button>
                 {action.advOpen && (
                   <div style={{ marginTop: 12, padding: 18, borderRadius: 16, border: "1px solid #E2E4E8", background: "#F8F9FB" }}>
                     <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "#0F2340" }}>
@@ -1833,13 +1843,13 @@ export default function BundlerPage() {
                     </>)}
                   </div>
                 )}
-                <div style={{ fontSize: 12, color: "#687487", marginTop: 8, lineHeight: 1.6 }}>{action.tokenDecimals || "18"} decimals, {action.mintable ? "mintable" : "fixed"} supply, minted to your wallet.{action.amount && Number(action.amount) > 0 ? ` Supply: ${Number(action.amount).toLocaleString("en-US")}${compactAmount(action.amount) ? " (" + compactAmount(action.amount).slice(2) + ")" : ""} ${action.tokenSymbol || "tokens"}.` : ""}<br /><span style={{ fontWeight: 800, color: "#0F2340" }}>Factory fee: 0.001 ETH</span> per token created, paid with the bundle.</div>
+                <div style={{ fontSize: 12, color: "#687487", marginTop: 8, lineHeight: 1.6 }}>{action.tokenDecimals || "18"} decimals, {action.mintable ? "mintable" : "fixed"} supply, minted to your wallet.{action.amount && Number(action.amount) > 0 ? ` Supply: ${Number(action.amount).toLocaleString("en-US")}${compactAmount(action.amount) ? " (" + compactAmount(action.amount).slice(2) + ")" : ""} ${action.tokenSymbol || "tokens"}.` : ""}<br /><span style={{ fontWeight: 800, color: "#0F2340" }}>Factory fee: 0.01 ETH</span> per token created, paid with the bundle.</div>
               </>
             )}
           </div>
         ))}
 
-        <div style={{ marginTop: 24, padding: 28, borderRadius: 28, background: "#0F2340", color: "#fff", boxShadow: "0 24px 48px rgba(15,35,64,0.28)" }}>
+        {actions.length === 0 && !txHash && status && (<div style={{ marginTop: 24, padding: "14px 18px", borderRadius: 16, background: "#F8FAFD", border: "1px solid #E4E7ED", color: "#43536B", fontSize: 13.5, fontWeight: 600, wordBreak: "break-all" }}>{status}</div>)}{"\n        "}{(actions.length > 0 || txHash) && (<div style={{ marginTop: 24, padding: 28, borderRadius: 28, background: "#0F2340", color: "#fff", boxShadow: "0 24px 48px rgba(15,35,64,0.28)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={{ fontWeight: 800, fontSize: 20 }}>Bundle Preview</div><span style={{ padding: "6px 12px", borderRadius: 999, background: "rgba(255,255,255,0.1)", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em" }}>{actions.length}/5 ACTIONS</span></div>
           {actions.length === 0 && <div style={{ fontSize: 14, color: "#A9BAD1", marginTop: 10 }}>No actions yet. Add an action above to start building your bundle.</div>}
           {actions.map((a, i) => (
@@ -1847,6 +1857,21 @@ export default function BundlerPage() {
           ))}
           <label style={{ display: "flex", gap: 8, marginTop: 16, alignItems: "center", fontSize: 14, fontWeight: 600 }}>
             <input type="checkbox" checked={atomic} onChange={(e) => setAtomic(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Atomic (all or nothing)
+          </label>
+          {actions.length > 0 && (<div style={{ marginTop: 18 }}>
+            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "#fff", cursor: "pointer" }}><input type="checkbox" checked={priorityEnabled} onChange={(e) => { setPriorityEnabled(e.target.checked); setPriorityTier(e.target.checked ? "fast" : "standard"); }} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> High priority</label>
+            {priorityEnabled && (<><div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+              {([["fast", "Fast", "+0.000005 ETH est."], ["priority", "Priority", "+0.000025 ETH est."], ["sniper", "Sniper", "+0.00025 ETH est."], ["custom", "Custom", "Set your own"]] as const).map(([tier, label, sub]) => (
+                <button key={tier} type="button" onClick={() => setPriorityTier(tier)} style={{ flex: 1, padding: "12px 8px", borderRadius: 14, border: priorityTier === tier ? "1px solid #2561E5" : "1px solid rgba(255,255,255,0.18)", background: priorityTier === tier ? "rgba(37,97,229,0.25)" : "rgba(255,255,255,0.04)", color: "#fff", cursor: "pointer", fontFamily: FONT }}>
+                  <div style={{ fontWeight: 800, fontSize: 14 }}>{label}</div>
+                  <div style={{ fontSize: 11, color: "#A9BAD1", marginTop: 3 }}>{sub}</div>
+                </button>
+              ))}
+            </div>
+            {priorityTier === "custom" && (<div style={{ marginTop: 10 }}><input value={customPriorityInput} onChange={(e) => setCustomPriorityInput(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="Priority fee in gwei, max 0.5" style={{ width: "100%", padding: "12px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.04)", color: "#fff", fontSize: 14, outline: "none", fontFamily: FONT, boxSizing: "border-box" }} /></div>)}<div style={{ fontSize: 12, color: "#A9BAD1", marginTop: 8, lineHeight: 1.6 }}>Higher priority bids for earlier ordering in the sequencer round. The estimate assumes 500,000 gas; you only pay for gas actually used. A 10% protocol fee on the estimated priority cost is added to your tip.</div></>)}
+            <div style={{ marginTop: 14 }}><div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.06em", color: "#A9BAD1" }}>CUSTOM TIP (ETH, OPTIONAL)</div><input value={tipInput} onChange={(e) => setTipInput(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="Leave empty for the minimum tip" style={{ width: "100%", marginTop: 10, padding: "12px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.04)", color: "#fff", fontSize: 14, outline: "none", fontFamily: FONT, boxSizing: "border-box" }} /><div style={{ fontSize: 12, color: "#A9BAD1", marginTop: 8, lineHeight: 1.6 }}>Tips go to the MerkleFi treasury and support the protocol. Priority above is separate and pays for earlier ordering.</div></div>
+          </div>)}
+          <label style={{ display: "none" }}>
           </label>
           <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
             <button onClick={() => executeBundle(true)} style={{ flex: 1, background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.35)", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 15 }}>Simulate</button>
@@ -1863,13 +1888,14 @@ export default function BundlerPage() {
               {result.lpId && <div>LP Position ID: <span style={{ fontWeight: 800 }}>#{result.lpId}</span></div>}
             </div>
           )}
-        </div>
+        </div>)}
           </>
         )}
       </div>
     </div>
   );
 }
+
 
 
 

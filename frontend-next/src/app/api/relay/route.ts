@@ -10,6 +10,29 @@ const PAYMASTER = "0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735";
 const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
 const SMART_ACCOUNT_FACTORY = "0xee11FA48793afBfCCcd2F3a2455DC0846E7fF5c7";
 
+const PRIORITY_FORWARD_BPS = 10000n;
+
+const RATE_LIMIT_MAX = 20;
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const rateLimitHits = new Map<string, number[]>();
+
+function rateLimited(sender: string) {
+  const now = Date.now();
+  const hits = (rateLimitHits.get(sender) || []).filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
+  if (hits.length >= RATE_LIMIT_MAX) { rateLimitHits.set(sender, hits); return true; }
+  hits.push(now);
+  rateLimitHits.set(sender, hits);
+  return false;
+}
+
+function pgaOverrides(maxFeePerGas: bigint, maxPriorityFeePerGas: bigint) {
+  return {
+    gasLimit: 5000000,
+    maxFeePerGas,
+    maxPriorityFeePerGas: (maxPriorityFeePerGas * PRIORITY_FORWARD_BPS) / 10000n,
+  };
+}
+
 export async function POST(req: Request) {
   try {
     const key = process.env.RELAYER_PRIVATE_KEY;
@@ -18,6 +41,9 @@ export async function POST(req: Request) {
     const body = await req.json();
     const raw = body?.userOp;
     const version = body?.version === 7 ? 7 : 6;
+    if (Array.isArray(raw) && typeof raw[0] === "string" && rateLimited(raw[0].toLowerCase())) {
+      return NextResponse.json({ error: "Rate limit exceeded, try again in a few minutes" }, { status: 429 });
+    }
     if (!Array.isArray(raw)) {
       return NextResponse.json({ error: "Invalid userOp" }, { status: 400 });
     }
@@ -83,7 +109,7 @@ export async function POST(req: Request) {
       const entryPoint = new ethers.Contract(ENTRYPOINT_V07, [
         "function handleOps(tuple(address,uint256,bytes,bytes,bytes32,uint256,bytes32,bytes,bytes)[],address) external",
       ], relayer);
-      const tx = await entryPoint.handleOps([userOp], relayerWallet.address, { gasLimit: 5000000 });
+      const tx = await entryPoint.handleOps([userOp], relayerWallet.address, pgaOverrides(maxFeePerGas, maxPriorityFeePerGas));
       return NextResponse.json({ hash: tx.hash, relayer: relayerWallet.address });
     }
 
@@ -147,7 +173,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Simulation failed: " + String(e?.reason || e?.shortMessage || e?.message || e).slice(0, 300) }, { status: 422 });
     }
 
-    const tx = await entryPoint.handleOps([userOp], relayerWallet.address, { gasLimit: 5000000 });
+    const tx = await entryPoint.handleOps([userOp], relayerWallet.address, pgaOverrides(userOp[7], userOp[8]));
     return NextResponse.json({ hash: tx.hash, relayer: relayerWallet.address });
   } catch (e: any) {
     const msg = e?.reason || e?.shortMessage || e?.message || "Relay failed";

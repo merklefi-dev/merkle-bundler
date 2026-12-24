@@ -1,0 +1,32 @@
+import { NextRequest, NextResponse } from "next/server";
+
+export async function GET(req: NextRequest) {
+  const address = (req.nextUrl.searchParams.get("address") || "").toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(address)) {
+    return NextResponse.json({ error: "Invalid address" }, { status: 400 });
+  }
+  const key = process.env.ETHERSCAN_API_KEY;
+  if (!key) {
+    return NextResponse.json({ error: "Explorer API key not configured" }, { status: 500 });
+  }
+  const url =
+    "https://api.etherscan.io/v2/api?chainid=421614&module=account&action=tokentx&address=" +
+    address +
+    "&page=1&offset=1000&sort=desc&apikey=" +
+    key;
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    const json = await res.json();
+    if (!Array.isArray(json.result)) {
+      return NextResponse.json({ tokens: [] });
+    }
+    const seen = new Set<string>();
+    for (const t of json.result) {
+      const token = (t.contractAddress || "").toLowerCase();
+      if (/^0x[0-9a-f]{40}$/.test(token)) seen.add(token);
+    }
+    return NextResponse.json({ tokens: [...seen] });
+  } catch {
+    return NextResponse.json({ error: "Explorer request failed" }, { status: 502 });
+  }
+}

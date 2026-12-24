@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { ethers } from "ethers";
 import { makeProvider } from "../lib/rpc";
-import { getLocalWallet, createLocalWallet } from "../lib/merkleWallet";
+import { getLocalWallet, getLocalWallets, setActiveLocalWallet, createLocalWallet, type LocalWalletEntry } from "../lib/merkleWallet";
 
 
 const iconBtn: CSSProperties = {
@@ -36,6 +36,7 @@ const rowBtn: CSSProperties = {
 export function WalletBar() {
   const [eoaAddr, setEoaAddr] = useState("");
   const [localAddr, setLocalAddr] = useState("");
+  const [localWallets, setLocalWallets] = useState<LocalWalletEntry[]>([]);
   const [delegated, setDelegated] = useState(false);
   const [mode, setMode] = useState<"EOA" | "SMART" | "LOCAL">("EOA");
   const [open, setOpen] = useState(false);
@@ -46,6 +47,8 @@ export function WalletBar() {
   const [keyCopied, setKeyCopied] = useState(false);
   const [copied, setCopied] = useState(false);
   const [walletIcon, setWalletIcon] = useState("");
+  const [connectError, setConnectError] = useState("");
+  const [confirmAction, setConfirmAction] = useState<"create" | "reveal" | "">("");
   const [wallets, setWallets] = useState<{ uuid: string; name: string; icon: string; rdns?: string; provider: any }[]>([]);
   const addr = mode === "LOCAL" ? localAddr : eoaAddr;
   function reloadIfWalletChanged(key: string) { const prev = sessionStorage.getItem("merklefi_active_wallet") || ""; sessionStorage.setItem("merklefi_active_wallet", key); if (/^(EOA|LOCAL):0x/.test(prev) && prev !== key) { window.location.reload(); return true; } return false; }
@@ -101,6 +104,7 @@ export function WalletBar() {
     setWalletIcon(localStorage.getItem("merklefi_wallet_icon") || "");
     const lw = getLocalWallet();
     if (lw) setLocalAddr(lw.address);
+    setLocalWallets(getLocalWallets());
     if (!disconnected && localStorage.getItem("merklefi_account_mode") === "LOCAL" && lw) {
       setMode("LOCAL");
       setTimeout(() => window.dispatchEvent(new CustomEvent("merklefi:account-mode", { detail: "LOCAL" })), 300);
@@ -123,15 +127,36 @@ export function WalletBar() {
 
   function toggleOpen() {
     if (open) { setShowSwitch(false); setShowBackup(false); setRevealedKey(""); }
+    if (!open) {
+      setLocalWallets(getLocalWallets());
+      const lw = getLocalWallet();
+      if (lw) setLocalAddr(lw.address);
+    }
     setOpen(!open);
+  }
+
+  function pickLocalWallet(address: string) {
+    const w = setActiveLocalWallet(address);
+    if (!w) return;
+    setLocalAddr(w.address);
+    setLocalWallets(getLocalWallets());
+    const wasDisconnected = localStorage.getItem("merklefi_disconnected") === "1";
+    localStorage.removeItem("merklefi_disconnected");
+    localStorage.setItem("merklefi_account_mode", "LOCAL");
+    const prev = sessionStorage.getItem("merklefi_active_wallet") || "";
+    sessionStorage.setItem("merklefi_active_wallet", "LOCAL:" + w.address.toLowerCase());
+    if (mode !== "LOCAL" || wasDisconnected || prev !== "LOCAL:" + w.address.toLowerCase()) {
+      window.location.reload();
+      return;
+    }
+    setOpen(false);
   }
 
   function ensureLocalWallet() {
     const existing = getLocalWallet();
     if (existing) return existing;
-    const ok = window.confirm("A Merkle local wallet will be created in this browser. Its private key is stored only on this device. Back it up from the wallet menu before funding it. If you clear browser data without a backup, the funds are lost permanently. Continue?");
-    if (!ok) return null;
-    return createLocalWallet();
+    setConfirmAction("create");
+    return null;
   }
 
   async function pickWallet(w: { provider: any; icon?: string; uuid?: string; name?: string; rdns?: string }) {
@@ -140,7 +165,7 @@ export function WalletBar() {
         w.provider.request({ method: "eth_requestAccounts" }),
         new Promise((_, rej) => setTimeout(() => rej(new Error("No response from " + (w as any).name + " (" + ((w as any).rdns || "no rdns") + "). Open the extension manually and check for a pending request.")), 4000)),
       ]);
-    } catch (e: any) { window.alert("Wallet connect failed: " + (e?.message || e)); return; }
+    } catch (e: any) { setConnectError(e?.message || String(e)); return; }
     if (w.uuid) localStorage.setItem("merklefi_wallet_uuid", w.uuid); if ((w as any).rdns) localStorage.setItem("merklefi_wallet_rdns", (w as any).rdns);
     if (w.icon) { setWalletIcon(w.icon); localStorage.setItem("merklefi_wallet_icon", w.icon); }
     (window as any).__merkleProvider = w.provider;
@@ -196,9 +221,7 @@ export function WalletBar() {
   function revealKey() {
     const lw = getLocalWallet();
     if (!lw) return;
-    const ok = window.confirm("Anyone with this private key controls the wallet and its funds. Never share it. Reveal it now?");
-    if (!ok) return;
-    setRevealedKey(lw.privateKey);
+    setConfirmAction("reveal");
   }
 
   async function copyKey() {
@@ -247,6 +270,22 @@ export function WalletBar() {
                 <span style={{ width: 16, textAlign: "center", color: "#2561E5", fontSize: 14, fontWeight: 800 }}>{mode === r.key && addr ? "\u2713" : ""}</span>
               </button>
             ))}
+            {localWallets.length > 1 && (
+              <span style={{ display: "flex", flexDirection: "column", gap: 6, padding: "4px 12px 8px" }}>
+                <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#687487" }}>LOCAL WALLET</span>
+                <select
+                  value={localAddr}
+                  onChange={(e) => pickLocalWallet(e.target.value)}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 12, border: "1px solid #E2E4E8", background: "#fff", color: "#0F2340", fontSize: 13, fontWeight: 700, fontFamily: "inherit", cursor: "pointer" }}
+                >
+                  {localWallets.map((w) => (
+                    <option key={w.address} value={w.address}>
+                      {w.label} - {w.address.slice(0, 8)}...{w.address.slice(-6)}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            )}
             {localAddr && (
               <>
                 <span style={{ height: 1, background: "#E2E4E8", margin: "8px 4px" }} />
@@ -285,6 +324,13 @@ export function WalletBar() {
                 </button>
                 {showSwitch && (
                   <>
+
+                                          {connectError && (
+                      <span style={{ display: "flex", gap: 8, alignItems: "flex-start", margin: "8px 4px 0", padding: "10px 12px", borderRadius: 12, border: "1px solid #F5C6C0", background: "#FFF7F6" }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D92D20" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
+                        <span style={{ fontSize: 12, lineHeight: 1.55, color: "#7A271A" }}>{connectError}</span>
+                      </span>
+                    )}
                     <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: "4px 4px 0" }}>
                       {visibleWallets.map((w) => (
                         <button key={w.uuid} onClick={() => pickWallet(w)} style={{ display: "flex", alignItems: "center", gap: 8, textAlign: "left", padding: "10px", borderRadius: 12, border: "1px solid #E2E4E8", background: "#fff", cursor: "pointer", fontFamily: "inherit", minWidth: 0 }}>
@@ -305,7 +351,20 @@ export function WalletBar() {
           </span>
         </span>
       )}
-    </span>
+      {confirmAction && (
+        <span style={{ position: "fixed", inset: 0, background: "rgba(15,35,64,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, zIndex: 90 }} onClick={() => setConfirmAction("")}>
+          <span style={{ background: "#fff", borderRadius: 18, maxWidth: 420, width: "100%", padding: 24, boxShadow: "0 16px 40px rgba(15,35,64,0.2)" }} onClick={(e) => e.stopPropagation()}>
+            <span style={{ display: "block", fontSize: 17, fontWeight: 900, color: "#0F2340" }}>{confirmAction === "create" ? "Create Merkle local wallet" : "Reveal private key"}</span>
+            <span style={{ display: "block", margin: "10px 0 20px", lineHeight: 1.65, color: "#43536B", fontSize: 14 }}>
+              {confirmAction === "create" ? "A Merkle local wallet will be created in this browser. Its private key is stored only on this device. Back it up from the wallet menu before funding it. If you clear browser data without a backup, the funds are lost permanently." : "Anyone with this private key controls the wallet and its funds. Never share it. Reveal it now?"}
+            </span>
+            <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <button onClick={() => setConfirmAction("")} style={{ padding: "11px 14px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#fff", color: "#0F2340", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
+              <button onClick={() => { const a = confirmAction; setConfirmAction(""); if (a === "create") { const w = createLocalWallet(); setLocalAddr(w.address); setLocalWallets(getLocalWallets()); pick("LOCAL"); } else { const lw = getLocalWallet(); if (lw) setRevealedKey(lw.privateKey); } }} style={{ padding: "11px 14px", borderRadius: 999, border: "none", background: confirmAction === "reveal" ? "#D92D20" : "#2561E5", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{confirmAction === "create" ? "Create wallet" : "Reveal key"}</button>
+            </span>
+          </span>
+        </span>
+      )}    </span>
   );
 }
 

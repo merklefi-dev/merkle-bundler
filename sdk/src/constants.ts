@@ -39,12 +39,13 @@ export const ACTIONS = {
 } as const;
 export const BASE_TIP = 5000000000000n;
 export const PER_ACTION_TIP = 500000000000n;
-export const GAS_SHARE_BPS = 1500n;
+export const GAS_SHARE_BPS = 0n;
 export const MIN_TIP = 5000000000000n;
 export const TIP = BASE_TIP;
-export const CREATE_TOKEN_FEE = 1000000000000000n;
+export const CREATE_TOKEN_FEE = 10000000000000000n;
 export const MAX_ACTIONS_PER_BUNDLE = 5;
 export const SWAP_FEE = 3000;
 export const LP_FEE = 3000;
 export const LP_TICK_LOWER = -887220;
 export const LP_TICK_UPPER = 887220;
+

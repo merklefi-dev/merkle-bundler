@@ -1,0 +1,790 @@
+﻿"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ethers } from "ethers";
+import { keccak_256 } from "@noble/hashes/sha3";
+import { getLocalWallet, getLocalWallets, importLocalWallet, setActiveLocalWallet, removeLocalWallet, signAuthorization, MERKLE_IMPL_V2, type LocalWalletEntry } from "../../lib/merkleWallet";
+import { makeProvider } from "../../lib/rpc";
+import { grindGpu } from "./gpu-grind";
+
+const FONT = "'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif";
+const MAX_PATTERN = 8;
+const TREASURY = "0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426";
+const VANITY_REGISTRY = "0xbb0697c3EDa56D60b440719c30BFb1685d582367";
+const REGISTRY_ABI = [
+  "function buyCreditUsdc(uint8 tier)",
+  "function buyCreditEth(uint8 tier) payable",
+  "function ethRequired(uint8 tier) view returns (uint256)",
+  "function reserveCredit(uint8 tier)",
+  "function releaseCredit(uint8 tier)",
+  "function creditBalance(address user, uint8 tier) view returns (uint256 available, uint256 reservedCount)",
+];
+async function fetchRegistryCredits(address: string): Promise<Record<number, number>> {
+  const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
+  const registry = new ethers.Contract(VANITY_REGISTRY, REGISTRY_ABI, provider);
+  const credits: Record<number, number> = { 5: 0, 6: 0, 7: 0, 8: 0 };
+  for (const tier of [5, 6, 7, 8]) {
+    const [available, reservedCount] = await registry.creditBalance(address, tier);
+    credits[tier] = Number(available);
+  }
+  return credits;
+}
+const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
+const CHAIN_ID = 421614;
+const PRICE_USD: Record<number, number> = { 3: 0, 4: 0, 5: 29, 6: 79, 7: 129, 8: 299 };
+
+function tierForBalance(balance: number): number {
+  for (const tier of [8, 7, 6, 5, 4, 3]) if (balance >= PRICE_USD[tier]) return tier;
+  return 4;
+}
+function readBalance(): number {
+  try {
+    const raw = localStorage.getItem("merklefi_vanity_balance");
+    if (raw !== null) return Math.max(0, Number(raw) || 0);
+    const credits = JSON.parse(localStorage.getItem("merklefi_vanity_credits") || "[]");
+    const balance = Array.isArray(credits) ? credits.reduce((sum: number, c: any) => sum + (PRICE_USD[c?.tier] || 0), 0) : 0;
+    localStorage.setItem("merklefi_vanity_balance", String(balance));
+    return balance;
+  } catch { return 0; }
+}
+function writeBalance(balance: number) {
+  try {
+    localStorage.setItem("merklefi_vanity_balance", String(Math.max(0, balance)));
+    const tier = tierForBalance(balance);
+    if (tier > 2) localStorage.setItem("merklefi_vanity_unlocked", String(tier));
+    else localStorage.removeItem("merklefi_vanity_unlocked");
+  } catch {}
+}
+function readUsedPayments(): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem("merklefi_vanity_used") || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
+function addBalance(amountUsd: number, txHash: string): number {
+  const used = readUsedPayments();
+  if (txHash && used.includes(txHash)) return readBalance();
+  if (txHash) {
+    used.push(txHash);
+    try { localStorage.setItem("merklefi_vanity_used", JSON.stringify(used)); } catch {}
+  }
+  const balance = readBalance() + amountUsd;
+  writeBalance(balance);
+  return balance;
+}
+type CreditsByTier = Record<number, number>;
+function readCreditsByTier(): CreditsByTier {
+  try {
+    const raw = localStorage.getItem("merklefi_vanity_credits_by_tier");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return { 5: parsed[5] || 0, 6: parsed[6] || 0, 7: parsed[7] || 0, 8: parsed[8] || 0 };
+    }
+    let balance = readBalance();
+    const credits: CreditsByTier = { 5: 0, 6: 0, 7: 0, 8: 0 };
+    for (const tier of [8, 7, 6, 5]) {
+      while (balance >= PRICE_USD[tier]) { credits[tier] += 1; balance -= PRICE_USD[tier]; }
+    }
+    localStorage.setItem("merklefi_vanity_credits_by_tier", JSON.stringify(credits));
+    return credits;
+  } catch { return { 5: 0, 6: 0, 7: 0, 8: 0 }; }
+}
+function writeCreditsByTier(credits: CreditsByTier) {
+  try { localStorage.setItem("merklefi_vanity_credits_by_tier", JSON.stringify(credits)); } catch {}
+}
+function addTierCredit(tier: number, txHash: string): CreditsByTier {
+  const used = readUsedPayments();
+  const credits = readCreditsByTier();
+  if (txHash && used.includes(txHash)) return credits;
+  if (txHash) {
+    used.push(txHash);
+    try { localStorage.setItem("merklefi_vanity_used", JSON.stringify(used)); } catch {}
+  }
+  credits[tier] = (credits[tier] || 0) + 1;
+  writeCreditsByTier(credits);
+  return credits;
+}
+function consumeTierCredit(tier: number): CreditsByTier {
+  const credits = readCreditsByTier();
+  if (credits[tier] > 0) credits[tier] -= 1;
+  writeCreditsByTier(credits);
+  return credits;
+}
+function consumeCredit(patternLength: number): number {
+  const price = PRICE_USD[patternLength] || 0;
+  const balance = Math.max(0, readBalance() - price);
+  writeBalance(balance);
+  return tierForBalance(balance);
+}
+const card: React.CSSProperties = { boxSizing: "border-box", border: "1px solid #E4E7ED", borderRadius: 20, padding: 28, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(15,35,64,.04), 0 12px 32px rgba(15,35,64,.07)" };
+const label: React.CSSProperties = { fontSize: 13, fontWeight: 800, color: "#0F2340", display: "block", marginBottom: 8, letterSpacing: "0.01em" };
+const input: React.CSSProperties = { boxSizing: "border-box", width: "100%", border: "1px solid #E4E7ED", borderRadius: 14, padding: "13px 16px", background: "#FFFFFF", fontSize: 15, color: "#0F2340", outline: "none", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontWeight: 700 };
+const hint: React.CSSProperties = { marginTop: 7, fontSize: 12.5, fontWeight: 600, color: "#8A97AB", lineHeight: 1.5 };
+const btnPrimary: React.CSSProperties = { boxSizing: "border-box", width: "100%", border: "1px solid #2561E5", borderRadius: 14, padding: "14px 22px", background: "#2561E5", color: "#FFFFFF", fontSize: 15, fontWeight: 800, cursor: "pointer", boxShadow: "0 8px 20px rgba(37,97,229,.25)", fontFamily: FONT };
+const btnGhost: React.CSSProperties = { boxSizing: "border-box", width: "100%", border: "1px solid #E4E7ED", borderRadius: 14, padding: "13px 20px", background: "#FFFFFF", color: "#0F2340", fontSize: 14.5, fontWeight: 800, cursor: "pointer", fontFamily: FONT };
+
+function cleanHex(v: string, limit: number) {
+  return v.toLowerCase().replace(/[^0-9a-f]/g, "").slice(0, Math.max(0, limit));
+}
+
+function formatEta(seconds: number) {
+  if (!isFinite(seconds) || seconds <= 0) return "-";
+  if (seconds < 60) return Math.max(1, Math.round(seconds)) + " sec";
+  if (seconds < 3600) return Math.round(seconds / 60) + " min";
+  if (seconds < 86400) return (seconds / 3600).toFixed(1) + " hours";
+  return (seconds / 86400).toFixed(1) + " days";
+}
+
+export default function VanityGeneratorPage() {
+  const [prefix, setPrefix] = useState("");
+  const [suffix, setSuffix] = useState("");
+  const [running, setRunning] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const [result, setResult] = useState<{ address: string; privateKey: string } | null>(null);
+  const [showKey, setShowKey] = useState(false);
+  const [status, setStatus] = useState("");
+  const [existing, setExisting] = useState("");
+  const [unlocked, setUnlocked] = useState(4);
+  const [creditBalance, setCreditBalance] = useState(0);
+  const [creditsByTier, setCreditsByTier] = useState<CreditsByTier>({ 5: 0, 6: 0, 7: 0, 8: 0 });
+  const [paying, setPaying] = useState(false);
+  const [ethPrice, setEthPrice] = useState(0);
+  const [jobPattern, setJobPattern] = useState("");
+  const [hydrated, setHydrated] = useState(false);
+  const [confirmState, setConfirmState] = useState<{ title: string; body: string; action: () => void } | null>(null);
+  const [wallets, setWallets] = useState<LocalWalletEntry[]>([]);
+  const [connectedAccount, setConnectedAccount] = useState("");
+  const [ownerAccount, setOwnerAccount] = useState("");
+  const [appDisconnected, setAppDisconnected] = useState(false);
+  const [upgrading, setUpgrading] = useState(false);
+  const restoredRef = useRef(false);
+
+  useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+    if (window.location.hostname === "127.0.0.1") {
+      window.location.replace("http://localhost:" + window.location.port + window.location.pathname + window.location.search);
+      return;
+    }
+    let localUnlocked = 2;
+    try {
+      const raw = localStorage.getItem("merklefi_vanity_job");
+      const job = raw ? JSON.parse(raw) : null;
+      const jobPatternLength = job ? (job.prefix || "").length + (job.suffix || "").length : 0;
+      let tierCredits = readCreditsByTier();
+      if (job && job.status === "found" && jobPatternLength > 4 && tierCredits[jobPatternLength] > 0 && localStorage.getItem("merklefi_vanity_job_consumed") !== job.result?.address) {
+        tierCredits = consumeTierCredit(jobPatternLength);
+        try { localStorage.setItem("merklefi_vanity_job_consumed", job.result?.address || ""); localStorage.removeItem("merklefi_vanity_reserved_tier"); localStorage.removeItem("merklefi_vanity_reserved_tier"); } catch {}
+      }
+      localUnlocked = [8, 7, 6, 5].find((t) => tierCredits[t] > 0) || 4;
+      setCreditsByTier(tierCredits);
+      if (localUnlocked > 2) setUnlocked(localUnlocked);
+      if (job && (job.prefix || job.suffix)) {
+        setPrefix(job.prefix || "");
+        setSuffix(job.suffix || "");
+        setJobPattern((job.prefix || "") + "|" + (job.suffix || ""));
+        setAttempts(job.attempts || 0);
+        setElapsed(job.elapsed || 0);
+        if (job.status === "found" && job.result) {
+          setResult(job.result);
+          setStatus("Congratulations, your vanity wallet is ready. Back up the private key before using it.");
+        } else if (job.status === "running" || job.status === "paused") {
+          setStatus("Saved progress restored. Connect the wallet that paid for this tier, then press Generate to resume.");
+        }
+      }
+    } catch {}
+    setHydrated(true);
+    setWallets(getLocalWallets());
+    const activeWallet = getLocalWallet();
+    if (activeWallet) setExisting(activeWallet.address);
+
+    (async () => {
+      try {
+        const eth = (window as any).ethereum;
+        if (!eth) return;
+        const accounts: string[] = await eth.request({ method: "eth_accounts" });
+        if (!accounts || !accounts[0]) return;
+        const payer = accounts[0];
+        try {
+          const regCredits = await fetchRegistryCredits(payer);
+          const localCredits = readCreditsByTier();
+          const merged: Record<number, number> = { 5: 0, 6: 0, 7: 0, 8: 0 };
+          for (const t of [5, 6, 7, 8]) merged[t] = Math.max(regCredits[t] || 0, localCredits[t] || 0);
+          try { localStorage.setItem("merklefi_vanity_credits_by_tier", JSON.stringify(merged)); } catch {}
+          setCreditsByTier(merged);
+        } catch {}
+        const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
+        const latest = await provider.getBlockNumber();
+        const topic = ethers.id("Transfer(address,address,uint256)");
+        const fromTopic = ethers.zeroPadValue(payer, 32);
+        const toTopic = ethers.zeroPadValue(TREASURY, 32);
+        let best = localUnlocked;
+        const usedPayments = readUsedPayments();
+        const foundPayments: { usd: number; txHash: string }[] = [];
+        for (let end = latest; end > Math.max(0, latest - 400000); end -= 50000) {
+          const logs = await provider.getLogs({
+            address: USDC, topics: [topic, fromTopic, toTopic],
+            fromBlock: Math.max(0, end - 49999), toBlock: end,
+          });
+          for (const log of logs) {
+            if (usedPayments.includes(log.transactionHash)) continue;
+            if (foundPayments.some((c) => c.txHash === log.transactionHash)) continue;
+            const rawAmt = BigInt(log.data);
+            const usd = rawAmt >= 1000000000000n ? Number(rawAmt / 1000000000000000000n) : Number(rawAmt / 1000000n);
+            if (usd >= 10) foundPayments.push({ usd, txHash: log.transactionHash });
+          }
+        }
+        if (foundPayments.length) {
+          let tierCredits = readCreditsByTier();
+          let added = 0;
+          for (const payment of foundPayments) {
+            const tier = [8, 7, 6, 5].find((t) => PRICE_USD[t] === payment.usd);
+            if (tier) { tierCredits = addTierCredit(tier, payment.txHash); added += 1; }
+          }
+          if (added) {
+            setCreditsByTier(tierCredits);
+            setStatus("Payment found on-chain. Vanity credit added for its tier.");
+          }
+        }
+      } catch {}
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      if (unlocked > 2) localStorage.setItem("merklefi_vanity_unlocked", String(unlocked));
+      else localStorage.removeItem("merklefi_vanity_unlocked");
+      if (!prefix && !suffix) return;
+      const raw = localStorage.getItem("merklefi_vanity_job");
+      const old = raw ? JSON.parse(raw) : null;
+      if (old && old.status === "found" && old.result && !result) return;
+      localStorage.setItem("merklefi_vanity_job", JSON.stringify({
+        prefix, suffix, attempts, elapsed,
+        status: result ? "found" : running ? "running" : "paused",
+        result: result || null, unlocked, owner: localStorage.getItem("merklefi_vanity_owner"), updatedAt: Date.now(),
+      }));
+    } catch {}
+  }, [hydrated, prefix, suffix, attempts, elapsed, running, result, unlocked]);
+  const stopRef = useRef(false);
+  const runningRef = useRef(false);
+  const grindLenRef = useRef(0);
+  const stopReasonRef = useRef("");
+  useEffect(() => {
+    const eth = (window as any).ethereum;
+    if (!eth || !eth.on) return;
+    const handler = (accounts: string[]) => {
+      if (!runningRef.current || grindLenRef.current <= 4) return;
+      const owner = localStorage.getItem("merklefi_vanity_owner");
+      const acct = accounts && accounts[0] ? accounts[0] : "";
+      if (!acct || (owner && acct.toLowerCase() !== owner.toLowerCase())) {
+        stopReasonRef.current = "wallet";
+        stopRef.current = true;
+      }
+    };
+    eth.on("accountsChanged", handler);
+    return () => { if (eth.removeListener) eth.removeListener("accountsChanged", handler); };
+  }, []);
+
+  useEffect(() => {
+    const w = getLocalWallet();
+    if (w) setExisting(w.address);
+    fetch("https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd")
+      .then((r) => r.json())
+      .then((j) => { if (j?.ethereum?.usd) setEthPrice(j.ethereum.usd); })
+      .catch((e) => { console.error("GPU grind failed", e); setStatus("GPU boost unavailable, CPU grinding only. " + (e && e.message ? e.message : e)); });
+  }, []);
+
+  const patternLength = prefix.length + suffix.length;
+  const expected = patternLength ? Math.pow(16, patternLength) : 0;
+  const rate = elapsed > 0.5 ? attempts / elapsed : 0;
+  const locked = !!ownerAccount && (appDisconnected || !connectedAccount || connectedAccount.toLowerCase() !== ownerAccount.toLowerCase());
+  const preview = useMemo(() => {
+    const mid = "x".repeat(Math.max(0, 40 - patternLength));
+    return "0x" + prefix + mid + suffix;
+  }, [prefix, suffix, patternLength]);
+
+  const priceUsd = PRICE_USD[patternLength] || 0;
+  const tooLong = patternLength > MAX_PATTERN;
+  const needsPayment = !tooLong && patternLength > 4 && !(creditsByTier[patternLength] > 0);
+  const shortfallUsd = priceUsd;
+  const otherTierCredits = [5, 6, 7, 8].filter((t) => t !== patternLength && creditsByTier[t] > 0);
+  const ethAmount = ethPrice > 0 && shortfallUsd ? shortfallUsd / ethPrice : 0;
+
+  async function pay(method: "USDC" | "ETH") {
+    const eth = (window as any).ethereum;
+    if (!eth) { setStatus("No wallet found. Install MetaMask or Rabby to pay."); return; }
+    setPaying(true);
+    try {
+      const provider = new ethers.BrowserProvider(eth);
+      await provider.send("eth_requestAccounts", []);
+      const network = await provider.getNetwork();
+      if (Number(network.chainId) !== CHAIN_ID) {
+        await provider.send("wallet_switchEthereumChain", [{ chainId: "0x" + CHAIN_ID.toString(16) }]);
+      }
+      const signer = await provider.getSigner();
+      try { localStorage.setItem("merklefi_vanity_owner", await signer.getAddress()); } catch {}
+      setStatus("Confirm the payment in your wallet.");
+      let tx;
+      const registry = new ethers.Contract(VANITY_REGISTRY, REGISTRY_ABI, signer);
+      if (method === "USDC") {
+        const usdc = new ethers.Contract(USDC, ["function approve(address,uint256) returns (bool)", "function allowance(address,address) view returns (uint256)", "function decimals() view returns (uint8)"], signer);
+        const decimals = Number(await usdc.decimals());
+        const amount = ethers.parseUnits(String(shortfallUsd), decimals);
+        const allowance = await usdc.allowance(await signer.getAddress(), VANITY_REGISTRY);
+        if (allowance < amount) {
+          setStatus("Approve USDC for the vanity registry.");
+          const approveTx = await usdc.approve(VANITY_REGISTRY, amount);
+          await approveTx.wait();
+        }
+        setStatus("Confirm the credit purchase in your wallet.");
+        tx = await registry.buyCreditUsdc(patternLength);
+      } else {
+        const required = await registry.ethRequired(patternLength);
+        tx = await registry.buyCreditEth(patternLength, { value: required });
+      }
+      setStatus("Payment sent, waiting for confirmation.");
+      await tx.wait();
+      const regCredits = await fetchRegistryCredits(await signer.getAddress());
+      const localCredits = readCreditsByTier();
+      const tierCredits: Record<number, number> = { 5: 0, 6: 0, 7: 0, 8: 0 };
+      for (const t of [5, 6, 7, 8]) tierCredits[t] = Math.max(regCredits[t] || 0, localCredits[t] || 0);
+      try { localStorage.setItem("merklefi_vanity_credits_by_tier", JSON.stringify(tierCredits)); } catch {}
+      setCreditsByTier(tierCredits);
+      setStatus("Paid. One " + patternLength + "-digit vanity credit ready. Credits are tier-specific and used when a wallet is found.");
+    } catch (e: any) {
+      setStatus("Payment failed: " + (e?.shortMessage || e?.message || "unknown error"));
+    }
+    setPaying(false);
+  }
+
+  async function grind(opts?: { resume?: boolean; confirmed?: boolean; attempts?: number; elapsed?: number; prefix?: string; suffix?: string }) {
+    const p = opts?.prefix !== undefined ? opts.prefix : prefix;
+    const sfx = opts?.suffix !== undefined ? opts.suffix : suffix;
+    const len = p.length + sfx.length;
+    if (!len) { setStatus("Enter a prefix, a suffix, or both. Hex characters only: 0-9 and a-f."); return; }
+    if (len > MAX_PATTERN) { setStatus("Total pattern max " + MAX_PATTERN + " characters. Prefix plus suffix combined."); return; }
+    if (len > 4) {
+      const eth = (window as any).ethereum;
+      const accounts: string[] = eth ? await eth.request({ method: "eth_accounts" }).catch(() => []) : [];
+      if (!accounts[0]) { setStatus("Connect the wallet that paid for this tier to start or resume the grind."); return; }
+      const owner = localStorage.getItem("merklefi_vanity_owner");
+      if (owner && owner.toLowerCase() !== accounts[0].toLowerCase()) { setStatus("This saved progress belongs to a different wallet. Connect that wallet to resume."); return; }
+      if (!owner) { try { localStorage.setItem("merklefi_vanity_owner", accounts[0]); } catch {} }
+      try {
+        const readProvider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
+        const readRegistry = new ethers.Contract(VANITY_REGISTRY, REGISTRY_ABI, readProvider);
+        const [avail, reservedCount] = await readRegistry.creditBalance(accounts[0], len);
+        const reservedTier = Number(localStorage.getItem("merklefi_vanity_reserved_tier") || "0");
+        if (Number(reservedCount) > 0 && reservedTier === len) {
+        } else if (Number(avail) > 0) {
+          setStatus("Confirm reserving your " + len + "-digit credit in your wallet.");
+          const provider = new ethers.BrowserProvider(eth);
+          const network = await provider.getNetwork();
+          if (Number(network.chainId) !== CHAIN_ID) {
+            await provider.send("wallet_switchEthereumChain", [{ chainId: "0x" + CHAIN_ID.toString(16) }]);
+          }
+          const signer = await provider.getSigner();
+          const registry = new ethers.Contract(VANITY_REGISTRY, REGISTRY_ABI, signer);
+          const reserveTx = await registry.reserveCredit(len);
+          await reserveTx.wait();
+          try { localStorage.setItem("merklefi_vanity_reserved_tier", String(len)); } catch {}
+          setCreditsByTier(await fetchRegistryCredits(accounts[0]));
+        } else if (!(readCreditsByTier()[len] > 0)) {
+          setStatus("This pattern needs a " + len + "-digit credit. Credits are tier-specific.");
+          return;
+        }
+      } catch (e: any) {
+        if (e?.code === 4001 || e?.code === "ACTION_REJECTED") { setStatus("Credit reservation cancelled."); return; }
+        if (!(readCreditsByTier()[len] > 0)) { setStatus("Could not verify your credit on-chain. Try again."); return; }
+      }
+    }
+    if (!opts?.resume && !opts?.confirmed && attempts > 100000 && jobPattern && jobPattern !== p + "|" + sfx) {
+      setConfirmState({
+        title: "Change pattern?",
+        body: "Your " + attempts.toLocaleString() + " attempts on the old pattern will be discarded. Your credit stays until a wallet is found, no new payment for the same tier.",
+        action: () => grind({ ...opts, confirmed: true }),
+      });
+      return;
+    }
+    if (!opts?.resume && result) {
+      try {
+        const hist = JSON.parse(localStorage.getItem("merklefi_vanity_history") || "[]");
+        hist.push({ ...result, savedAt: Date.now() });
+        localStorage.setItem("merklefi_vanity_history", JSON.stringify(hist));
+      } catch {}
+    }
+    stopRef.current = false;
+    stopReasonRef.current = "";
+    runningRef.current = true;
+    grindLenRef.current = len;
+    setRunning(true);
+    setResult(null);
+    setShowKey(false);
+    setJobPattern(p + "|" + sfx);
+    const resumeEffective = !!opts?.resume || (!result && attempts > 0 && jobPattern === p + "|" + sfx);
+    const baseAttempts = opts?.resume ? opts.attempts || 0 : resumeEffective ? attempts : 0;
+    const baseElapsed = opts?.resume ? opts.elapsed || 0 : resumeEffective ? elapsed : 0;
+    setAttempts(baseAttempts);
+    setElapsed(baseElapsed);
+    setStatus(resumeEffective ? "Resumed from saved progress. Grinding locally in your browser." : "Grinding locally in your browser. Nothing leaves this device. Progress is saved on this device.");
+    const started = Date.now() - baseElapsed * 1000;
+    let count = baseAttempts;
+    const saveJob = (status: string, found?: { address: string; privateKey: string }) => {
+      try {
+        localStorage.setItem("merklefi_vanity_job", JSON.stringify({
+          prefix: p, suffix: sfx, attempts: count,
+          elapsed: (Date.now() - started) / 1000,
+          status, result: found || null, owner: localStorage.getItem("merklefi_vanity_owner"), updatedAt: Date.now(),
+        }));
+      } catch {}
+    };
+    saveJob("running");
+    const found = await new Promise<{ privateKey: string } | null>((resolve) => {
+      const workerCount = Math.max(1, Math.min(16, (navigator.hardwareConcurrency || 4) - 1));
+      const workers: Worker[] = [];
+      let done = false;
+      let lastUi = 0;
+      let lastSave = 0;
+      const finish = (value: { privateKey: string } | null) => {
+        if (done) return;
+        done = true;
+        clearInterval(stopTimer);
+        workers.forEach((w) => w.terminate());
+        resolve(value);
+      };
+      const stopTimer = setInterval(() => { if (stopRef.current) finish(null); }, 200);
+const report = (delta: number) => {
+        count += delta;
+        const nowMs = Date.now();
+        if (nowMs - lastUi > 100) {
+          lastUi = nowMs;
+          setAttempts(count);
+          setElapsed((nowMs - started) / 1000);
+        }
+        if (nowMs - lastSave > 1000) {
+          lastSave = nowMs;
+          saveJob("running");
+        }
+      };
+      for (let i = 0; i < workerCount; i++) {
+        const worker = new Worker(new URL("./grind.worker.ts", import.meta.url), { type: "module" });
+        worker.onmessage = (e: MessageEvent) => {
+          if (e.data.type === "found") { finish({ privateKey: e.data.privateKey }); return; }
+          report(e.data.delta || 0);
+        };
+        worker.onerror = () => finish(null);
+        workers.push(worker);
+        worker.postMessage({ prefix: p, suffix: sfx });
+      }
+      grindGpu(p, sfx, report, () => done || stopRef.current)
+        .then((privateKey) => { if (privateKey) finish({ privateKey }); })
+        .catch((e) => { console.error("GPU grind failed", e); setStatus("GPU boost unavailable, CPU grinding only. " + (e && e.message ? e.message : e)); });
+    });
+    if (found) {
+      const privateKey = found.privateKey;
+      const address = ethers.computeAddress(privateKey);
+      const lower = address.toLowerCase();
+      if ((p && !lower.startsWith("0x" + p)) || (sfx && !lower.endsWith(sfx))) {
+        setStatus("False positive discarded, resuming grind. Your credit is untouched.");
+        grind({ resume: true, attempts: count, elapsed: (Date.now() - started) / 1000, prefix: p, suffix: sfx });
+        return;
+      }
+      setAttempts(count);
+      setElapsed((Date.now() - started) / 1000);
+      setResult({ address, privateKey });
+      importLocalWallet(privateKey, "Vanity Wallet");
+      setExisting(address);
+      setWallets(getLocalWallets());
+      saveJob("found", { address, privateKey });
+      if (len > 4) { setCreditsByTier(consumeTierCredit(len)); try { localStorage.setItem("merklefi_vanity_job_consumed", address); localStorage.removeItem("merklefi_vanity_reserved_tier"); localStorage.removeItem("merklefi_vanity_reserved_tier"); } catch {} }
+      setRunning(false);
+      setStatus("Congratulations, found after " + count.toLocaleString() + " attempts." + (len > 4 ? " Your " + len + "-digit credit has been used." : "") + " Back up the private key before using this wallet.");
+      return;
+    }
+    saveJob("paused");
+    setRunning(false);
+    setStatus(stopReasonRef.current === "wallet" ? "Paused. The connected wallet changed or disconnected. Progress saved, reconnect the wallet that paid for this tier to resume." : "Stopped after " + count.toLocaleString() + " attempts. Progress saved, reopen this page to resume.");
+  }
+
+  function copy(text: string, what: string) {
+    navigator.clipboard.writeText(text);
+    setStatus(what + " copied.");
+  }
+
+  function saveAsLocalWallet() {
+    if (!result) return false;
+    const doSave = () => {
+      importLocalWallet(result.privateKey);
+      setExisting(result.address);
+      setWallets(getLocalWallets());
+      setStatus("Saved as your Merkle local wallet. It is ready for EIP-7702 delegation and USDC gas in the bundler.");
+    };
+    if (existing && existing.toLowerCase() !== result.address.toLowerCase()) {
+      setConfirmState({
+        title: "Replace local wallet?",
+        body: "Replace your current Merkle local wallet " + existing + " with " + result.address + "? Make sure the old private key is backed up.",
+        action: doSave,
+      });
+      return false;
+    }
+    doSave();
+    return true;
+  }
+
+  function generateInstantWallet() {
+    const doCreate = () => {
+      const w = ethers.Wallet.createRandom();
+      importLocalWallet(w.privateKey, "Instant Wallet");
+      setExisting(w.address);
+      setWallets(getLocalWallets());
+      setResult({ address: w.address, privateKey: w.privateKey });
+      setShowKey(false);
+      setStatus("Instant wallet created for free. Back up the private key, then upgrade it to the MerkleFi implementation.");
+    };
+    if (running || attempts > 0) {
+      setConfirmState({
+        title: "Create instant wallet?",
+        body: "You have vanity progress saved (" + attempts.toLocaleString() + " attempts). Creating an instant wallet will replace the current result panel. Your saved pattern and credit stay.",
+        action: doCreate,
+      });
+      return;
+    }
+    doCreate();
+  }
+
+  async function upgradeToMerkle() {
+    if (!result || upgrading) return;
+    if (!saveAsLocalWallet()) return;
+    setUpgrading(true);
+    try {
+      const wallet = new ethers.Wallet(result.privateKey);
+      const provider = makeProvider();
+      const code = await provider.getCode(wallet.address);
+      if (code.toLowerCase() === "0xef0100" + MERKLE_IMPL_V2.slice(2).toLowerCase()) {
+        setStatus("This wallet is already upgraded to the MerkleFi implementation. It is ready for USDC gas in the bundler.");
+        return;
+      }
+      setStatus("Signing delegation authorization...");
+      const nonce = await provider.getTransactionCount(wallet.address);
+      const auth = signAuthorization(wallet, nonce);
+      const res = await fetch("/api/authorize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(auth),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Authorize failed");
+      setStatus("Upgraded to the MerkleFi implementation. Tx: " + data.hash + ". Open the bundler and pick Merkle Local Wallet to pay gas in USDC.");
+    } catch (e: any) {
+      setStatus("Upgrade failed: " + (e?.message || e));
+    } finally {
+      setUpgrading(false);
+    }
+  }
+
+  function downloadBackup() {
+    if (!result) return;
+    const text = "MerkleFi vanity wallet backup\n\nAddress: " + result.address + "\nPrivate key: " + result.privateKey + "\n\nGenerated locally in your browser. Anyone with this private key controls the wallet. Store it offline.";
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "merklefi-vanity-" + result.address.slice(2, 8) + ".txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <main style={{ minHeight: "100vh", background: "#FDFBF6", color: "#0F2340", fontFamily: FONT }}>
+      <div style={{ maxWidth: 820, margin: "0 auto", padding: "120px 24px 72px" }}>
+        <p className="mf-eyebrow">MERKLEFI / TOOLS</p>
+        <h1 className="mf-page-title">Vanity Generator</h1>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid #BFD3F7", borderRadius: 999, background: "#EEF3FE", padding: "6px 11px", fontSize: 12, fontWeight: 800, color: "#0F2340" }}>
+            <span style={{ width: 7, height: 7, borderRadius: 999, background: "#2561E5", display: "inline-block" }} />
+            Up to 4 free
+          </span>
+          {[5, 6, 7, 8].map((tier) => (
+            <span key={tier} style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid " + (creditsByTier[tier] > 0 ? "#BFD3F7" : "#E4E7ED"), borderRadius: 999, background: creditsByTier[tier] > 0 ? "#EEF3FE" : "#FFFFFF", padding: "6px 11px", fontSize: 12, fontWeight: 800, color: creditsByTier[tier] > 0 ? "#0F2340" : "#98A2B3" }}>
+              {tier}-digit
+              <span style={{ borderRadius: 999, background: creditsByTier[tier] > 0 ? "#2561E5" : "#EEF1F6", color: creditsByTier[tier] > 0 ? "#FFFFFF" : "#98A2B3", padding: "1px 7px", fontSize: 11, fontWeight: 800 }}>
+                x{locked ? 0 : creditsByTier[tier]}
+              </span>
+            </span>
+          ))}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 18 }}>
+          <button style={btnGhost} onClick={() => { window.location.href = "/bundler"; }}>I already have a wallet, upgrade it</button>
+          <button style={btnGhost} onClick={generateInstantWallet}>No wallet yet, create one free</button>
+        </div>
+        <p style={hint}>Vanity is optional. Upgrading an existing wallet keeps your address and balance. An instant wallet is a normal random wallet with no pattern.</p>
+        {!locked && wallets.length > 0 && (
+          <div style={{ marginTop: 18 }}>
+            <label style={label}>Merkle Local Wallet</label>
+            <select
+              style={input}
+              value={existing}
+              onChange={(e) => {
+                const w = setActiveLocalWallet(e.target.value);
+                if (w) { setExisting(w.address); setStatus("Active Merkle local wallet: " + w.address); }
+              }}
+            >
+              {wallets.map((w) => (
+                <option key={w.address} value={w.address}>
+                  {w.label} - {w.address.slice(0, 8)}...{w.address.slice(-6)}
+                </option>
+              ))}
+            </select>
+            <p style={hint}>{wallets.length} wallet{wallets.length > 1 ? "s" : ""} saved on this device. The selected one is used in the bundler.</p>
+            <div style={{ marginTop: 12, border: "1px solid #E4E7ED", borderRadius: 14, background: "#F8FAFD", padding: "13px 16px", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13.5, fontWeight: 700, color: "#0F2340", wordBreak: "break-all" }}>{existing}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginTop: 10 }}>
+              <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13 }} onClick={async () => { try { await navigator.clipboard.writeText(existing); setStatus("Address copied: " + existing); } catch { setStatus("Copy failed. Select the address above and copy it manually."); } }}>Copy Address</button>
+              <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13 }} onClick={() => {
+                const entry = wallets.find((w) => w.address.toLowerCase() === existing.toLowerCase());
+                if (!entry) return;
+                setConfirmState({
+                  title: "Export private key?",
+                  body: "A backup file containing the private key for " + entry.address + " will be downloaded. Anyone with this file controls the wallet and its funds. Store it offline and never share it.",
+                  action: () => {
+                    const blob = new Blob(["Merkle Local Wallet backup\nAddress: " + entry.address + "\nPrivate key: " + entry.privateKey + "\n"], { type: "text/plain" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "merkle-wallet-" + entry.address.slice(2, 10) + ".txt";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    setStatus("Backup downloaded for " + entry.address + ". Store it offline.");
+                  },
+                });
+              }}>Export Key</button>
+              <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13, color: "#B42318", borderColor: "#F5C6C0" }} onClick={() => {
+                setConfirmState({
+                  title: "Delete this wallet?",
+                  body: "The wallet " + existing + " will be removed from this browser. If you have not exported its private key, access to its funds is lost permanently.",
+                  action: () => {
+                    removeLocalWallet(existing);
+                    const list = getLocalWallets();
+                    setWallets(list);
+                    setExisting(list[0]?.address || "");
+                    setStatus(list.length ? "Wallet deleted. Active wallet is now " + list[0].address : "Wallet deleted. No local wallets left on this device.");
+                  },
+                });
+              }}>Delete Wallet</button>
+            </div>
+          </div>
+        )}
+        {confirmState && (
+          <div style={{ position: "fixed", inset: 0, background: "rgba(15,35,64,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, zIndex: 80 }} onClick={() => setConfirmState(null)}>
+            <div style={{ ...card, maxWidth: 440, width: "100%", padding: 26 }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ fontSize: 18, fontWeight: 900, color: "#0F2340" }}>{confirmState.title}</div>
+              <p style={{ margin: "10px 0 20px", lineHeight: 1.65, color: "#43536B", fontSize: 14.5 }}>{confirmState.body}</p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <button style={btnGhost} onClick={() => setConfirmState(null)}>Cancel</button>
+                <button style={btnPrimary} onClick={() => { const a = confirmState.action; setConfirmState(null); a(); }}>Continue</button>
+              </div>
+            </div>
+          </div>
+        )}
+        <p className="mf-page-sub">
+          Grind a wallet address with the pattern you want. Generation runs entirely in your browser, the private key never leaves this device, and the result can become your Merkle local wallet for EIP-7702 delegation and USDC gas.
+        </p>
+
+        <div style={{ ...card, marginTop: 28 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+            <div>
+              <label style={label}>Prefix after 0x</label>
+              <input style={input} value={locked ? "" : prefix} onChange={(e) => { const v = cleanHex(e.target.value, MAX_PATTERN); setPrefix(v); setSuffix((prev) => prev.slice(0, Math.max(0, MAX_PATTERN - v.length))); }} placeholder={"0".repeat(Math.max(0, MAX_PATTERN - suffix.length))} disabled={running} />
+              <p style={hint}>Hex only: 0-9, a-f. Letters like g-z cannot appear in an address.</p>
+            </div>
+            <div>
+              <label style={label}>Suffix</label>
+              <input style={input} value={locked ? "" : suffix} onChange={(e) => setSuffix(cleanHex(e.target.value, MAX_PATTERN - prefix.length))} placeholder={"0".repeat(Math.max(0, MAX_PATTERN - prefix.length))} disabled={running} />
+              <p style={hint}>Prefix and suffix combine. Suffix room left: {Math.max(0, MAX_PATTERN - prefix.length)} characters.</p>
+            </div>
+          </div>
+
+          <div style={{ marginTop: 20, border: "1px solid #E4E7ED", borderRadius: 14, background: "#F8FAFD", padding: "15px 18px" }}>
+            <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 14, fontWeight: 700, wordBreak: "break-all", color: "#0F2340" }}>{locked ? "Connect the wallet that paid for this tier to view your saved pattern, progress, and credits." : preview}</div>
+            <p style={{ ...hint, marginTop: 8, color: "#687487" }}>
+              {patternLength === 0
+                ? "Enter a pattern to see the difficulty."
+                : (tooLong ? "Pattern too long. " : priceUsd ? "Price: $" + priceUsd + " in USDC or ETH. " : "Free pattern. ") + "Expected attempts: about " + expected.toLocaleString() + (rate ? ". At your current speed, roughly " + formatEta(expected / rate) + " on average." : ". 3 characters is instant, 4 takes seconds, 5 can take minutes, 6 can take hours.")}
+            </p>
+          </div>
+
+          {needsPayment && otherTierCredits.length > 0 && !running && (
+            <p style={{ ...hint, marginTop: 16, textAlign: "center", color: "#B54708" }}>
+              You have {otherTierCredits.map((t) => creditsByTier[t] + "x " + t + "-digit").join(", ")} credit{otherTierCredits.length > 1 ? "s" : ""}. Credits are tier-specific, this {patternLength}-digit pattern needs its own credit.
+            </p>
+          )}
+
+          {locked && !running ? (
+            <button style={{ ...btnPrimary, marginTop: 20 }} onClick={async () => { const eth = (window as any).ethereum; if (!eth) { setStatus("No wallet found. Install MetaMask or Rabby."); return; } try { const a: string[] = await eth.request({ method: "eth_requestAccounts" }); setConnectedAccount(a && a[0] ? a[0] : ""); } catch {} }}>Connect Payer Wallet</button>
+          ) : tooLong && !running ? (
+            <p style={{ ...hint, marginTop: 20, textAlign: "center", color: "#B42318" }}>Total pattern is {patternLength} characters, max is {MAX_PATTERN}. Shorten the prefix or suffix.</p>
+          ) : needsPayment && !running ? (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 20 }}>
+              <button style={btnPrimary} disabled={paying} onClick={() => pay("USDC")}>{paying ? "Processing..." : "Pay $" + shortfallUsd + " USDC"}</button>
+              <button style={btnGhost} disabled={paying || !ethAmount} onClick={() => pay("ETH")}>{ethAmount ? "Pay " + ethAmount.toFixed(5) + " ETH" : "Loading ETH price..."}</button>
+            </div>
+          ) : !running ? (
+            <button style={{ ...btnPrimary, marginTop: 20 }} onClick={() => grind()}>Generate Vanity Wallet</button>
+          ) : (
+            <button style={{ ...btnGhost, marginTop: 20 }} onClick={() => { stopRef.current = true; }}>Stop</button>
+          )}
+
+          {!locked && (running || attempts > 0) && (
+            <p style={{ ...hint, marginTop: 14, textAlign: "center" }}>
+              {attempts.toLocaleString()} attempts, {elapsed.toFixed(1)} sec{rate ? ", " + Math.round(rate).toLocaleString() + " per sec" : ""}
+            </p>
+          )}
+          {!locked && status && <p style={{ ...hint, marginTop: 10, textAlign: "center", color: "#5B6B82" }}>{status}</p>}
+        </div>
+
+        {!locked && result && (
+          <div style={{ marginTop: 24, border: "1px solid #BFD3F7", borderRadius: 18, background: "#EEF3FE", padding: "20px 22px" }}>
+            <div style={{ fontSize: 20, fontWeight: 900 }}>Congratulations, your vanity wallet is ready</div>
+            <p style={{ margin: "8px 0 14px", lineHeight: 1.6 }}>Back up the private key first, then upgrade this wallet to the MerkleFi implementation for EIP-7702 delegation and USDC gas.</p>
+            <button style={{ ...btnPrimary, opacity: upgrading ? 0.6 : 1 }} disabled={upgrading} onClick={upgradeToMerkle}>{upgrading ? "Upgrading..." : "Upgrade to MerkleFi Wallet"}</button>
+          </div>
+        )}
+        {!locked && result && (
+          <div style={{ ...card, marginTop: 20 }}>
+            <label style={label}>Your vanity address</label>
+            <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 15, fontWeight: 800, wordBreak: "break-all", border: "1px solid #BFD3F7", borderRadius: 14, background: "#EEF3FE", padding: "15px 18px" }}>{result.address}</div>
+
+            <label style={{ ...label, marginTop: 20 }}>Private key</label>
+            <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13.5, fontWeight: 700, wordBreak: "break-all", border: "1px solid #F3DFA7", borderRadius: 14, background: "#FBF3DF", padding: "15px 18px" }}>
+              {showKey ? result.privateKey : "Hidden. Reveal only when nobody can see your screen."}
+            </div>
+            <p style={hint}>Anyone with this key controls the wallet. MerkleFi never sees it and cannot recover it.</p>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 18 }}>
+              <button style={btnGhost} onClick={() => copy(result.address, "Address")}>Copy Address</button>
+              <button style={btnGhost} onClick={() => setShowKey(!showKey)}>{showKey ? "Hide Private Key" : "Reveal Private Key"}</button>
+              <button style={btnGhost} onClick={() => copy(result.privateKey, "Private key")}>Copy Private Key</button>
+              <button style={btnGhost} onClick={downloadBackup}>Download Backup</button>
+            </div>
+            <button style={{ ...btnPrimary, marginTop: 12 }} onClick={saveAsLocalWallet}>
+              {existing && existing.toLowerCase() === result.address.toLowerCase() ? "Saved as Merkle Local Wallet" : "Save as Merkle Local Wallet"}
+            </button>
+            {existing && existing.toLowerCase() !== result.address.toLowerCase() && (
+              <p style={{ ...hint, textAlign: "center" }}>Current local wallet: {existing}. Saving replaces it.</p>
+            )}
+          </div>
+        )}
+
+        <p style={{ ...hint, marginTop: 20, textAlign: "center" }}>
+          A vanity address is cosmetic. It does not make the wallet safer, and longer patterns only cost more of your own CPU time.
+        </p>
+      </div>
+    </main>
+  );
+}
+
+
+
+
+

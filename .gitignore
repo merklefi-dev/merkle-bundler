@@ -1,4 +1,4 @@
-﻿# Environment variables - NEVER commit
+# Environment variables - NEVER commit
 .env
 .env.*
 !.env.example
@@ -33,3 +33,4 @@ Thumbs.db
 # Local archive and data
 _archive/
 recipients.txt
+_temp-archive/

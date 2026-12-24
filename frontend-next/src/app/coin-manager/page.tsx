@@ -5,6 +5,8 @@ import { ethers } from "ethers";
 import { makeProvider } from "../../lib/rpc";
 
 const FACTORY = "0xC2F679445aa4d950959455B36a490872A4Dbd0d7";
+const COIN_REGISTRY = "0xb1838168143c64ae594855e0De13bb15b02c7713";
+const COIN_REGISTRY_ABI = ["function getImportedTokens() view returns (address[])", "function importFee() view returns (uint256)", "function importCoin(address token) payable", "function isImported(address token) view returns (bool)"];
 const WETH = "0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a";
 const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
 const METADATA_REGISTRY = "0x28b9499D70d71E77e6c0C33B518C32C318aEba3e";
@@ -57,7 +59,7 @@ const BTN2: React.CSSProperties = { ...BTN, background: "#fff", color: "#0F2340"
 type Coin = { address: string; name: string; symbol: string; decimals: number; supply: string; balance: string; mintable: boolean; logoURI: string; owned: boolean; description: string; website: string; twitter: string; telegram: string; hasMeta: boolean };
 
 export default function CoinManagerPage() {
-  const [tab, setTab] = useState<"mine" | "create">("mine");
+  const [tab, setTab] = useState<"mine" | "create" | "import">("mine");
   const [wallet, setWallet] = useState(""); const loadGuard = useRef<{ addr: string; at: number }>({ addr: "", at: 0 });
   const [coins, setCoins] = useState<Coin[]>([]);
   const [status, setStatus] = useState("");
@@ -70,6 +72,11 @@ export default function CoinManagerPage() {
   const [burnAmt, setBurnAmt] = useState<Record<string, string>>({});
   const [mintAmt, setMintAmt] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
+  const [importAddr, setImportAddr] = useState("");
+  const [candidates, setCandidates] = useState<{ address: string; name: string; symbol: string }[]>([]);
+  const [scanning, setScanning] = useState(false);
+  const [scanMsg, setScanMsg] = useState("");
+  const scanGuard = useRef("");
   const [expanded, setExpanded] = useState("");
   const [pools, setPools] = useState<Record<string, { pair: string; fee: number; pool: string; price: number; liquidity: string }[]>>({});
   const [extendOpen, setExtendOpen] = useState<Record<string, boolean>>({});
@@ -143,7 +150,9 @@ export default function CoinManagerPage() {
     setStatus("Scanning your tokens...");
     const rpc = makeProvider();
     const factory = new ethers.Contract(FACTORY, FACTORY_ABI, rpc);
-    const all: string[] = [...(await factory.getAllTokens())];
+    const registry = new ethers.Contract(COIN_REGISTRY, COIN_REGISTRY_ABI, rpc);
+    const imported: string[] = [...(await registry.getImportedTokens().catch(() => []))];
+    const all: string[] = [...new Set([...(await factory.getAllTokens()), ...imported].map((a: string) => a.toLowerCase()))];
     const iface = new ethers.Interface(TOKEN_ABI);
     const fields = ["name", "symbol", "decimals", "totalSupply", "balanceOf", "owner"];
     const calls = all.flatMap((t) => fields.map((f) => ({ target: t, callData: iface.encodeFunctionData(f, f === "balanceOf" ? [addr] : []) })));
@@ -448,6 +457,72 @@ export default function CoinManagerPage() {
     } catch (e: any) { setStatus(e?.message || "Snapshot failed"); }
     setLoading(false);
   }
+
+
+  async function scanExternalCoins() {
+    if (!wallet || scanning) return;
+    setScanning(true);
+    setCandidates([]);
+    setScanMsg("Looking up coins minted to your wallet...");
+    try {
+      const rpc = makeProvider();
+      const factory = new ethers.Contract(FACTORY, FACTORY_ABI, rpc);
+      const registry = new ethers.Contract(COIN_REGISTRY, COIN_REGISTRY_ABI, rpc);
+      const known = new Set([...(await factory.getAllTokens()), ...(await registry.getImportedTokens().catch(() => []))].map((a: string) => a.toLowerCase()));
+      const res = await fetch("/api/external-coins?address=" + wallet);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Explorer lookup failed");
+      const found: { address: string; name: string; symbol: string }[] = json.tokens || [];
+      const list: { address: string; name: string; symbol: string }[] = [];
+      for (const c of found) {
+        if (known.has(c.address)) continue;
+        const t = new ethers.Contract(c.address, TOKEN_ABI, rpc);
+        const owner: string = await t.owner().catch(() => "");
+        if (!owner || owner.toLowerCase() !== wallet.toLowerCase()) continue;
+        if (!c.symbol) continue;
+        list.push(c);
+      }
+      setCandidates(list);
+      setScanMsg(list.length ? "" : "No external coins found for this wallet. Paste the contract address below to import manually.");
+    } catch (e: any) {
+      setScanMsg("Scan failed: " + (e?.shortMessage || e?.message || "unknown error") + ". Paste the contract address below to import manually.");
+    } finally { setScanning(false); }
+  }
+
+  useEffect(() => {
+    if (tab === "import" && wallet && scanGuard.current !== wallet.toLowerCase()) {
+      scanGuard.current = wallet.toLowerCase();
+      scanExternalCoins();
+    }
+  }, [tab, wallet]);
+
+  async function importCoin(addrOverride?: string) {
+    const tokenAddr = (addrOverride || importAddr).trim();
+    if (!ethers.isAddress(tokenAddr)) { setStatus("Paste a valid token contract address first."); return; }
+    setLoading(true);
+    try {
+      const rpc = makeProvider();
+      const token = new ethers.Contract(tokenAddr, TOKEN_ABI, rpc);
+      const tokenOwner: string = await token.owner().catch(() => "");
+      if (!tokenOwner) { setStatus("This token has no owner() function, so ownership cannot be verified. It cannot be imported."); return; }
+      if (tokenOwner.toLowerCase() !== wallet.toLowerCase()) { setStatus("This token is owned by " + tokenOwner.slice(0, 6) + "..." + tokenOwner.slice(-4) + ", not by your connected wallet. Only the token owner can import it."); return; }
+      const registryRead = new ethers.Contract(COIN_REGISTRY, COIN_REGISTRY_ABI, rpc);
+      if (await registryRead.isImported(tokenAddr)) { setStatus("This coin is already imported. Find it in My Tokens."); setTab("mine"); return; }
+      const fee: bigint = await registryRead.importFee();
+      const registry = new ethers.Contract(COIN_REGISTRY, COIN_REGISTRY_ABI, await signer());
+      setStatus("Importing coin, confirm in your wallet...");
+      const tx = await registry.importCoin(tokenAddr, { value: fee });
+      await tx.wait();
+      setImportAddr("");
+      setTab("mine");
+      loadGuard.current = { addr: "", at: 0 };
+      await load(wallet);
+      setStatus("Coin imported. It now appears in My Tokens and can be managed here.");
+    } catch (e: any) {
+      setStatus("Import failed: " + (e?.shortMessage || e?.reason || e?.message || "unknown error"));
+    } finally { setLoading(false); }
+  }
+
   async function createToken() {
     if (!form.name.trim() || !form.symbol.trim()) { setStatus("Create Token needs name and symbol."); return; }
     if (!(Number(form.supply) > 0)) { setStatus("Create Token needs a total supply above 0."); return; }
@@ -516,6 +591,7 @@ export default function CoinManagerPage() {
         <div style={{ marginTop: 24, display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: "#fff", border: "1px solid #E2E4E8" }}>
           <button onClick={() => setTab("mine")} style={tabBtn(tab === "mine")}>My Tokens</button>
           <button onClick={() => setTab("create")} style={tabBtn(tab === "create")}>Create Token</button>
+          <button onClick={() => setTab("import")} style={tabBtn(tab === "import")}>Import Coin</button>
         </div>
 
         {!wallet ? (
@@ -553,8 +629,33 @@ export default function CoinManagerPage() {
               <input type="checkbox" checked={form.mintable} onChange={(e) => setForm({ ...form, mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Mintable (owner can create more supply later)
             </label>
             {form.mintable && <div style={{ fontSize: 12, color: "#B45309", marginTop: 6, lineHeight: 1.55 }}>Buyers can see this on-chain. Mintable tokens are usually trusted less than fixed supply.</div>}
-            <div style={{ fontSize: 12, color: "#687487", marginTop: 14, lineHeight: 1.6 }}>{form.decimals || "18"} decimals, {form.mintable ? "mintable" : "fixed"} supply, minted to your wallet.{form.supply && Number(form.supply) > 0 ? ` Supply: ${Number(form.supply).toLocaleString("en-US")}${compactAmount(form.supply) ? " (" + compactAmount(form.supply).slice(2) + ")" : ""} ${form.symbol || "tokens"}.` : ""}<br /><span style={{ fontWeight: 800, color: "#0F2340" }}>Factory fee: 0.001 ETH</span> per token created. Want launch pool in the same transaction? Use Create Token in the Bundler.</div>
+            <div style={{ fontSize: 12, color: "#687487", marginTop: 14, lineHeight: 1.6 }}>{form.decimals || "18"} decimals, {form.mintable ? "mintable" : "fixed"} supply, minted to your wallet.{form.supply && Number(form.supply) > 0 ? ` Supply: ${Number(form.supply).toLocaleString("en-US")}${compactAmount(form.supply) ? " (" + compactAmount(form.supply).slice(2) + ")" : ""} ${form.symbol || "tokens"}.` : ""}<br /><span style={{ fontWeight: 800, color: "#0F2340" }}>Factory fee: 0.01 ETH</span> per token created. Want launch pool in the same transaction? Use Create Token in the Bundler.</div>
             <button onClick={createToken} disabled={loading} style={{ ...BTN, marginTop: 20, padding: "16px 36px", fontSize: 15, width: "100%" }}>{loading ? "Working..." : "Create Token"}</button>
+          </div>
+        )}
+        {tab === "import" && (
+          <div style={{ marginTop: 20, padding: 24, borderRadius: 24, background: "#fff", border: "1px solid #E2E4E8", boxShadow: "0 12px 32px rgba(15,35,64,0.06)" }}>
+                        {scanning && <div style={{ fontSize: 13, color: "#5B6B82", marginTop: 4, lineHeight: 1.6 }}>{scanMsg}</div>}
+            {!scanning && candidates.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 8 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: "#0F2340" }}>Coins you created outside MerkleFi</div>
+                {candidates.map((c) => (
+                  <div key={c.address} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "1px solid #E2E4E8", background: "#FDFBF6" }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 800, fontSize: 15 }}>{c.name} <span style={{ color: "#2561E5" }}>{c.symbol}</span></div>
+                      <div style={{ fontSize: 12, color: "#687487", wordBreak: "break-all" }}>{c.address}</div>
+                    </div>
+                    <button onClick={() => importCoin(c.address)} disabled={loading} style={BTN}>Import 0.005 ETH</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {!scanning && scanMsg && candidates.length === 0 && <div style={{ fontSize: 13, color: "#5B6B82", lineHeight: 1.6 }}>{scanMsg}</div>}
+            <label style={LABEL}>Or Paste Address Manually</label>
+            <label style={{ ...LABEL, marginTop: 0, display: "none" }}>Token Contract Address</label>
+            <input value={importAddr} onChange={(e) => setImportAddr(e.target.value.trim())} placeholder="0x..." style={INPUT} />
+            <div style={{ fontSize: 12, color: "#687487", marginTop: 14, lineHeight: 1.6 }}>Created your coin somewhere else? Import it once and manage it here like a MerkleFi coin: liquidity, holders, metadata, and more.<br /><span style={{ fontWeight: 800, color: "#0F2340" }}>Import fee: 0.005 ETH</span>, one time. Your connected wallet must be the token owner.</div>
+            <button onClick={() => importCoin()} disabled={loading || !wallet} style={{ ...BTN, marginTop: 20, padding: "16px 36px", fontSize: 15, width: "100%" }}>{loading ? "Working..." : wallet ? "Import Coin" : "Connect Wallet First"}</button>
           </div>
         )}
         {tab === "mine" && coins.length > 0 && !expanded && (
@@ -783,6 +884,7 @@ export default function CoinManagerPage() {
     </div>
   );
 }
+
 
 
 

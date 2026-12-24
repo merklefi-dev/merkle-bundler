@@ -8,7 +8,7 @@ const LINKS = [
   { href: "/bundler", label: "Bundler" },
   { href: "/batch-sender", label: "Batch Sender" },
   { href: "/coin-manager", label: "Coin Manager" },
-  { href: "", label: "Vanity Generator" },
+  { href: "/vanity-generator", label: "Vanity Generator" },
   { href: "/docs", label: "Docs" },
 ];
 

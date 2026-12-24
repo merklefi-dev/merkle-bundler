@@ -2,7 +2,7 @@
 
 MerkleFi Bundler SDK   bundle multiple transactions into one on Arbitrum.
 
-MerkleFi is a router finder and bundler protocol. It finds the best route across multiple DEXes and executes up to 5 user actions in a single transaction through MerkleBundlerV8.
+MerkleFi is a router finder and bundler protocol. It finds the best route across multiple DEXes and executes up to 5 user actions in a single transaction through the MerkleBundler contract.
 
 ## Features
 
@@ -67,22 +67,21 @@ findRoute quotes Uniswap V3, Camelot V3, Camelot V2, Pancake V3, and Sushi V3, t
 
 ## Contracts (Arbitrum Sepolia)
 
-  MerkleBundlerV8: 0x4EaC5DA2c4831521d26b526fe80C51F041e574c4
+  MerkleBundler: 0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565
   Token Factory: 0xC2F679445aa4d950959455B36a490872A4Dbd0d7
-  Paymaster V3: 0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d
+  Paymaster: 0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735
   Treasury: 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426
 
 Adapters are exported as ADAPTERS (UniswapV3, CamelotV3, CamelotV2, PancakeV3, SushiV3). Always use these; unregistered adapters revert.
 
 ## Fees
 
-  Bundle tip: base tip plus a small per action tip, paid in ETH with the transaction
-  Create token fee: charged per CREATE_TOKEN action
-  Swap fee: 0.1%
+  Bundle tip: 0.000005 ETH base plus 0.0000005 ETH per action, paid in ETH with the transaction. You can raise it, never lower it below the minimum.
+  Create token fee: 0.01 ETH per CREATE_TOKEN action
 
 executeBundle reads the current tip and factory fee from the contract, attaches the correct ETH value, and handles token approvals to the bundler for you.
 
 ## Links
 
-  GitHub: https://github.com/merklefi dev
+  GitHub: https://github.com/merklefi-dev
   X: https://x.com/MerkleFI

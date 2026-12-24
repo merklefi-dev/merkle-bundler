@@ -135,8 +135,8 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
         minTip = _minTip;
         baseTip = 0.000005 ether;
         perActionTip = 0.0000005 ether;
-        gasShareBps = 1500;
-        createTokenFee = 0.001 ether;
+        gasShareBps = 0;
+        createTokenFee = 0.01 ether;
     }
 
     function addAdapter(address adapter, string calldata name) external onlyOwner {

@@ -13,7 +13,7 @@ It works for crypto and tokenized stocks in the same flow.
 | Bundle Builder | Up to 5 actions in 1 transaction: send, swap, add/remove liquidity, wrap/unwrap, create token, create pool, vault deposit/withdraw |
 | Coin Creator | Create a token, its pool, and initial liquidity in one click |
 | Coin Manager | Scan every token you created, manage supply, logo, and ownership |
-| Batch Sender | Send to hundreds of addresses, chunked automatically |
+| Batch Sender | Send to thousands of addresses, chunked automatically at 1,000 per transaction |
 | Vanity Generator | Grind a custom wallet address in your browser with CPU and GPU, then upgrade it to pay gas in USDC |
 | SDK | The same execution engine as an npm package for builders and searchers |
 | Gas in USDC | ERC-4337 paymaster plus EIP-7702 delegation, no ETH needed to start |

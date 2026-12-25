@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 export function ScrollReveal() {
   useEffect(() => {
+    if (window.innerWidth < 900) return;
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); } });

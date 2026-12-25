@@ -124,3 +124,22 @@ body, input, select, textarea, button { font-variant-numeric: slashed-zero tabul
   .mf-mobile-menu-item{display:flex;align-items:center;padding:13px 14px;border-radius:10px;text-decoration:none;font-size:15px}
   .mf-mobile-menu-item:hover{background:#EEF3FE}
 }
+
+/* mf-docs-hamburger */
+.mf-docs-hamburger{display:none}
+@media (max-width:900px){
+  .mf-docs-hamburger{display:flex;flex-direction:column;justify-content:center;gap:5px;width:42px;height:42px;margin-top:24px;padding:0 11px;border:1px solid #E2E4E8;border-radius:12px;background:#fff;cursor:pointer}
+  .mf-docs-hamburger span{display:block;height:2px;border-radius:2px;background:#0F2340}
+  .mf-docs-aside{display:none}
+  .mf-docs-aside.open{display:block}
+  .mf-docs-layout{margin-top:20px !important}
+}
+
+/* mf-docs-mobile */
+@media (max-width:900px){
+  .mf-docs-hero{padding:36px 20px 64px !important}
+  .mf-docs-title{font-size:40px !important}
+  .mf-docs-layout{grid-template-columns:1fr !important;gap:24px !important}
+  .mf-docs-nav{position:static !important}
+  .mf-docs-card{padding:24px !important}
+}

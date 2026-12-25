@@ -261,20 +261,21 @@ function CodeBlock({ code }: { code: string }) {
 export default function DocsPage() {
   const groups = Array.from(new Set(SECTIONS.map((s) => s.group)));
   const [openId, setOpenId] = useState<string | null>("what-is-merklefi");
+  const [navOpen, setNavOpen] = useState(false);
   return (
     <div className="mf-docs-hero" style={{ maxWidth: 1280, margin: "0 auto", padding: "64px 32px 96px" }}>
       <p style={{ margin: 0, fontSize: 12, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: "#2561E5" }}>MerkleFi / Docs</p>
-      <h1 style={{ margin: "16px 0 0", fontSize: 64, fontWeight: 800, lineHeight: 1.04, letterSpacing: "-0.03em", color: "#0F2340" }}>Documentation</h1>
+      <h1 className="mf-docs-title" style={{ margin: "16px 0 0", fontSize: 64, fontWeight: 800, lineHeight: 1.04, letterSpacing: "-0.03em", color: "#0F2340" }}>Documentation</h1>
       <p style={{ margin: "20px 0 0", maxWidth: 760, fontSize: 20, lineHeight: 1.7, color: "#687487" }}>The full documentation: what MerkleFi is, the mechanism, every tool in detail, fees, contracts, and copy-paste SDK code for builders.</p>
-      <div style={{ marginTop: 48, display: "grid", gridTemplateColumns: "290px 1fr", gap: 40, alignItems: "start" }}>
-        <aside>
+      <div className="mf-docs-layout" style={{ marginTop: 48, display: "grid", gridTemplateColumns: "290px 1fr", gap: 40, alignItems: "start" }}>
+        <aside className={navOpen ? "mf-docs-aside open" : "mf-docs-aside"}>
           <nav className="mf-docs-nav" style={{ position: "sticky", top: 112, display: "grid", gap: 16, borderRadius: 24, border: "1px solid #E2E4E8", background: "#fff", padding: 16 }}>
             {groups.map((g) => (
               <div key={g}>
                 <p style={{ margin: 0, padding: "0 12px", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: SECTIONS.some((s) => s.group === g && s.id === openId) ? "#2561E5" : "#0F2340" }}>{g}</p>
                 <div style={{ marginTop: 4, display: "grid", gap: 2 }}>
                   {SECTIONS.filter((s) => s.group === g).map((s) => (
-                    <a key={s.id} href={"#" + s.id} onClick={() => setOpenId(s.id)} style={{ borderRadius: 8, padding: "6px 12px", fontSize: 16, fontWeight: openId === s.id ? 800 : 600, color: openId === s.id ? "#fff" : "#687487", background: openId === s.id ? "#2561E5" : "transparent", boxShadow: openId === s.id ? "0 10px 20px rgba(37,97,229,0.28)" : "none", textDecoration: "none" }}>{s.title}</a>
+                    <a key={s.id} href={"#" + s.id} onClick={() => { setOpenId(s.id); setNavOpen(false); }} style={{ borderRadius: 8, padding: "6px 12px", fontSize: 16, fontWeight: openId === s.id ? 800 : 600, color: openId === s.id ? "#fff" : "#687487", background: openId === s.id ? "#2561E5" : "transparent", boxShadow: openId === s.id ? "0 10px 20px rgba(37,97,229,0.28)" : "none", textDecoration: "none" }}>{s.title}</a>
                   ))}
                 </div>
               </div>

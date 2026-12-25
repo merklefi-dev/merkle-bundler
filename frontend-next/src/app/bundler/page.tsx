@@ -1662,7 +1662,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
         </div>
 
         {actions.map((action, idx) => (
-          <div key={action.id} style={{ ...CARD_STYLE, marginTop: 16 }}>
+          <div key={action.id} style={{ ...CARD_STYLE, maxWidth: 860, margin: "16px auto 0" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ display: "flex", alignItems: "center", gap: 12 }}><span style={{ width: 42, height: 42, borderRadius: 12, background: "#EAF0FE", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#2561E5", flexShrink: 0 }}><ActionIcon kind={action.kind} /></span><span><b style={{ fontSize: 17, letterSpacing: "0.02em", display: "block", lineHeight: 1.15 }}>{action.kind.replaceAll("_", " ")}</b><span style={{ fontSize: 12, color: "#687487", fontWeight: 700 }}>Step {idx + 1} of {actions.length}</span></span></span>
               <button onClick={() => removeAction(action.id)} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#E11D48", fontWeight: 700, fontFamily: FONT }}>Remove</button>
@@ -1917,7 +1917,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
           </div>
         ))}
 
-        {actions.length === 0 && !txHash && status && (<div style={{ marginTop: 24, padding: "14px 18px", borderRadius: 16, background: "#F8FAFD", border: "1px solid #E4E7ED", color: "#43536B", fontSize: 13.5, fontWeight: 600, wordBreak: "break-all" }}>{status}</div>)}{"\n        "}{(actions.length > 0 || txHash) && (<div style={{ marginTop: 24, padding: 28, borderRadius: 28, background: "#0F2340", color: "#fff", boxShadow: "0 24px 48px rgba(15,35,64,0.28)" }}>
+        {actions.length === 0 && !txHash && status && (<div style={{ marginTop: 24, padding: "14px 18px", borderRadius: 16, background: "#F8FAFD", border: "1px solid #E4E7ED", color: "#43536B", fontSize: 13.5, fontWeight: 600, wordBreak: "break-all" }}>{status}</div>)}{"\n        "}{(actions.length > 0 || txHash) && (<div style={{ maxWidth: 860, margin: "24px auto 0", padding: 28, borderRadius: 28, background: "#0F2340", color: "#fff", boxShadow: "0 24px 48px rgba(15,35,64,0.28)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={{ fontWeight: 800, fontSize: 20 }}>Bundle Preview</div><span style={{ padding: "6px 12px", borderRadius: 999, background: "rgba(255,255,255,0.1)", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em" }}>{actions.length}/5 ACTIONS</span></div>
           {actions.length === 0 && <div style={{ fontSize: 14, color: "#A9BAD1", marginTop: 10 }}>No actions yet. Add an action above to start building your bundle.</div>}
           {actions.map((a, i) => (

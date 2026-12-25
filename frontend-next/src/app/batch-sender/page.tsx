@@ -343,7 +343,7 @@ export default function BatchSenderPage() {
           <button onClick={connectWallet} style={{ ...btnPrimary, marginTop: 20 }}>Connect Wallet</button>
         )}
 
-        <div className="mf-card" style={{ marginTop: 20, padding: 0, overflow: "hidden" }}>
+        <div className="mf-card" style={{ maxWidth: 860, margin: "20px auto 0", padding: 0, overflow: "hidden" }}>
           <div style={{ padding: "26px 28px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
               <span style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid #E4E7ED", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, flex: "none" }}><IcoCoin /></span>
@@ -360,7 +360,7 @@ export default function BatchSenderPage() {
                   <button key={t.address} onClick={() => { setTokenAddress(t.address); setTokenSymbol(t.symbol); setDecimals(String(t.decimals)); setTokenOpen(false); }} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", border: "none", borderBottom: "1px solid #EEF0F4", padding: "13px 16px", background: tokenAddress.toLowerCase() === t.address.toLowerCase() ? "#EEF3FE" : "#FFFFFF", color: "#0F2340", fontFamily: FONT, cursor: "pointer", textAlign: "left" }}>
                     <span>
                       <span style={{ display: "block", fontSize: 14.5, fontWeight: 800 }}>{t.symbol}</span>
-                      <span style={{ display: "block", fontSize: 12, color: "#8A97AB", fontFamily: "monospace" }}>{t.address.slice(0, 6)}...{t.address.slice(-4)}</span>
+                      <span style={{ display: "block", fontSize: 12, color: "#8A97AB", fontFamily: FONT }}>{t.address.slice(0, 6)}...{t.address.slice(-4)}</span>
                     </span>
                     <span style={{ fontSize: 14.5, fontWeight: 800 }}>{Number(t.balance).toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
                   </button>
@@ -369,7 +369,7 @@ export default function BatchSenderPage() {
             )}
             <div style={{ marginTop: 18 }}>
               <label style={label}>{"\u2316"} Token address</label>
-              <input value={tokenAddress} onChange={(e) => setTokenAddress(e.target.value)} onBlur={loadTokenInfo} placeholder="0x..." style={{ ...input, fontFamily: "monospace", padding: "15px 16px" }} />
+              <input value={tokenAddress} onChange={(e) => setTokenAddress(e.target.value)} onBlur={loadTokenInfo} placeholder="0x..." style={{ ...input, fontFamily: FONT, padding: "15px 16px" }} />
               {tokenSymbol && <p style={hint}>Token: {tokenSymbol} | Decimals auto-detected: {decimals}</p>}
               {balance !== null && <p style={{ ...hint, color: insufficient ? "#D64545" : "#0E9F6E", fontWeight: 800, fontSize: 13.5 }}>Balance: {ethers.formatUnits(balance, Number(decimals))} {tokenSymbol}{insufficient ? " | Insufficient for total" : ""}</p>}
             </div>
@@ -392,7 +392,7 @@ export default function BatchSenderPage() {
               </button>
               <input ref={fileRef} type="file" accept=".csv,.txt" style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ""; }} />
             </div>
-            <textarea value={recipientsRaw} onChange={(e) => setRecipientsRaw(e.target.value)} rows={9} placeholder={"0x...\n0x...,1.5\n0x..."} style={{ ...input, fontFamily: "monospace", resize: "vertical", lineHeight: 1.65, marginTop: 10 }} />
+            <textarea value={recipientsRaw} onChange={(e) => setRecipientsRaw(e.target.value)} rows={9} placeholder={"0x...\n0x...,1.5\n0x..."} style={{ ...input, fontFamily: FONT, resize: "vertical", lineHeight: 1.65, marginTop: 10 }} />
             <p style={hint}>One address per line. Optional amount per line: address,amount{hasCustomAmounts ? " | Custom amounts detected" : ""}</p>
             {parsed.invalid.length > 0 && (
               <p style={{ ...hint, color: "#D64545", fontWeight: 800 }}>

@@ -752,7 +752,7 @@ const report = (delta: number) => {
             </div>
           ))}
         </div>
-        <div id="grind-card" style={{ ...card, marginTop: 20, scrollMarginTop: 96 }}>
+        <div id="grind-card" style={{ ...card, maxWidth: 860, margin: "20px auto 0", scrollMarginTop: 96 }}>
           <div style={{ marginBottom: 20 }}>
             <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#2561E5" }}>VANITY GENERATOR</div>
             <div style={{ marginTop: 6, fontSize: 22, fontWeight: 800, color: "#0F2340" }}>Generate a vanity wallet</div>
@@ -860,12 +860,12 @@ const report = (delta: number) => {
         
 
         
-        <p style={hint}>Vanity is optional. Upgrading an existing wallet keeps your address and balance. An instant wallet is a normal random wallet with no pattern.</p>
+        <p style={{ ...hint, maxWidth: 860, margin: "18px auto 0" }}>Vanity is optional. Upgrading an existing wallet keeps your address and balance. An instant wallet is a normal random wallet with no pattern.</p>
         {connectedAccount && wallets.length > 0 && (
-          <div id="local-wallet-card" style={{ marginTop: 18, scrollMarginTop: 96 }}>
+          <div id="local-wallet-card" style={{ ...card, maxWidth: 860, margin: "18px auto 0", scrollMarginTop: 96 }}>
             <label style={label}>Merkle Local Wallet</label>
             <select
-              style={{ ...input, fontSize: 15, padding: "16px 18px", maxWidth: 720 }}
+              style={{ ...input, fontSize: 15, padding: "16px 18px" }}
               value={existing}
               onChange={(e) => {
                 setActiveLocalWallet(e.target.value); setExisting(e.target.value); setRevealedPk(""); setWalletStatus("Active Merkle local wallet: " + e.target.value);

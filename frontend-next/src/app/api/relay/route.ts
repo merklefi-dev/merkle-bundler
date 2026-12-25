@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CHAIN_ID } from "../../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider } from "../../../lib/rpc";
 import { preflightUserOp } from "../../../lib/preflight";
@@ -10,7 +11,7 @@ const PAYMASTER = "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98";
 const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
 const SMART_ACCOUNT_FACTORY = "0xee11FA48793afBfCCcd2F3a2455DC0846E7fF5c7";
 const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1";
-const CHAIN_ID = 421614;
+
 
 const PRIORITY_FORWARD_BPS = 10000n;
 

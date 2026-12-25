@@ -1,7 +1,8 @@
 import { ethers } from "ethers";
+import { CHAIN_ID } from "./chain";
 
 export const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1";
-export const CHAIN_ID = 421614;
+export 
 const LEGACY_PK_KEY = "merklefi_local_wallet_pk";
 const LEGACY_LIST_KEY = "merklefi_local_wallets";
 const META_KEY = "merklefi_local_wallets_v2";

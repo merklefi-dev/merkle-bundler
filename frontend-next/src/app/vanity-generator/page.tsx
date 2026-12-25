@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CHAIN_ID, EXPLORER } from "../../lib/chain";
 import { ethers } from "ethers";
 import { keccak_256 } from "@noble/hashes/sha3";
 import { getLocalWallet, getLocalWallets, importLocalWallet, setActiveLocalWallet, removeLocalWallet, signAuthorization, getLocalWalletPrivateKey, isLocalWalletUnlocked, getActiveLocalWalletAddress, MERKLE_IMPL_V2, type LocalWalletEntry } from "../../lib/merkleWallet";
@@ -21,7 +22,7 @@ const REGISTRY_ABI = [
   "function creditBalance(address user, uint8 tier) view returns (uint256 available, uint256 reservedCount)",
 ];
 async function fetchRegistryCredits(address: string): Promise<Record<number, number>> {
-  const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
+  const provider = makeProvider();
   const registry = new ethers.Contract(VANITY_REGISTRY, REGISTRY_ABI, provider);
   const credits: Record<number, number> = { 5: 0, 6: 0, 7: 0, 8: 0 };
   for (const tier of [5, 6, 7, 8]) {
@@ -31,7 +32,7 @@ async function fetchRegistryCredits(address: string): Promise<Record<number, num
   return credits;
 }
 const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
-const CHAIN_ID = 421614;
+
 const PRICE_USD: Record<number, number> = { 3: 0, 4: 0, 5: 29, 6: 79, 7: 129, 8: 299 };
 
 function tierForBalance(balance: number): number {
@@ -217,7 +218,7 @@ export default function VanityGeneratorPage() {
           try { localStorage.setItem("merklefi_vanity_credits_by_tier", JSON.stringify(merged)); } catch {}
           setCreditsByTier(merged);
         } catch {}
-        const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
+        const provider = makeProvider();
         const latest = await provider.getBlockNumber();
         const topic = ethers.id("Transfer(address,address,uint256)");
         const fromTopic = ethers.zeroPadValue(payer, 32);
@@ -426,7 +427,7 @@ export default function VanityGeneratorPage() {
       if (owner && owner.toLowerCase() !== accounts[0].toLowerCase()) { setStatus("This saved progress belongs to a different wallet. Connect that wallet to resume."); return; }
       if (!owner) { try { localStorage.setItem("merklefi_vanity_owner", accounts[0]); } catch {} }
       try {
-        const readProvider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
+        const readProvider = makeProvider();
         const readRegistry = new ethers.Contract(VANITY_REGISTRY, REGISTRY_ABI, readProvider);
         const [avail, reservedCount] = await readRegistry.creditBalance(accounts[0], len);
         const reservedTier = Number(localStorage.getItem("merklefi_vanity_reserved_tier") || "0");
@@ -878,7 +879,7 @@ const report = (delta: number) => {
             {!delegatedMap[existing.toLowerCase()] && <p style={{ ...hint, fontSize: 14, marginTop: 12 }}>This wallet upgrades to a Smart Wallet automatically on its first bundle in the bundler. One transaction in the bundle is enough, and gas is paid in USDC.</p>}
             <div style={{ marginTop: 12, border: "1px solid #E4E7ED", borderRadius: 14, background: "#F8FAFD", padding: "16px 18px", fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 15, fontWeight: 700, color: "#0F2340", wordBreak: "break-all" }}>
               <div>{existing}</div>
-              {upgradeTx && <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700 }}><span style={{ color: "#687487" }}>Upgrade tx: </span><a href={"https://sepolia.arbiscan.io/tx/" + upgradeTx} target="_blank" rel="noreferrer" style={{ color: "#2561E5", textDecoration: "none" }}>{upgradeTx.slice(0, 10)}...{upgradeTx.slice(-8)}</a></div>}
+              {upgradeTx && <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700 }}><span style={{ color: "#687487" }}>Upgrade tx: </span><a href={EXPLORER + "/tx/" + upgradeTx} target="_blank" rel="noreferrer" style={{ color: "#2561E5", textDecoration: "none" }}>{upgradeTx.slice(0, 10)}...{upgradeTx.slice(-8)}</a></div>}
               {revealedPk && (
                 <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #E4E7ED" }}>
                   <div style={{ fontFamily: "inherit", fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#B42318", marginBottom: 4 }}>PRIVATE KEY - NEVER SHARE THIS</div>

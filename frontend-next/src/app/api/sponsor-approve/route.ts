@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CHAIN_ID } from "../../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider } from "../../../lib/rpc";
 
@@ -54,13 +55,13 @@ export async function POST(req: Request) {
       const a = body.authorization;
       const authNonce = Number(a.nonce);
       const currentNonce = await provider.getTransactionCount(userOp.sender);
-      const authRlp = ethers.encodeRlp([ethers.toBeHex(421614), MERKLE_IMPL_V2, authNonce === 0 ? "0x" : ethers.toBeHex(authNonce)]);
+      const authRlp = ethers.encodeRlp([ethers.toBeHex(CHAIN_ID), MERKLE_IMPL_V2, authNonce === 0 ? "0x" : ethers.toBeHex(authNonce)]);
       const digest = ethers.keccak256(ethers.concat(["0x05", authRlp]));
       const recovered = ethers.recoverAddress(digest, { r: String(a.r || ""), s: String(a.s || ""), v: Number(a.yParity) + 27 });
       if (code !== "0x" || authNonce !== currentNonce || recovered.toLowerCase() !== userOp.sender.toLowerCase()) {
         return NextResponse.json({ error: "invalid pending upgrade authorization" }, { status: 400 });
       }
-      authorizationList = [{ chainId: 421614, address: MERKLE_IMPL_V2, nonce: authNonce, signature: { r: String(a.r), s: String(a.s), yParity: Number(a.yParity) } }];
+      authorizationList = [{ chainId: CHAIN_ID, address: MERKLE_IMPL_V2, nonce: authNonce, signature: { r: String(a.r), s: String(a.s), yParity: Number(a.yParity) } }];
     } else if (impl.toLowerCase() !== MERKLE_IMPL_V2.toLowerCase()) {
       return NextResponse.json({ error: "sender not delegated to Merkle7702Account" }, { status: 400 });
     }

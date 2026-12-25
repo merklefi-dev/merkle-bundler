@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { CHAIN_ID, EXPLORER } from "../../../lib/chain";
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Explorer API key not configured" }, { status: 500 });
   }
   const url =
-    "https://api.etherscan.io/v2/api?chainid=421614&module=account&action=tokentx&address=" +
+    "https://api.etherscan.io/v2/api?chainid=" + CHAIN_ID + "&module=account&action=tokentx&address=" +
     address +
     "&page=1&offset=1000&sort=desc&apikey=" +
     key;

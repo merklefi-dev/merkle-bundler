@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { EXPLORER, BLOCKSCOUT } from "../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider } from "../../lib/rpc";
 import { getActiveLocalWalletAddress, isLocalWalletUnlocked } from "../../lib/merkleWallet";
@@ -121,7 +122,7 @@ export default function CoinManagerPage() {
       } catch { setPools((st) => ({ ...st, [expanded]: [] })); }
       try {
         loadLpPositions(coin); loadTopHolders(coin);
-        const res = await fetch("https://arbitrum-sepolia.blockscout.com/api/v2/tokens/" + coin.address);
+        const res = await fetch(BLOCKSCOUT + "/api/v2/tokens/" + coin.address);
         const data = await res.json();
         if (data.holders_count !== undefined) setHolders((st) => ({ ...st, [expanded]: Number(data.holders_count) }));
       } catch { }
@@ -370,7 +371,7 @@ export default function CoinManagerPage() {
   }
   async function loadTopHolders(coin: Coin) {
     try {
-      const res = await fetch("https://arbitrum-sepolia.blockscout.com/api/v2/tokens/" + coin.address + "/holders");
+      const res = await fetch(BLOCKSCOUT + "/api/v2/tokens/" + coin.address + "/holders");
       if (!res.ok) throw new Error("api");
       const data = await res.json();
       const supply = ethers.parseUnits(coin.supply || "0", coin.decimals);
@@ -429,7 +430,7 @@ export default function CoinManagerPage() {
     setLoading(true);
     setStatus("Fetching holders of " + coin.symbol + "...");
     try {
-      const base = "https://arbitrum-sepolia.blockscout.com/api/v2/tokens/" + coin.address + "/holders";
+      const base = BLOCKSCOUT + "/api/v2/tokens/" + coin.address + "/holders";
       const holders: [string, bigint][] = [];
       let url: string | null = base;
       while (url) {
@@ -701,7 +702,7 @@ export default function CoinManagerPage() {
                 <div><div style={{ color: "#687487", fontSize: 12, fontWeight: 700 }}>Market Cap</div><div style={{ fontWeight: 800 }}>{(best.price * Number(coin.supply)).toLocaleString("en-US", { maximumFractionDigits: 2 })} {best.pair}</div></div>
               </>) : null; })()}
             </div>
-            <div style={{ marginTop: 12 }}><a href={"https://sepolia.arbiscan.io/token/" + coin.address} target="_blank" rel="noreferrer" style={{ ...BTN2, textDecoration: "none" }}>Explorer</a></div>
+            <div style={{ marginTop: 12 }}><a href={EXPLORER + "/token/" + coin.address} target="_blank" rel="noreferrer" style={{ ...BTN2, textDecoration: "none" }}>Explorer</a></div>
             </>
             {secHead(coin, "liquidity", "Liquidity")}
             {secOpen(coin, "liquidity") && (<>
@@ -717,7 +718,7 @@ export default function CoinManagerPage() {
                 <span style={{ fontWeight: 800 }}>{coin.symbol} / {pl.pair}</span>
                 <span style={{ padding: "4px 10px", borderRadius: 999, background: "#EAF0FE", color: "#2561E5", fontSize: 11, fontWeight: 800 }}>{pl.fee / 10000}% fee</span>
                 <span style={{ color: "#687487" }}>{pl.price.toPrecision(4)} {pl.pair} per {coin.symbol}</span>
-                <a href={"https://sepolia.arbiscan.io/address/" + pl.pool} target="_blank" rel="noreferrer" style={{ marginLeft: "auto", color: "#2561E5", fontWeight: 800, textDecoration: "none", fontSize: 13 }}>Pool {pl.pool.slice(0, 6)}...{pl.pool.slice(-4)}</a>
+                <a href={EXPLORER + "/address/" + pl.pool} target="_blank" rel="noreferrer" style={{ marginLeft: "auto", color: "#2561E5", fontWeight: 800, textDecoration: "none", fontSize: 13 }}>Pool {pl.pool.slice(0, 6)}...{pl.pool.slice(-4)}</a>
               </div>
             ))}            {(lpPos[coin.address] || []).map((pos) => (
               <div key={pos.tokenId} style={{ marginTop: 12, padding: "14px 16px", borderRadius: 16, background: "#FFFFFF", border: "1px solid #BFDBFE", fontSize: 14 }}>
@@ -781,7 +782,7 @@ export default function CoinManagerPage() {
                   return (
                     <div key={h.addr} style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 16px", background: i % 2 ? "#FDFBF6" : "#FFFFFF", borderBottom: i < topHolders[coin.address].length - 1 ? "1px solid #EEF0F3" : "none", fontSize: 13, flexWrap: "wrap" }}>
                       <span style={{ fontWeight: 800, color: "#687487", width: 24 }}>{i + 1}</span>
-                      <a href={"https://sepolia.arbiscan.io/address/" + h.addr} target="_blank" rel="noreferrer" style={{ color: "#0F2340", fontWeight: 700, textDecoration: "none" }}>{h.addr.slice(0, 6)}...{h.addr.slice(-4)}</a>
+                      <a href={EXPLORER + "/address/" + h.addr} target="_blank" rel="noreferrer" style={{ color: "#0F2340", fontWeight: 700, textDecoration: "none" }}>{h.addr.slice(0, 6)}...{h.addr.slice(-4)}</a>
                       {tag && <span style={{ padding: "2px 9px", borderRadius: 999, background: "#EAF0FE", color: "#2561E5", fontSize: 11, fontWeight: 800 }}>{tag}</span>}
                       <span style={{ marginLeft: "auto", fontWeight: 800 }}>{h.amt} {coin.symbol}</span>
                       <span style={{ color: h.pct >= 20 && !tag ? "#B42318" : "#687487", fontWeight: 800, width: 64, textAlign: "right" }}>{h.pct > 0 && h.pct < 0.01 ? "<0.01%" : h.pct.toFixed(2) + "%"}</span>

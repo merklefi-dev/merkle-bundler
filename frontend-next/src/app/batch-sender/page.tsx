@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { makeProvider } from "../../lib/rpc";
+import { CHAIN_ID, EXPLORER, BLOCKSCOUT } from "../../lib/chain";
 import { ethers } from "ethers";
 import { FONT, PAGE, CONTAINER, HERO_TITLE, HERO_DESC, CARD, INPUT, LABEL, HINT, BTN_PRIMARY_BLOCK, BTN_OUTLINE_BLOCK } from "../../lib/ui";
 
 const BATCH_SENDER = "0xf36C746870e188a6F2CEB4F2eed0c4d9f1bF57b8";
 const FEE_PER_RECIPIENT = ethers.parseEther("0.000005");
-const ARBITRUM_SEPOLIA_CHAIN_ID = 421614;
+const ARBITRUM_SEPOLIA_CHAIN_ID = CHAIN_ID;
 const MAX_PER_CHUNK = 1000;
 
 
@@ -94,7 +96,7 @@ export default function BatchSenderPage() {
     setTokenAddress(token);
     (async () => {
       try {
-        const rpc = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
+        const rpc = makeProvider();
         const t = new ethers.Contract(token, ERC20_ABI, rpc);
         const [d, sym] = await Promise.all([t.decimals(), t.symbol()]);
         setDecimals(String(d));
@@ -102,7 +104,7 @@ export default function BatchSenderPage() {
       } catch {}
       if (q.get("holders") !== "1") return;
       try {
-        const base = "https://arbitrum-sepolia.blockscout.com/api/v2/tokens/" + token + "/holders";
+        const base = BLOCKSCOUT + "/api/v2/tokens/" + token + "/holders";
         const addrs: string[] = [];
         let url: string | null = base;
         while (url) {
@@ -150,7 +152,7 @@ export default function BatchSenderPage() {
 
   async function refreshBalance(owner: string, tokenAddr: string) {
     try {
-      const rpc = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
+      const rpc = makeProvider();
       const t = new ethers.Contract(ethers.getAddress(tokenAddr), ERC20_ABI, rpc);
       const [bal, allow] = await Promise.all([t.balanceOf(owner), t.allowance(owner, BATCH_SENDER)]);
       setBalance(BigInt(bal));
@@ -172,7 +174,7 @@ export default function BatchSenderPage() {
     if (chainId !== ARBITRUM_SEPOLIA_CHAIN_ID) { setWalletTokens([]); setBalance(null); setAllowance(null); return; }
     if (!wallet) { setWalletTokens([]); return; }
     setLoadingTokens(true);
-    fetch("https://arbitrum-sepolia.blockscout.com/api/v2/addresses/" + wallet + "/token-balances")
+    fetch(BLOCKSCOUT + "/api/v2/addresses/" + wallet + "/token-balances")
       .then((r) => r.json())
       .then((rows) => {
         const list = (Array.isArray(rows) ? rows : [])
@@ -190,7 +192,7 @@ export default function BatchSenderPage() {
     if (!eth) { setError("No wallet found. Install MetaMask first."); return; }
     await (eth as any).request({ method: "eth_requestAccounts" }); const provider = new ethers.BrowserProvider(eth as ethers.Eip1193Provider); const network = await provider.getNetwork();
     if (Number(network.chainId) !== ARBITRUM_SEPOLIA_CHAIN_ID) {
-      setError("Switch wallet to Arbitrum Sepolia (421614) first.");
+      setError("Switch wallet to Arbitrum Sepolia (CHAIN_ID) first.");
       return;
     }
     const signer = await provider.getSigner();
@@ -200,7 +202,7 @@ export default function BatchSenderPage() {
   async function loadTokenInfo() {
     if (!ethers.isAddress(tokenAddress)) return;
     try {
-      const rpc = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
+      const rpc = makeProvider();
       const token = new ethers.Contract(ethers.getAddress(tokenAddress), ERC20_ABI, rpc);
       const [d, s] = await Promise.all([token.decimals(), token.symbol()]);
       setDecimals(String(d));
@@ -269,7 +271,7 @@ export default function BatchSenderPage() {
       await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x66eee" }] });
       return true;
     } catch {
-      setError("Wrong network. Switch wallet to Arbitrum Sepolia (421614) first.");
+      setError("Wrong network. Switch wallet to Arbitrum Sepolia (CHAIN_ID) first.");
       return false;
     }
   }

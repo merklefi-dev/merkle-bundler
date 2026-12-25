@@ -1,3 +1,4 @@
+import { EXPLORER } from "../lib/chain";
 const contracts = [
   { name: "MerkleBundler", address: "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565", code: true },
   { name: "TokenFactory", address: "0xC2F679445aa4d950959455B36a490872A4Dbd0d7", code: true },
@@ -33,7 +34,7 @@ export function Footer() {
           </p>
           <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
             {contracts.map((c) => (
-              <a key={c.name} href={`https://sepolia.arbiscan.io/address/${c.address}${c.code ? "#code" : ""}`}
+              <a key={c.name} href={`${EXPLORER}/address/${c.address}${c.code ? "#code" : ""}`}
                 target="_blank" rel="noopener noreferrer"
                 style={{ fontWeight: 600, color: "#0F2340", textDecoration: "none" }}>
                 {c.name} <span style={{ fontWeight: 400, color: "#687487" }}>{c.address}</span>

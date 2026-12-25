@@ -8,6 +8,7 @@ declare global {
 }
 
 import { useState, useEffect, useRef } from "react";
+import { CHAIN_ID, EXPLORER } from "../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider, rpcSend } from "../../lib/rpc";
 import { getLocalWallet, getActiveLocalWalletAddress, signAuthorization } from "../../lib/merkleWallet";
@@ -1291,7 +1292,7 @@ export default function BundlerPage() {
               const gasLimitsA = ethers.zeroPadValue(ethers.toBeHex((BigInt(100000) << BigInt(128)) | BigInt(100000)), 32);
               const gasFeesA = ethers.zeroPadValue(ethers.toBeHex((priorityFee << BigInt(128)) | maxFee), 32);
               const sigA = await signer.signTypedData(
-                { name: "Merkle7702Account", version: "1", chainId: 421614, verifyingContract: MERKLE_IMPL_V2 },
+                { name: "Merkle7702Account", version: "1", chainId: CHAIN_ID, verifyingContract: MERKLE_IMPL_V2 },
                 { UserOperation: [
                   { name: "sender", type: "address" },
                   { name: "nonce", type: "uint256" },
@@ -1343,7 +1344,7 @@ export default function BundlerPage() {
           const userOp: any = [actor, nonce, "0x", callData, accountGasLimits, BigInt(35000), gasFees, paymasterAndData, "0x"];
           userOp[8] = isMetaMaskDelegated
             ? await signer.signTypedData(
-                { name: "EIP7702StatelessDeleGator", version: "1", chainId: 421614, verifyingContract: actor },
+                { name: "EIP7702StatelessDeleGator", version: "1", chainId: CHAIN_ID, verifyingContract: actor },
                 { PackedUserOperation: [
                   { name: "sender", type: "address" },
                   { name: "nonce", type: "uint256" },
@@ -1358,7 +1359,7 @@ export default function BundlerPage() {
                 { sender: actor, nonce, initCode: "0x", callData, accountGasLimits, preVerificationGas: BigInt(35000), gasFees, paymasterAndData, entryPoint: ENTRYPOINT_V07 }
               )
             : await signer.signTypedData(
-                { name: "Merkle7702Account", version: "1", chainId: 421614, verifyingContract: MERKLE_IMPL_V2 },
+                { name: "Merkle7702Account", version: "1", chainId: CHAIN_ID, verifyingContract: MERKLE_IMPL_V2 },
                 { UserOperation: [
                   { name: "sender", type: "address" },
                   { name: "nonce", type: "uint256" },
@@ -1946,12 +1947,12 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
           </div>
           {accountMode === "SMART" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(37,97,229,0.12)", border: "1px solid rgba(37,97,229,0.35)", color: "#D7E3F5", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Pay gas in USDC with a Merkle local wallet</div><div>External wallets cannot delegate to MerkleFi yet, so USDC gas is available through the Merkle local wallet. With this wallet, use EOA mode and pay gas in ETH.</div><button onClick={async () => { const rpcProvider = makeProvider(); const code = await rpcProvider.getCode(wallet); const impl = code.startsWith("0xef0100") ? "0x" + code.slice(8) : ""; setDelegatedImpl(impl); setStatus(impl ? "This wallet is delegated, but not to MerkleFi. USDC gas needs a Merkle local wallet." : "This wallet is not delegated. Use EOA mode here, or switch to a Merkle local wallet for USDC gas."); }} style={{ marginTop: 10, background: "#2561E5", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Check again</button></div>}
           {status && <div style={{ marginTop: 16, fontSize: 13, wordBreak: "break-all", padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", color: "#D7E3F5", lineHeight: 1.55 }}>{status}</div>}
-                    {txHash && <div style={{ marginTop: 6, fontSize: 13, wordBreak: "break-all" }}>Tx: <a href={`https://sepolia.arbiscan.io/tx/${txHash}`} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700 }}>{txHash}</a></div>}
+                    {txHash && <div style={{ marginTop: 6, fontSize: 13, wordBreak: "break-all" }}>Tx: <a href={`${EXPLORER}/tx/${txHash}`} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700 }}>{txHash}</a></div>}
           {(result.token || result.pool || result.lpId) && (
             <div style={{ marginTop: 14, padding: "14px 16px", borderRadius: 14, background: "rgba(37,97,229,0.14)", border: "1px solid rgba(37,97,229,0.4)", fontSize: 13, lineHeight: 1.9 }}>
               <div style={{ fontWeight: 800, marginBottom: 4 }}>Bundle Result</div>
-              {result.token && <div>Token: <a href={"https://sepolia.arbiscan.io/token/" + result.token} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700, wordBreak: "break-all" }}>{result.token}</a> <button onClick={() => navigator.clipboard.writeText(result.token || "")} style={{ marginLeft: 6, padding: "2px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>}
-              {result.pool && <div>Pool: <a href={"https://sepolia.arbiscan.io/address/" + result.pool} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700, wordBreak: "break-all" }}>{result.pool}</a> <button onClick={() => navigator.clipboard.writeText(result.pool || "")} style={{ marginLeft: 6, padding: "2px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>}
+              {result.token && <div>Token: <a href={EXPLORER + "/token/" + result.token} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700, wordBreak: "break-all" }}>{result.token}</a> <button onClick={() => navigator.clipboard.writeText(result.token || "")} style={{ marginLeft: 6, padding: "2px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>}
+              {result.pool && <div>Pool: <a href={EXPLORER + "/address/" + result.pool} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700, wordBreak: "break-all" }}>{result.pool}</a> <button onClick={() => navigator.clipboard.writeText(result.pool || "")} style={{ marginLeft: 6, padding: "2px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>}
               {result.lpId && <div>LP Position ID: <span style={{ fontWeight: 800 }}>#{result.lpId}</span></div>}
             </div>
           )}

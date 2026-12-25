@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 const LINKS = [
   { href: "/landing.html", label: "Home" },
@@ -14,29 +15,38 @@ const LINKS = [
 
 export function NavLinks() {
   const pathname = usePathname() || "";
+  const [open, setOpen] = useState(false);
   if (pathname.startsWith("/docs")) return null;
   return (
     <>
-      {LINKS.map((l) => {
-        if (l.href === "") {
+      <span className="mf-nav-links">
+        {LINKS.map((l) => {
+          const active = pathname.startsWith(l.href);
           return (
-            <span key={l.label} style={{ color: "#687487", fontWeight: 700, whiteSpace: "nowrap", opacity: 0.55, display: "flex", alignItems: "center", gap: 6 }}>
+            <Link key={l.href} href={l.href} style={{ color: active ? "#2561E5" : "#687487", fontWeight: active ? 800 : 700, textDecoration: "none", whiteSpace: "nowrap" }}>
               {l.label}
-              <span style={{ fontSize: 10, fontWeight: 800, color: "#2561E5", background: "#EEF3FE", padding: "2px 7px", borderRadius: 999 }}>SOON</span>
-            </span>
+            </Link>
           );
-        }
-        const active = pathname.startsWith(l.href);
-        return (
-          <Link
-            key={l.href}
-            href={l.href}
-            style={{ color: active ? "#2561E5" : "#687487", fontWeight: active ? 800 : 700, textDecoration: "none", whiteSpace: "nowrap" }}
-          >
-            {l.label}
-          </Link>
-        );
-      })}
+        })}
+      </span>
+      <button className="mf-hamburger" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
+        <span />
+        <span />
+        <span />
+      </button>
+      {open && (
+        <div className="mf-mobile-menu">
+          {LINKS.map((l) => {
+            const active = pathname.startsWith(l.href);
+            return (
+              <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="mf-mobile-menu-item" style={{ color: active ? "#2561E5" : "#0F2340", fontWeight: active ? 800 : 700 }}>
+                {l.label}
+                {active && <span style={{ marginLeft: "auto", color: "#2561E5", fontWeight: 900 }}>{"\u2713"}</span>}
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }

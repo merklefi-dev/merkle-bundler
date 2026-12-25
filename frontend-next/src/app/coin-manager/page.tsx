@@ -206,10 +206,10 @@ export default function CoinManagerPage() {
       }
     }
     const onChanged = (a: string[]) => { if (a[0]) { setWallet(ethers.getAddress(a[0])); setExpanded(""); load(a[0]); } };
-    eth.on?.("accountsChanged", onChanged);
+    eth?.on?.("accountsChanged", onChanged);
     const onWallet = (e: Event) => { const a = (e as CustomEvent).detail; if (a) { setWallet(ethers.getAddress(a)); load(a); } };
     window.addEventListener("merklefi:wallet", onWallet);
-    return () => { eth.removeListener?.("accountsChanged", onChanged); window.removeEventListener("merklefi:wallet", onWallet); };
+    return () => { eth?.removeListener?.("accountsChanged", onChanged); window.removeEventListener("merklefi:wallet", onWallet); };
   }, []);
   async function act(label: string, fn: (c: ethers.Contract) => Promise<any>, coin: Coin) {
     setLoading(true);

@@ -743,12 +743,12 @@ const report = (delta: number) => {
           <button style={btnPrimary} onClick={() => document.getElementById("grind-card")?.scrollIntoView({ behavior: "smooth", block: "start" })}>No wallet yet, generate a vanity wallet</button>
         </div>
         <div style={{ marginTop: 14, display: "flex", gap: 12, alignItems: "flex-start", padding: "14px 16px", borderRadius: 16, background: "#FFFFFF", border: "1px solid #E4E7ED", borderLeft: "3px solid #2561E5" }}><span style={{ flexShrink: 0, width: 20, height: 20, borderRadius: 999, background: "#EEF3FE", color: "#2561E5", fontSize: 12, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 1 }}>i</span><div><div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#5B6B82" }}>HOW UPGRADE WORKS</div><div style={{ marginTop: 4, fontSize: 13.5, color: "#43536B", lineHeight: 1.6 }}>Run your first bundle in the Bundler, even a single transaction, and your wallet upgrades automatically so gas can be paid in USDC.</div></div></div>
-        <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+        <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
           {[["1", "Generate a local wallet", "Create a free instant wallet above, or grind a vanity address. Save your private key, it lives only in your browser."], ["2", "Fund it with USDC", "Send USDC to the wallet. Gas, tip, and fees are charged in USDC, no ETH needed."], ["3", "Connect in the Bundler", "Open the Bundler and connect your Merkle Local Wallet from the wallet menu. The upgrade to paymaster only works with the local wallet connected."], ["4", "Enable USDC gas payment", "Add at least one action, then click Enable USDC gas payment. Your first bundle runs and the wallet upgrades to the paymaster in the same transaction."]].map(([n, title, body]) => (
-            <div key={n} style={{ padding: "16px 18px", borderRadius: 16, background: "#FFFFFF", border: "1px solid #E4E7ED" }}>
-              <div style={{ width: 26, height: 26, borderRadius: 999, background: "#0F2340", color: "#fff", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{n}</div>
-              <div style={{ marginTop: 10, fontSize: 14.5, fontWeight: 800, color: "#0F2340" }}>{title}</div>
-              <div style={{ marginTop: 5, fontSize: 13, color: "#5B6B82", lineHeight: 1.6 }}>{body}</div>
+            <div key={n} style={{ padding: 24, borderRadius: 24, background: "#FFFFFF", border: "1px solid #E2E4E8" }}>
+              <div style={{ width: 44, height: 44, borderRadius: 999, background: "#FFFFFF", border: "1px solid #E4E7ED", color: "#2561E5", fontSize: 16, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{n}</div>
+              <div style={{ marginTop: 16, fontSize: 17, fontWeight: 800, color: "#0F2340" }}>{title}</div>
+              <div style={{ marginTop: 8, fontSize: 14.5, color: "#687487", lineHeight: 1.65 }}>{body}</div>
             </div>
           ))}
         </div>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CONTRACTS } from "../../lib/contracts";
+import { USDC_ADDRESS } from "../../lib/chain";
 import { CHAIN_ID, EXPLORER } from "../../lib/chain";
 import { ethers } from "ethers";
 import { keccak_256 } from "@noble/hashes/sha3";
@@ -11,8 +13,8 @@ import { FONT, CARD, INPUT, LABEL, HINT, BTN_PRIMARY_BLOCK, BTN_OUTLINE_BLOCK } 
 
 
 const MAX_PATTERN = 8;
-const TREASURY = "0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426";
-const VANITY_REGISTRY = "0xbb0697c3EDa56D60b440719c30BFb1685d582367";
+const TREASURY = CONTRACTS.treasury;
+const VANITY_REGISTRY = CONTRACTS.vanityRegistry;
 const REGISTRY_ABI = [
   "function buyCreditUsdc(uint8 tier)",
   "function buyCreditEth(uint8 tier) payable",
@@ -31,7 +33,7 @@ async function fetchRegistryCredits(address: string): Promise<Record<number, num
   }
   return credits;
 }
-const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
+const USDC = USDC_ADDRESS;
 
 const PRICE_USD: Record<number, number> = { 3: 0, 4: 0, 5: 29, 6: 79, 7: 129, 8: 299 };
 

@@ -34,3 +34,6 @@ Thumbs.db
 _archive/
 recipients.txt
 *.bak
+
+.vercel
+.env*

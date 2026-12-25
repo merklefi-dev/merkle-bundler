@@ -1,10 +1,12 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { CONTRACTS } from "../../../lib/contracts";
+import { USDC_ADDRESS } from "../../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider } from "../../../lib/rpc";
 
 const DELEGATION_MANAGER = "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3";
-const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
-const TREASURY = "0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426";
+const USDC = USDC_ADDRESS;
+const TREASURY = CONTRACTS.treasury;
 const FEE_USDC = "0.01";
 
 const store: Map<string, { context: string; expiry: number }> =

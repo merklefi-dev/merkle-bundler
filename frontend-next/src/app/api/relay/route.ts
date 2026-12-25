@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { CONTRACTS } from "../../../lib/contracts";
 import { CHAIN_ID } from "../../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider } from "../../../lib/rpc";
@@ -6,9 +7,9 @@ import { preflightUserOp } from "../../../lib/preflight";
 
 const ENTRYPOINT_V06 = "0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789";
 const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
-const PAYMASTER_LEGACY = "0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d";
-const PAYMASTER = "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98";
-const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
+const PAYMASTER_LEGACY = CONTRACTS.paymasterLegacy;
+const PAYMASTER = CONTRACTS.paymaster;
+const BUNDLER = CONTRACTS.bundler;
 const SMART_ACCOUNT_FACTORY = "0xee11FA48793afBfCCcd2F3a2455DC0846E7fF5c7";
 const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1";
 

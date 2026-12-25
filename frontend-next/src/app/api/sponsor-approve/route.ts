@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
+import { CONTRACTS } from "../../../lib/contracts";
+import { USDC_ADDRESS } from "../../../lib/chain";
 import { CHAIN_ID } from "../../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider } from "../../../lib/rpc";
 
 const ENTRY_POINT = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
 const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1";
-const PAYMASTER = "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98";
-const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
-const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
+const PAYMASTER = CONTRACTS.paymaster;
+const BUNDLER = CONTRACTS.bundler;
+const USDC = USDC_ADDRESS;
 const BATCH_MODE = "0x01" + "00".repeat(31);
 
 const sponsored = new Set<string>();

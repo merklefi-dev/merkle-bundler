@@ -8,19 +8,22 @@ declare global {
 }
 
 import { useState, useEffect, useRef } from "react";
+import { CONTRACTS } from "../../lib/contracts";
+import { USDC_ADDRESS, WETH_ADDRESS } from "../../lib/chain";
+import { USDC_DECIMALS } from "../../lib/chain";
 import { CHAIN_ID, EXPLORER } from "../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider, rpcSend } from "../../lib/rpc";
 import { getLocalWallet, getActiveLocalWalletAddress, signAuthorization } from "../../lib/merkleWallet";
 import { FONT, CARD, INPUT, LABEL, BTN_OUTLINE } from "../../lib/ui";
 
-const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
-const FACTORY = "0xC2F679445aa4d950959455B36a490872A4Dbd0d7";
+const BUNDLER = CONTRACTS.bundler;
+const FACTORY = CONTRACTS.tokenFactory;
 
-const WETH = "0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a";
+const WETH = WETH_ADDRESS;
 const NEW_TOKEN = "0x0000000000000000000000000000000000000001";
-const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
-const NVDAX = "0x0F19989b827Bc031e68ac5D06642BfB118800EFA";
+const USDC = USDC_ADDRESS;
+const NVDAX = CONTRACTS.nvdax;
 
 const KNOWN_TOKENS = [WETH, USDC, NVDAX];
 const PINNED = new Set([WETH.toLowerCase(), USDC.toLowerCase(), NVDAX.toLowerCase()]);
@@ -28,14 +31,14 @@ const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 const SLIPPAGE_OPTIONS = ["0.1", "0.3", "0.5", "1"];
 
 const ADAPTERS = {
-  UniswapV3: "0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23",
+  UniswapV3: CONTRACTS.uniAdapter,
   CamelotV3: "0xc74f2B33D9B1A8E00c3178FFe2AbbE88f617cD30",
   CamelotV2: "0xBe65710Afb2461A63A45749a78b4623F1d0B1918",
   PancakeV3: "0xAbcC685Ef8DfadAF296120df56f680C6c6a39062",
   SushiV3: "0x16672cAA148BAf917c8ccF2A403A18049CF87193",
 } as const;
 
-const UNI_QUOTER = "0x2779a0CC1c3e0E44D2542EC3e79e3864Ae93Ef0B";
+const UNI_QUOTER = CONTRACTS.uniQuoter;
 const CAMELOT_V3_QUOTER = "0xe49ef2F48539EA7498605CC1B3a242042cb5FC83";
 const CAMELOT_V2_ROUTER = "0xCDe540d7eAFE3678e6fFa8A83cD7A2e1C0d25e1b0";
 const FEE_TIERS = [100, 500, 3000, 10000];
@@ -78,7 +81,7 @@ const PM_ABI = [
   "function decreaseLiquidity((uint256 tokenId,uint128 liquidity,uint256 amount0Min,uint256 amount1Min,uint256 deadline) params) returns (uint256 amount0,uint256 amount1)",
 ];
 const ADAPTER_PM_ABI = ["function positionManager() view returns (address)"];
-const VAULT_ABI = ["function asset() view returns (address)", "function decimals() view returns (uint8)", "function symbol() view returns (string)", "function balanceOf(address) view returns (uint256)", "function convertToAssets(uint256) view returns (uint256)", "function convertToShares(uint256) view returns (uint256)", "function totalAssets() view returns (uint256)", "function name() view returns (string)", "function totalSupply() view returns (uint256)"]; const MOCK_VAULT = "0xb7C1B7658dB42126fDaC9b67Dbee6BE9013C2419"; const PAYMASTER_LEGACY = "0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d"; const ENTRYPOINT_V06 = "0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789"; const SMART_ACCOUNT_FACTORY = "0xee11FA48793afBfCCcd2F3a2455DC0846E7fF5c7"; const SMART_ACCOUNT_SALT = 2;
+const VAULT_ABI = ["function asset() view returns (address)", "function decimals() view returns (uint8)", "function symbol() view returns (string)", "function balanceOf(address) view returns (uint256)", "function convertToAssets(uint256) view returns (uint256)", "function convertToShares(uint256) view returns (uint256)", "function totalAssets() view returns (uint256)", "function name() view returns (string)", "function totalSupply() view returns (uint256)"]; const MOCK_VAULT = CONTRACTS.mockVault; const PAYMASTER_LEGACY = CONTRACTS.paymasterLegacy; const ENTRYPOINT_V06 = "0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789"; const SMART_ACCOUNT_FACTORY = "0xee11FA48793afBfCCcd2F3a2455DC0846E7fF5c7"; const SMART_ACCOUNT_SALT = 2;
 
 const VAULT_CATALOG: { address: string; name: string; protocol: string; asset: string; apr: string | null }[] = [
   { address: MOCK_VAULT, name: "mvUSDC Vault", protocol: "MerkleFi Testnet", asset: "USDC", apr: null },
@@ -1226,11 +1229,11 @@ export default function BundlerPage() {
             const simEthBal: bigint = await rpcProvider.getBalance(actor);
             if (simEthBal < finalValue + simMaxFee * BigInt(700000)) { setStatus("Simulation failed: insufficient ETH balance for gas. Paymaster is off, so gas and tip are paid in ETH from this wallet. Top up ETH, or turn Pay gas in USDC (paymaster) back on."); return; }
           } else if (simMerkle || accountMode === "LOCAL") {
-            const simPm = new ethers.Contract("0x785a222CB3Afb00b3B888D83aAe40F51768b8A98", ["function usdcCostForEth(uint256) view returns (uint256,uint256)"], rpcProvider);
-            const simUsdc = new ethers.Contract("0xe323ABa063199b4F7fa29c981De1e37557ac634F", ERC20_ABI, rpcProvider);
+            const simPm = new ethers.Contract(CONTRACTS.paymaster, ["function usdcCostForEth(uint256) view returns (uint256,uint256)"], rpcProvider);
+            const simUsdc = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, rpcProvider);
             const simNeed: bigint = (await simPm.usdcCostForEth(finalValue + ethers.parseEther("0.00002")))[0];
             const simBal: bigint = await simUsdc.balanceOf(actor);
-            if (simBal < simNeed) { setStatus("Simulation failed: insufficient USDC for paymaster gas. Need about " + ethers.formatUnits(simNeed, 18) + " USDC, have " + ethers.formatUnits(simBal, 18) + " USDC."); return; }
+            if (simBal < simNeed) { setStatus("Simulation failed: insufficient USDC for paymaster gas. Need about " + ethers.formatUnits(simNeed, USDC_DECIMALS) + " USDC, have " + ethers.formatUnits(simBal, USDC_DECIMALS) + " USDC."); return; }
           }
         }
         if (accountMode === "SMART" || accountMode === "LOCAL") {
@@ -1256,8 +1259,8 @@ export default function BundlerPage() {
       setStatus(`Sending bundle... TIP ${ethers.formatEther(userTip)} ETH + factory ${ethers.formatEther(factoryFees)} ETH`);
       let tx: any;
       if (accountMode === "SMART" || accountMode === "LOCAL") {
-        const PAYMASTER_USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
-        const PAYMASTER = "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98";
+        const PAYMASTER_USDC = USDC_ADDRESS;
+        const PAYMASTER = CONTRACTS.paymaster;
         const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
         const MM_DELEGATOR = "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B";
         const ownCode = await rpcProvider.getCode(accountMode === "LOCAL" ? actor : wallet);

@@ -1,12 +1,13 @@
 import { ethers } from "ethers";
+import { CONTRACTS } from "./contracts";
 import { makeProvider, rpcSend, RPC_URLS } from "./rpc";
 
 export const RPC = RPC_URLS[0];
 export const ENTRY_POINT = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
 export const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1";
 export const MM_DELEGATOR = "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B";
-export const PAYMASTER = "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98";
-export const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
+export const PAYMASTER = CONTRACTS.paymaster;
+export const BUNDLER = CONTRACTS.bundler;
 
 const USER_OP_TUPLE = "tuple(address sender,uint256 nonce,bytes initCode,bytes callData,bytes32 accountGasLimits,uint256 preVerificationGas,bytes32 gasFees,bytes paymasterAndData,bytes signature)";
 

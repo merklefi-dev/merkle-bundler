@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CONTRACTS } from "../../lib/contracts";
 import { makeProvider } from "../../lib/rpc";
 import { CHAIN_ID, EXPLORER, BLOCKSCOUT } from "../../lib/chain";
 import { ethers } from "ethers";
 import { FONT, PAGE, CONTAINER, HERO_TITLE, HERO_DESC, CARD, INPUT, LABEL, HINT, BTN_PRIMARY_BLOCK, BTN_OUTLINE_BLOCK } from "../../lib/ui";
 
-const BATCH_SENDER = "0xf36C746870e188a6F2CEB4F2eed0c4d9f1bF57b8";
+const BATCH_SENDER = CONTRACTS.batchSender;
 const FEE_PER_RECIPIENT = ethers.parseEther("0.000005");
 const ARBITRUM_SEPOLIA_CHAIN_ID = CHAIN_ID;
 const MAX_PER_CHUNK = 1000;

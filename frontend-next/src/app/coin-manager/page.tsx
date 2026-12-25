@@ -1,20 +1,22 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { CONTRACTS } from "../../lib/contracts";
+import { USDC_ADDRESS, WETH_ADDRESS } from "../../lib/chain";
 import { EXPLORER, BLOCKSCOUT } from "../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider } from "../../lib/rpc";
 import { getActiveLocalWalletAddress, isLocalWalletUnlocked } from "../../lib/merkleWallet";
 import { FONT, PAGE, CONTAINER, HERO_TITLE, HERO_DESC, INPUT as UI_INPUT, LABEL as UI_LABEL, BTN_PRIMARY, BTN_OUTLINE } from "../../lib/ui";
 
-const FACTORY = "0xC2F679445aa4d950959455B36a490872A4Dbd0d7";
-const COIN_REGISTRY = "0xb1838168143c64ae594855e0De13bb15b02c7713";
+const FACTORY = CONTRACTS.tokenFactory;
+const COIN_REGISTRY = CONTRACTS.coinRegistry;
 const COIN_REGISTRY_ABI = ["function getImportedTokens() view returns (address[])", "function importFee() view returns (uint256)", "function importCoin(address token) payable", "function isImported(address token) view returns (bool)"];
-const WETH = "0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a";
-const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
-const METADATA_REGISTRY = "0x28b9499D70d71E77e6c0C33B518C32C318aEba3e";
+const WETH = WETH_ADDRESS;
+const USDC = USDC_ADDRESS;
+const METADATA_REGISTRY = CONTRACTS.metadataRegistry;
 const REGISTRY_ABI = ["function setMetadata(address token, string description, string website, string twitter, string telegram)", "function getMetadata(address token) view returns (string, string, string, string)"];
-const UNI_ADAPTER = "0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23";
+const UNI_ADAPTER = CONTRACTS.uniAdapter;
 const DEAD = "0x000000000000000000000000000000000000dEaD";
 
 const FACTORY_ABI = [
@@ -41,7 +43,7 @@ const TOKEN_ABI = [
   "function transferOwnership(address newOwner)",
   "event Transfer(address indexed from, address indexed to, uint256 value)",
 ];
-const LP_LOCKER = "0x69B7acC0bc3743FE8975F65eeeE7d831b299AF07";
+const LP_LOCKER = CONTRACTS.lpLocker;
 const LOCKER_ABI = ["function lock(address positionManager, uint256 tokenId, uint256 unlockTime)", "function unlock(uint256 tokenId)", "function extend(uint256 tokenId, uint256 unlockTime)", "function collectFees(uint256 tokenId) returns (uint256,uint256)", "function locks(uint256) view returns (address,address,uint256)"];
 const PM_ABI = [
   "function balanceOf(address) view returns (uint256)",

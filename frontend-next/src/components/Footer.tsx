@@ -1,9 +1,10 @@
 import { EXPLORER } from "../lib/chain";
+import { CONTRACTS } from "../lib/contracts";
 const contracts = [
-  { name: "MerkleBundler", address: "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565", code: true },
-  { name: "TokenFactory", address: "0xC2F679445aa4d950959455B36a490872A4Dbd0d7", code: true },
-  { name: "Paymaster", address: "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98", code: true },
-  { name: "Treasury", address: "0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426", code: false },
+  { name: "MerkleBundler", address: CONTRACTS.bundler, code: true },
+  { name: "TokenFactory", address: CONTRACTS.tokenFactory, code: true },
+  { name: "Paymaster", address: CONTRACTS.paymaster, code: true },
+  { name: "Treasury", address: CONTRACTS.treasury, code: false },
 ];
 
 const iconProps = {

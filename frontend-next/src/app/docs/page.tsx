@@ -137,7 +137,7 @@ const SECTIONS: Section[] = [
     ]},
     { h: "Pricing: oracle and markup", p: "Gas is priced in ETH but repaid in USDC, so the paymaster reads an ETH/USD oracle at validation time and converts the estimated gas cost. On top of the converted gas cost sits a flat 7% markup on the gas only, never on the value of your bundle. That markup is the paymaster revenue and its buffer against price movement between validation and execution. The exact USDC amount is shown in the preview before you sign, no surprise charge after." },
     { h: "Failure protection", p: "The dangerous case for any paymaster is paying gas for transactions that fail, which is how paymasters get drained. MerkleFi defends in depth: simulation must pass all three validations before relay, the paymaster only sponsors MerkleFi bundle operations, and a bundle that fails on-chain charges zero TIP. A failing bundle is rejected up front instead of sponsored and reverted." },
-    { h: "USDC allowance", p: "Repaying gas in USDC needs a USDC allowance to the paymaster, checked the same way bundle approvals are: existing allowance is read first and you are only asked to approve when it is missing or too small. Keep a small USDC buffer above your trade amount so the gas repayment never competes with the trade itself." },
+    { h: "USDC allowance", p: "Repaying gas in USDC needs a USDC allowance to the paymaster, checked the same way bundle approvals are: on your first bundle the relayer sponsors that approve together with the EIP-7702 upgrade in one transaction, so a fresh wallet holding only USDC needs no ETH and no separate approve step. After that, existing allowance is read first. Keep a small USDC buffer above your trade amount so the gas repayment never competes with the trade itself." },
     { h: "No signing popup", p: "The Merkle local wallet signs in your browser, so sponsored bundles execute without a wallet popup once the wallet is set up. That is the trade-off of a browser wallet: keep only working balances in it, and move larger holdings to your main wallet." },
     { h: "Prefer ETH? That still works", p: "The paymaster is optional per bundle. Once your wallet is upgraded, turn off Pay gas in USDC (paymaster) in the bundle preview and gas plus TIP are paid in ETH from your wallet instead. The bundle, routing, and TIP are identical either way." },
   ]},
@@ -177,19 +177,19 @@ const SECTIONS: Section[] = [
   ]},
   { id: "sdk-send", group: "SDK for Builders", title: "SDK: Send", blocks: [
     { p: "A Send action needs the token, the recipient, and the amount. Use the zero address as tokenA for native ETH:" },
-    { code: 'const result = await executeBundle(signer, [\n  {\n    actionType: ACTIONS.SEND,\n    tokenA: USDC,\n    to: "0xRecipientAddress",\n    amountA: ethers.parseUnits("100", 6),\n  },\n]);\nconsole.log(result.txHash, result.successes);' },
+    { code: 'const result = await executeBundle(signer, [\n  {\n    actionType: ACTIONS.SEND,\n    tokenA: USDC,\n    to: "0xRecipientAddress",\n    amountA: ethers.parseUnits("100", 18),\n  },\n]);\nconsole.log(result.txHash, result.successes);' },
     { p: "executeBundle checks allowances and approves the bundler when needed, calculates TIP and factory fees, sends the transaction, and returns the hash, receipt, tip paid, and a successes array with one boolean per action. Note the testnet USDC is a mock with 18 decimals, so use parseUnits(amount, 18) on Arbitrum Sepolia; mainnet USDC uses 6." },
   ]},
   { id: "sdk-swap", group: "SDK for Builders", title: "SDK: Quote, Route, and Swap", blocks: [
     { p: "Quote a single Uniswap V3 pool with getQuote:" },
-    { code: 'import { getQuote } from "@merklefi/sdk";\n\nconst amountOut = await getQuote(provider, WETH, USDC, ethers.parseEther("1"), 3000);\nconsole.log("1 WETH =", ethers.formatUnits(amountOut, 6), "USDC");' },
+    { code: 'import { getQuote } from "@merklefi/sdk";\n\nconst amountOut = await getQuote(provider, WETH, USDC, ethers.parseEther("1"), 3000);\nconsole.log("1 WETH =", ethers.formatUnits(amountOut, 18), "USDC");' },
     { p: "Or find the best route across all supported DEXes and fee tiers with findRoute, then swap through it:" },
     { code: 'import { findRoute } from "@merklefi/sdk";\n\nconst amountIn = ethers.parseEther("0.1");\nconst route = await findRoute({ tokenIn: WETH, tokenOut: USDC, amountIn, provider });\n\nconst result = await executeBundle(signer, [\n  {\n    actionType: ACTIONS.SWAP,\n    adapter: route.adapter,\n    tokenA: WETH,\n    tokenB: USDC,\n    to: me,\n    amountA: amountIn,\n    amountB: (route.amountOut * 99n) / 100n,\n  },\n]);' },
     { p: "amountB is your minimum acceptable output. The example allows 1% slippage below the quoted route output; tighten or loosen it to your strategy." },
   ]},
   { id: "sdk-bundle", group: "SDK for Builders", title: "SDK: Multi-Action Bundles", blocks: [
     { p: "Pass up to 5 actions in one call. This wraps ETH, swaps part of it, and sends USDC, atomically:" },
-    { code: 'const result = await executeBundle(\n  signer,\n  [\n    { actionType: ACTIONS.WRAP, amountA: ethers.parseEther("0.2"), to: me },\n    {\n      actionType: ACTIONS.SWAP,\n      tokenA: WETH,\n      tokenB: USDC,\n      to: me,\n      amountA: ethers.parseEther("0.1"),\n      amountB: 0n,\n    },\n    {\n      actionType: ACTIONS.SEND,\n      tokenA: USDC,\n      to: "0xRecipientAddress",\n      amountA: ethers.parseUnits("50", 6),\n    },\n  ],\n  { atomic: true }\n);' },
+    { code: 'const result = await executeBundle(\n  signer,\n  [\n    { actionType: ACTIONS.WRAP, amountA: ethers.parseEther("0.2"), to: me },\n    {\n      actionType: ACTIONS.SWAP,\n      tokenA: WETH,\n      tokenB: USDC,\n      to: me,\n      amountA: ethers.parseEther("0.1"),\n      amountB: 0n,\n    },\n    {\n      actionType: ACTIONS.SEND,\n      tokenA: USDC,\n      to: "0xRecipientAddress",\n      amountA: ethers.parseUnits("50", 18),\n    },\n  ],\n  { atomic: true }\n);' },
     { h: "Options", list: [
       "atomic: true for all-or-nothing, false to let successful actions land. Default false.",
       "deadline: unix timestamp after which the bundle must not execute.",

@@ -47,7 +47,7 @@ const SECTIONS: Section[] = [
     { h: "Create Pool", p: "Create a liquidity pool for a token pair on a supported DEX. The pair, fee tier, and starting price are set from your amounts." },
     { h: "Add Liquidity", p: "Provide liquidity to a pool. Pick Token A, Token B, and the DEX; the pool, fee tier, and matching Amount B are detected automatically. Positions are full-range and the LP NFT is minted to your wallet." },
     { h: "Remove Liquidity", p: "Withdraw a liquidity position. Tokens return to your wallet and the LP NFT is returned after removal." },
-    { h: "Deposit Vault / Withdraw Vault", p: "Deposit into, or withdraw from, external DEX vaults found by the Vault Finder, as part of the same bundle as your other actions." },
+    { h: "Deposit Vault / Withdraw Vault", p: "Deposit into, or withdraw from, external DEX vaults found by the Vault Finder, as part of the same bundle as your other actions. Vault routes launch with mainnet." },
   ]},
   { id: "routing", group: "Bundler", title: "Routing and Slippage", blocks: [
     { p: "Swaps and liquidity actions scan Uniswap V3, Camelot V3, Camelot V2, PancakeSwap V3, and SushiSwap V3. Every pool and fee tier (0.01%, 0.05%, 0.3%, 1%) is quoted, and routes are sorted by best output." },
@@ -87,8 +87,8 @@ const SECTIONS: Section[] = [
     { h: "Coins created elsewhere", p: "Coin Manager only manages coins created through MerkleFi or imported into it. A coin created outside MerkleFi can be imported once for 0.005 ETH from the Import Coin tab, and the connected wallet must be the token owner. After import it appears in My Tokens like any MerkleFi coin." },
     { p: "Pair it with Batch Sender to distribute supply to your community, and with the bundler to trade or provide liquidity, all from the same wallet." },
   ]},
-  { id: "vanity-generator", group: "Vanity Generator", title: "Vanity Generator", blocks: [
-    { p: "The Vanity Generator grinds a wallet address with the pattern you want, for example 0xC0ffee... or an address ending in 0000. Generation runs entirely in your browser. The private key is created on your device and never leaves it, and MerkleFi never sees it." },
+  { id: "vanity-generator", group: "Smart Wallet", title: "Smart Wallet Generator", blocks: [
+    { p: "The Smart Wallet Generator grinds a wallet address with the pattern you want, for example 0xC0ffee... or an address ending in 0000. Generation runs entirely in your browser. The private key is created on your device and never leaves it, and MerkleFi never sees it." },
     { h: "How it works", list: [
       "Choose a prefix, a suffix, or both. Together they can be up to 8 characters, using hex characters 0-9 and a-f.",
       "Click Generate. Your CPU and GPU grind in parallel, checking millions of addresses per second on capable hardware. If WebGPU is unavailable, the CPU continues on its own.",
@@ -97,13 +97,13 @@ const SECTIONS: Section[] = [
     ]},
     { h: "Pricing and credits", p: "Patterns up to 4 characters are free. Longer patterns use a one-time credit for that exact length: 5 characters is $29, 6 is $79, 7 is $129, and 8 is $299, payable in USDC or ETH. Credits are tier-specific, a 6-character credit does not cover a 7-character pattern. A credit is reserved when grinding starts and consumed when your address is found, so the same credit cannot be reused for a second wallet." },
     { h: "Your saved progress is private", p: "Paid progress belongs to the wallet that paid for it. If that wallet is disconnected or a different wallet is connected, the generator pauses and hides your saved pattern, progress, credits, and result until the payer wallet reconnects." },
-    { h: "From vanity address to USDC gas", p: "A found wallet can become your Merkle Local Wallet in one click, then upgrade to the MerkleFi implementation through EIP-7702 so it keeps its address and can pay gas in USDC through the paymaster. If you do not want a pattern, the same page can create a free instant wallet, or upgrade a wallet you already have." },
+    { h: "From vanity address to USDC gas", p: "A found wallet can become your Merkle Local Wallet in one click, then connect it in the Bundler and run your first bundle to upgrade it to the MerkleFi implementation through EIP-7702. It keeps its address and can then pay gas in USDC through the paymaster. If you do not want a pattern, the same page can create a free instant wallet instead." },
     { h: "Managing local wallets", p: "Every wallet saved on this device is listed in the Merkle Local Wallet selector. From there you can copy its address, export a backup file with its private key, or delete it from the browser. Export before deleting: without the private key, access to its funds is lost permanently." },
     { h: "A vanity address is cosmetic", p: "A pattern does not make a wallet safer. Longer patterns only cost more of your own compute time, and the security of the wallet depends entirely on keeping its private key backed up and secret." },
   ]},
   { id: "vault-finder", group: "Vault Finder", title: "Vault Finder", blocks: [
     { p: "MerkleFi does not run its own vaults. The Vault Finder routes you to external DEX vaults, so your yield comes from established protocols and MerkleFi is the fastest path in and out." },
-    { p: "Vault positions are detected automatically across your wallet, no manual vault address entry. Pairs like NVDAx/USDC, SPYx/USDC, and TSLAx/USDC are supported, so tokenized stock holders can earn on idle positions." },
+    { p: "Vault positions are detected automatically across your wallet, no manual vault address entry. Pairs like NVDAx/USDC, SPYx/USDC, and TSLAx/USDC launch with mainnet, so tokenized stock holders can earn on idle positions." },
     { p: "Deposit and withdraw are bundle actions, so you can swap into a pair and deposit into its vault in one transaction." },
   ]},
   { id: "paymaster", group: "Paymaster", title: "Paymaster: Gas in USDC", blocks: [
@@ -112,12 +112,12 @@ const SECTIONS: Section[] = [
     { h: "Step 1: The Merkle local wallet", p: "USDC gas runs through the Merkle local wallet, a wallet generated in your browser and delegated to the MerkleFi account implementation with EIP-7702. External wallets cannot delegate to MerkleFi yet, because wallet apps do not expose delegation authorization signing to third-party apps. With an external wallet, use EOA mode and pay gas in ETH; the bundle, routing, and TIP are identical." },
     { list: [
       "Connect any ERC-20 wallet, not only MetaMask or Rabby, for EOA mode. USDC gas is available in the Merkle local wallet.",
-      "Sign the delegation authorization once. This is a signature, not a transaction you pay gas for.",
+      "Connect the local wallet in the Bundler and run your first bundle, even a single transaction. Clicking Enable USDC gas payment upgrades the wallet in that same transaction, no separate upgrade step.",
       "Your wallet can now execute bundles through the ERC-4337 EntryPoint while staying your normal EOA.",
       "Switching accounts re-reads delegation state per address, so a stale smart account address from a previous wallet is never reused.",
       "Delegation is revocable. Point the authorization back to the zero address and your wallet is a plain EOA again.",
     ]},
-    { h: "Fresh wallet? Delegation comes first", p: "Yes, a fresh wallet can upgrade. Any wallet created in MerkleFi, an instant wallet or a vanity address from the Vanity Generator, can be upgraded to the MerkleFi account implementation through EIP-7702 in one click. It keeps the same address, needs no ETH to upgrade because delegation is a signature rather than a transaction, and from then on the paymaster can sponsor its bundles and collect gas in USDC. The paymaster only sponsors wallets delegated to the MerkleFi implementation, because that implementation is what lets the EntryPoint validate and execute your bundle. A fresh wallet created inside an external app such as MetaMask cannot upgrade here yet, because wallet apps do not let third-party apps request the delegation signature, and a wallet already delegated to a different implementation cannot be sponsored. For those wallets, use EOA mode and pay gas in ETH, or create a Merkle local wallet for USDC gas." },
+    { h: "Fresh wallet? Delegation comes first", p: "Yes, a fresh wallet can upgrade. Any wallet created in MerkleFi, an instant wallet or a vanity address from the Smart Wallet Generator, upgrades to the MerkleFi account implementation through EIP-7702 on its first bundle in the Bundler. It keeps the same address, needs no ETH to upgrade because the first bundle itself carries the delegation and its gas is already charged in USDC, and from then on the paymaster can sponsor its bundles. The paymaster only sponsors wallets delegated to the MerkleFi implementation, because that implementation is what lets the EntryPoint validate and execute your bundle. A fresh wallet created inside an external app such as MetaMask cannot upgrade here yet, because wallet apps do not let third-party apps request the delegation signature, and a wallet already delegated to a different implementation cannot be sponsored. For those wallets, use EOA mode and pay gas in ETH, or create a Merkle local wallet for USDC gas." },
     { h: "What delegation does and does not allow", p: "Delegation does not give MerkleFi custody. The account implementation only executes calls that you signed as part of a bundle, validated by the EntryPoint. MerkleFi cannot move your funds, cannot sign for you, and cannot execute anything outside a bundle you approved. If you never sign a bundle, nothing can happen." },
     { h: "Step 2: The EntryPoint deposit", p: "Under ERC-4337, a paymaster cannot just hold ETH in a wallet and pay gas from it. The ETH for gas must be deposited in the EntryPoint contract under the paymaster name, and the EntryPoint draws from that deposit when a sponsored bundle executes. MerkleFi keeps this deposit deliberately small and tops it up with a keeper as it is consumed." },
     { list: [
@@ -132,14 +132,14 @@ const SECTIONS: Section[] = [
       "If simulation passes, you sign the user operation once.",
       "The EntryPoint calls validatePaymasterUserOp. The paymaster checks the operation is a MerkleFi bundle, estimates the gas cost, converts it to USDC using the ETH/USD oracle price, adds the 7% markup, and checks your USDC balance and allowance cover it.",
       "The bundle executes. The EntryPoint pays the bundler from the paymaster deposit, and the USDC gas repayment is collected from you in the same operation.",
-      "The USDC charge is a prefund based on the gas estimate. Whatever is not used is refunded to you in the same transaction, so the net charge is the actual gas cost plus the 7% markup.",
+      "The USDC charge is a prefund based on the gas estimate. Whatever is not used is refunded to you in the same transaction, so the net charge is the actual gas cost plus the 7% markup on gas only. The markup never applies to your bundle value: if an action needs ETH, for example adding liquidity, that ETH is charged at par, and only if your wallet is short of it. If your ETH balance already covers it, nothing extra is fronted or charged.",
       "Priority tiers work the same in sponsored mode: the full Fast, Priority, Sniper, or Custom bid is forwarded to the sequencer.",
     ]},
-    { h: "Pricing: oracle and markup", p: "Gas is priced in ETH but repaid in USDC, so the paymaster reads an ETH/USD oracle at validation time and converts the estimated gas cost. On top of the converted cost sits a flat 7% markup, which is the paymaster revenue and its buffer against price movement between validation and execution. The exact USDC amount is shown in the preview before you sign, no surprise charge after." },
+    { h: "Pricing: oracle and markup", p: "Gas is priced in ETH but repaid in USDC, so the paymaster reads an ETH/USD oracle at validation time and converts the estimated gas cost. On top of the converted gas cost sits a flat 7% markup on the gas only, never on the value of your bundle. That markup is the paymaster revenue and its buffer against price movement between validation and execution. The exact USDC amount is shown in the preview before you sign, no surprise charge after." },
     { h: "Failure protection", p: "The dangerous case for any paymaster is paying gas for transactions that fail, which is how paymasters get drained. MerkleFi defends in depth: simulation must pass all three validations before relay, the paymaster only sponsors MerkleFi bundle operations, and a bundle that fails on-chain charges zero TIP. A failing bundle is rejected up front instead of sponsored and reverted." },
     { h: "USDC allowance", p: "Repaying gas in USDC needs a USDC allowance to the paymaster, checked the same way bundle approvals are: existing allowance is read first and you are only asked to approve when it is missing or too small. Keep a small USDC buffer above your trade amount so the gas repayment never competes with the trade itself." },
     { h: "No signing popup", p: "The Merkle local wallet signs in your browser, so sponsored bundles execute without a wallet popup once the wallet is set up. That is the trade-off of a browser wallet: keep only working balances in it, and move larger holdings to your main wallet." },
-    { h: "Prefer ETH? That still works", p: "Delegation and the paymaster are optional. If your wallet holds ETH and you prefer paying gas the normal way, skip delegation and execute directly. The bundle, routing, and TIP are identical either way." },
+    { h: "Prefer ETH? That still works", p: "The paymaster is optional per bundle. Once your wallet is upgraded, turn off Pay gas in USDC (paymaster) in the bundle preview and gas plus TIP are paid in ETH from your wallet instead. The bundle, routing, and TIP are identical either way." },
   ]},
   { id: "fees", group: "Fees & Contracts", title: "Fees, In Full", blocks: [
     { list: [
@@ -149,7 +149,7 @@ const SECTIONS: Section[] = [
       "Import Coin fee: 0.005 ETH one-time to manage a coin created outside MerkleFi. The connected wallet must be the token owner.",
       "Batch Sender fee: 0.000005 ETH per recipient, charged per chunk.",
       "Paymaster markup: 7% on gas when you pay gas in USDC.",
-      "Vanity Generator: patterns up to 4 characters are free. 5 characters is $29, 6 is $79, 7 is $129, 8 is $299, one-time per wallet, payable in USDC or ETH.",
+      "Smart Wallet Generator: patterns up to 4 characters are free. 5 characters is $29, 6 is $79, 7 is $129, 8 is $299, one-time per wallet, payable in USDC or ETH.",
       "DEX pool fees and slippage are set by the pools you route through, shown per route in Manual mode.",
     ]},
     { p: "All tips go to the treasury: 80% for protocol growth, 20% for team and infrastructure. Every cost is shown in the preview before execution, there are no surprise fees after signing." },
@@ -158,7 +158,7 @@ const SECTIONS: Section[] = [
     { p: "Arbitrum Sepolia (chain ID 421614):", list: [
       "MerkleBundler: 0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565",
       "TokenFactory: 0xC2F679445aa4d950959455B36a490872A4Dbd0d7",
-      "Paymaster: 0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735",
+      "Paymaster: 0x785a222CB3Afb00b3B888D83aAe40F51768b8A98",
       "BatchSender: 0xf36C746870e188a6F2CEB4F2eed0c4d9f1bF57b8",
       "CoinRegistry: 0xb1838168143c64ae594855e0De13bb15b02c7713",
       "VanityRegistry: 0xbb0697c3EDa56D60b440719c30BFb1685d582367",
@@ -178,7 +178,7 @@ const SECTIONS: Section[] = [
   { id: "sdk-send", group: "SDK for Builders", title: "SDK: Send", blocks: [
     { p: "A Send action needs the token, the recipient, and the amount. Use the zero address as tokenA for native ETH:" },
     { code: 'const result = await executeBundle(signer, [\n  {\n    actionType: ACTIONS.SEND,\n    tokenA: USDC,\n    to: "0xRecipientAddress",\n    amountA: ethers.parseUnits("100", 6),\n  },\n]);\nconsole.log(result.txHash, result.successes);' },
-    { p: "executeBundle checks allowances and approves the bundler when needed, calculates TIP and factory fees, sends the transaction, and returns the hash, receipt, tip paid, and a successes array with one boolean per action." },
+    { p: "executeBundle checks allowances and approves the bundler when needed, calculates TIP and factory fees, sends the transaction, and returns the hash, receipt, tip paid, and a successes array with one boolean per action. Note the testnet USDC is a mock with 18 decimals, so use parseUnits(amount, 18) on Arbitrum Sepolia; mainnet USDC uses 6." },
   ]},
   { id: "sdk-swap", group: "SDK for Builders", title: "SDK: Quote, Route, and Swap", blocks: [
     { p: "Quote a single Uniswap V3 pool with getQuote:" },
@@ -228,7 +228,7 @@ const SECTIONS: Section[] = [
   { id: "faq", group: "FAQ", title: "FAQ", blocks: [
     { h: "Is MerkleFi custodial?", p: "No. Assets stay in your wallet and every bundle is signed by you. The paymaster only fronts gas for bundles you signed." },
     { h: "What happens if a bundle fails?", p: "Simulation catches failing bundles before sending. If a bundle still fails on-chain, TIP is zero. With Atomic on, nothing executes; with Atomic off, successful actions still land." },
-    { h: "Do I need ETH for gas?", p: "Not with a Merkle local wallet: gas is paid in USDC through the paymaster, plus a 7% markup. With an external wallet, gas is paid in ETH in EOA mode." },
+    { h: "Do I need ETH for gas?", p: "Not with a Merkle local wallet: gas is paid in USDC through the paymaster, plus a 7% markup on the gas only, never on your bundle value. With an external wallet, gas is paid in ETH in EOA mode." },
     { h: "How many actions per bundle?", p: "Up to 5. For distributions to many wallets, use Batch Sender, which chunks up to 1,000 recipients per transaction." },
     { h: "Which DEXes are supported?", p: "Uniswap V3, Camelot V3, Camelot V2, PancakeSwap V3, and SushiSwap V3, across all fee tiers." },
     { h: "Does MerkleFi see my vanity wallet private key?", p: "No. Vanity generation runs entirely in your browser, and the private key is created on your device. Back it up as soon as your address is found. If you lose it, nobody can recover the wallet, including us." },

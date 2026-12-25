@@ -10,7 +10,8 @@ declare global {
 import { useState, useEffect, useRef } from "react";
 import { ethers } from "ethers";
 import { makeProvider, rpcSend } from "../../lib/rpc";
-import { getLocalWallet, createLocalWallet } from "../../lib/merkleWallet";
+import { getLocalWallet, getActiveLocalWalletAddress, signAuthorization } from "../../lib/merkleWallet";
+import { FONT, CARD, INPUT, LABEL, BTN_OUTLINE } from "../../lib/ui";
 
 const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
 const FACTORY = "0xC2F679445aa4d950959455B36a490872A4Dbd0d7";
@@ -88,12 +89,9 @@ const BUNDLER_ABI = [
   "function previewBundleCost(uint256 actionCount,uint256 estimatedGasFee,uint256 createTokenCount) view returns (uint256 tip,uint256 factoryFees,uint256 total)",
 ];
 
-const FONT = "'Manrope', system-ui, -apple-system, sans-serif";
 
-const INPUT_STYLE: React.CSSProperties = {
-  width: "100%", padding: "14px 16px", borderRadius: 14, border: "1px solid #D9DEE7", boxSizing: "border-box" as const,
-  marginTop: 6, background: "#FFFFFF", color: "#0F2340", fontSize: 14, outline: "none", fontFamily: FONT,
-};
+
+const INPUT_STYLE = INPUT;
 
 const TOKEN_LOGOS: Record<string, string> = {
   ETH: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png",
@@ -105,19 +103,11 @@ const TOKEN_LOGOS: Record<string, string> = {
   LINK: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x514910771AF9a656af840dff83E8264EcF986CA/logo.png",
   ARB: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x912CE59144191C1204E64559FE8253a0e49E6548/logo.png",
 };
-const CARD_STYLE: React.CSSProperties = {
-  border: "1px solid #E2E4E8", borderRadius: 24, padding: 24, background: "#FFFFFF",
-  boxShadow: "0 12px 32px rgba(15,35,64,0.06)",
-};
+const CARD_STYLE = CARD;
 
-const BUTTON_OUTLINE: React.CSSProperties = {
-  padding: "11px 18px", borderRadius: 999, border: "1px solid #D9DEE7",
-  background: "#FFFFFF", color: "#0F2340", cursor: "pointer", fontWeight: 700, fontFamily: FONT, fontSize: 14,
-};
+const BUTTON_OUTLINE = BTN_OUTLINE;
 
-const LABEL_STYLE: React.CSSProperties = {
-  display: "block", marginTop: 16, fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "#687487",
-};
+const LABEL_STYLE = LABEL;
 
 type TokenInfo = { address: string; symbol: string; decimals: number; balance: string; raw: bigint };
 type ActionKind = "SEND" | "SWAP" | "ADD_LIQUIDITY" | "REMOVE_LIQUIDITY" | "WRAP" | "UNWRAP" | "CREATE_POOL" | "DEPOSIT_VAULT" | "WITHDRAW_VAULT" | "CREATE_TOKEN";
@@ -223,7 +213,7 @@ export default function BundlerPage() {
   const lpDetectTimer = useRef<any>(null);
   const lpDetectCache = useRef<Record<number, string>>({});
   const [status, setStatus] = useState("");
-  const [atomic, setAtomic] = useState(false); const [customPriorityInput, setCustomPriorityInput] = useState("0.1"); const [priorityTier, setPriorityTier] = useState<"standard" | "fast" | "priority" | "sniper" | "custom">("standard"); const customPriorityWei = (() => { try { const v = ethers.parseUnits(customPriorityInput || "0", 9); return v > BigInt(500000000) ? BigInt(500000000) : v; } catch { return BigInt(0); } })(); const priorityFeeWei = priorityTier === "fast" ? BigInt(10000000) : priorityTier === "priority" ? BigInt(50000000) : priorityTier === "sniper" ? BigInt(500000000) : priorityTier === "custom" ? customPriorityWei : BigInt(0); const estBundleGas = 200000 + 150000 * actions.length + 250000 * actions.filter((a) => ["SWAP", "ADD_LIQUIDITY", "REMOVE_LIQUIDITY", "CREATE_POOL", "CREATE_TOKEN"].includes(a.kind)).length; const priorityEstLabel = (wei: bigint) => "+" + Number(ethers.formatEther(wei * BigInt(estBundleGas))).toFixed(9).replace(/0+$/, "").replace(/\.$/, ".0") + " ETH est."; const [tipInput, setTipInput] = useState(""); const [priorityEnabled, setPriorityEnabled] = useState(false);
+  const [atomic, setAtomic] = useState(false); const [paymasterOn, setPaymasterOn] = useState(true); const [customPriorityInput, setCustomPriorityInput] = useState("0.1"); const [priorityTier, setPriorityTier] = useState<"standard" | "fast" | "priority" | "sniper" | "custom">("standard"); const customPriorityWei = (() => { try { const v = ethers.parseUnits(customPriorityInput || "0", 9); return v > BigInt(500000000) ? BigInt(500000000) : v; } catch { return BigInt(0); } })(); const priorityFeeWei = priorityTier === "fast" ? BigInt(10000000) : priorityTier === "priority" ? BigInt(50000000) : priorityTier === "sniper" ? BigInt(500000000) : priorityTier === "custom" ? customPriorityWei : BigInt(0); const estBundleGas = 200000 + 150000 * actions.length + 250000 * actions.filter((a) => ["SWAP", "ADD_LIQUIDITY", "REMOVE_LIQUIDITY", "CREATE_POOL", "CREATE_TOKEN"].includes(a.kind)).length; const priorityEstLabel = (wei: bigint) => "+" + Number(ethers.formatEther(wei * BigInt(estBundleGas))).toFixed(9).replace(/0+$/, "").replace(/\.$/, ".0") + " ETH est."; const [tipInput, setTipInput] = useState(""); const [priorityEnabled, setPriorityEnabled] = useState(false);
   const [txHash, setTxHash] = useState("");
   const [result, setResult] = useState<{ token?: string; pool?: string; lpId?: string }>({});
   const quoteTimer = useRef<any>(null);
@@ -267,7 +257,7 @@ export default function BundlerPage() {
   function switchAccountMode(mode: "EOA" | "SMART" | "LOCAL") {
     setAccountMode(mode);
     if (mode === "LOCAL") {
-      const lw = getLocalWallet() || createLocalWallet();
+      const lwAddr = getActiveLocalWalletAddress(); if (!lwAddr) return; const lw = { address: lwAddr };
       sessionStorage.setItem("merklefi_active_wallet", "LOCAL:" + lw.address.toLowerCase());
       setWallet(lw.address);
       setSmartAddr(lw.address);
@@ -337,14 +327,29 @@ export default function BundlerPage() {
         if (Array.isArray(json.tokens)) discovered = json.tokens;
       } catch { }
       const missing = [...new Set([...KNOWN_TOKENS, ...customSaved, ...discovered].map((a) => a.toLowerCase()))].filter((a) => ethers.isAddress(a) && !byAddr.has(a));
-      await Promise.all(missing.map(async (tokenAddr) => {
+      const mc = new ethers.Contract("0xcA11bde05977b3631167028862bE2a173976CA11", ["function aggregate(tuple(address target, bytes callData)[] calls) view returns (uint256 blockNumber, bytes[] returnData)"], rpcProvider);
+      const erc20Iface = new ethers.Interface(ERC20_ABI);
+      const fields = ["balanceOf", "decimals", "symbol"];
+      const scanChunk = async (chunk: string[]): Promise<void> => {
+        if (!chunk.length) return;
+        const calls = chunk.flatMap((t) => fields.map((f) => ({ target: t, callData: erc20Iface.encodeFunctionData(f, f === "balanceOf" ? [addr] : []) })));
         try {
-          const c = new ethers.Contract(tokenAddr, ERC20_ABI, rpcProvider);
-          const [raw, dec, sym] = await Promise.all([c.balanceOf(addr), c.decimals(), c.symbol()]);
-          if (raw <= BigInt(0) && !customSet.has(tokenAddr.toLowerCase())) return;
-          byAddr.set(tokenAddr.toLowerCase(), { address: ethers.getAddress(tokenAddr), symbol: sym, decimals: Number(dec), balance: ethers.formatUnits(raw, dec), raw } as TokenInfo);
-        } catch { }
-      }));
+          const [, res] = await mc.aggregate(calls);
+          chunk.forEach((t, i) => {
+            const v = fields.map((f, j) => { try { return erc20Iface.decodeFunctionResult(f, res[i * fields.length + j])[0]; } catch { return null; } });
+            const [raw, dec, sym] = v;
+            if (raw === null || dec === null || !sym) return;
+            if (raw <= BigInt(0) && !customSet.has(t)) return;
+            byAddr.set(t, { address: ethers.getAddress(t), symbol: sym, decimals: Number(dec), balance: ethers.formatUnits(raw, dec), raw } as TokenInfo);
+          });
+        } catch (e: any) {
+          if (chunk.length === 1) return;
+          const mid = Math.ceil(chunk.length / 2);
+          await scanChunk(chunk.slice(0, mid));
+          await scanChunk(chunk.slice(mid));
+        }
+      };
+      for (let i = 0; i < missing.length; i += 40) await scanChunk(missing.slice(i, i + 40));
       const good: TokenInfo[] = [];
       const spam: TokenInfo[] = [];
       for (const info of byAddr.values()) {
@@ -358,9 +363,8 @@ export default function BundlerPage() {
         return a.symbol.localeCompare(b.symbol);
       });
       spam.sort((a, b) => a.symbol.localeCompare(b.symbol));
-      setTokens(good);
+      setTokens(good); setStatus("");
       setSpamTokens(spam);
-      setStatus("");
     } catch (e: any) {
       setStatus("Detection failed: " + e.message.slice(0, 120));
     }
@@ -1181,7 +1185,7 @@ export default function BundlerPage() {
             const data = token.interface.encodeFunctionData("approve", [BUNDLER, ethers.MaxUint256]);
             const ownCode = await rpcProvider.getCode(accountMode === "LOCAL" ? actor : wallet);
             const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
-            if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && impl.toLowerCase() !== "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b" && impl.toLowerCase() !== "0xbb6be4ecf4deb3f37462a89088d67aa2073499f1" && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
+            if (!impl && accountMode !== "LOCAL") { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && impl.toLowerCase() !== "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b" && impl.toLowerCase() !== "0xbb6be4ecf4deb3f37462a89088d67aa2073499f1" && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
             if (accountMode === "LOCAL") { (window as any).__merklePendingApprovals.push({ token: tokenAddr, spender: BUNDLER }); } else { const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) }); await approveTx.wait(); }
           } else {
             const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) });
@@ -1212,6 +1216,23 @@ export default function BundlerPage() {
       if (dryRun) {
         setStatus("Simulating...");
         if (accountMode === "SMART" || accountMode === "LOCAL") {
+          const simCode = await rpcProvider.getCode(actor);
+          const simImpl = simCode.startsWith("0xef0100") ? "0x" + simCode.slice(8) : "";
+          const simMerkle = simImpl.toLowerCase() === "0xbb6be4ecf4deb3f37462a89088d67aa2073499f1";
+          if (simMerkle && !paymasterOn) {
+            const simFee = await rpcProvider.getFeeData();
+            const simMaxFee = (simFee.maxFeePerGas || simFee.gasPrice || BigInt(100000000)) * BigInt(2);
+            const simEthBal: bigint = await rpcProvider.getBalance(actor);
+            if (simEthBal < finalValue + simMaxFee * BigInt(700000)) { setStatus("Simulation failed: insufficient ETH balance for gas. Paymaster is off, so gas and tip are paid in ETH from this wallet. Top up ETH, or turn Pay gas in USDC (paymaster) back on."); return; }
+          } else if (simMerkle || accountMode === "LOCAL") {
+            const simPm = new ethers.Contract("0x785a222CB3Afb00b3B888D83aAe40F51768b8A98", ["function usdcCostForEth(uint256) view returns (uint256,uint256)"], rpcProvider);
+            const simUsdc = new ethers.Contract("0xe323ABa063199b4F7fa29c981De1e37557ac634F", ERC20_ABI, rpcProvider);
+            const simNeed: bigint = (await simPm.usdcCostForEth(finalValue + ethers.parseEther("0.00002")))[0];
+            const simBal: bigint = await simUsdc.balanceOf(actor);
+            if (simBal < simNeed) { setStatus("Simulation failed: insufficient USDC for paymaster gas. Need about " + ethers.formatUnits(simNeed, 18) + " USDC, have " + ethers.formatUnits(simBal, 18) + " USDC."); return; }
+          }
+        }
+        if (accountMode === "SMART" || accountMode === "LOCAL") {
           const simData = bundler.interface.encodeFunctionData("executeActionsWithTip", [cleanActions, true, referrer, userTip, estimatedGasFee]);
           const actorBalance = await rpcProvider.getBalance(actor);
           if (accountMode === "LOCAL") {
@@ -1228,22 +1249,22 @@ export default function BundlerPage() {
         } else {
           await bundler.executeActionsWithTip.staticCall(cleanActions, true, referrer, userTip, estimatedGasFee, { value: finalValue, from: actor });
         }
-        setStatus(`Simulation OK. ${userActionCount} action${userActionCount === 1 ? "" : "s"}. Total ETH from wallet: ${ethers.formatEther(userTip + factoryFees + ethNeeded)} ETH (TIP ${ethers.formatEther(userTip)} + factory ${ethers.formatEther(factoryFees)}${ethNeeded > 0n ? ` + action ETH ${ethers.formatEther(ethNeeded)}` : ""}). Safe to execute.`);
+        setStatus(`Simulation OK. ${userActionCount} action${userActionCount === 1 ? "" : "s"}. ${paymasterOn && accountMode !== "EOA" ? "ETH value charged in USDC via paymaster" : "Total ETH from wallet"}: ${ethers.formatEther(userTip + factoryFees + ethNeeded)} ETH (TIP ${ethers.formatEther(userTip)} + factory ${ethers.formatEther(factoryFees)}${ethNeeded > 0n ? ` + action ETH ${ethers.formatEther(ethNeeded)}` : ""}). Safe to execute.`);
         return;
       }
       setStatus(`Sending bundle... TIP ${ethers.formatEther(userTip)} ETH + factory ${ethers.formatEther(factoryFees)} ETH`);
       let tx: any;
       if (accountMode === "SMART" || accountMode === "LOCAL") {
         const PAYMASTER_USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
-        const PAYMASTER = "0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735";
+        const PAYMASTER = "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98";
         const ENTRYPOINT_V07 = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
         const MM_DELEGATOR = "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B";
         const ownCode = await rpcProvider.getCode(accountMode === "LOCAL" ? actor : wallet);
         const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
-        const isMetaMaskDelegated = impl.toLowerCase() === MM_DELEGATOR.toLowerCase(); const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1"; const isMerkleDelegated = impl.toLowerCase() === MERKLE_IMPL_V2.toLowerCase();
-        if (!impl) { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && !isMetaMaskDelegated && !isMerkleDelegated && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
+        const isMetaMaskDelegated = impl.toLowerCase() === MM_DELEGATOR.toLowerCase(); const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1"; const isMerkleDelegated = impl.toLowerCase() === MERKLE_IMPL_V2.toLowerCase() || (accountMode === "LOCAL" && !impl);
+        if (!impl && accountMode !== "LOCAL") { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && !isMetaMaskDelegated && !isMerkleDelegated && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
         const bundlerIface = new ethers.Interface(BUNDLER_ABI);
-        const innerData = bundlerIface.encodeFunctionData("executeActionsWithTip", [cleanActions, atomic, referrer, userTip, estimatedGasFee]);
+        const innerData = bundlerIface.encodeFunctionData("executeActionsWithTip", [cleanActions, atomic, referrer, userTip, paymasterOn ? estimatedGasFee : BigInt(0)]);
         const feeData = await rpcProvider.getFeeData();
         const latestBlock = await rpcProvider.getBlock("latest"); const baseFee = latestBlock?.baseFeePerGas || feeData.gasPrice || BigInt(100000000); const maxFee = (baseFee * BigInt(125)) / BigInt(100) + priorityFeeWei;
         const priorityFee = priorityFeeWei;
@@ -1259,11 +1280,42 @@ export default function BundlerPage() {
         };
         if (isMetaMaskDelegated) { setStatus("This wallet is delegated to MetaMask smart account. MetaMask blocks external apps from signing UserOps for it, so gas in USDC is not available here. Use EOA mode, or use a Merkle local wallet."); return; }
           if (isMerkleDelegated) {
-          const usdcAllow: bigint = await usdcC.allowance(actor, PAYMASTER);
+          const usdcAllow: bigint = paymasterOn ? await usdcC.allowance(actor, PAYMASTER) : ethers.MaxUint256;
           if (usdcAllow < ethers.MaxUint256 / BigInt(2)) {
             setStatus("Approving USDC to paymaster...");
             const approveData = usdcC.interface.encodeFunctionData("approve", [PAYMASTER, ethers.MaxUint256]);
-            if (accountMode === "LOCAL") { (window as any).__merklePendingApprovals.push({ token: PAYMASTER_USDC, spender: PAYMASTER }); } else {
+            if (accountMode === "LOCAL") {
+              const epA = new ethers.Contract(ENTRYPOINT_V07, ["function getNonce(address,uint192) view returns (uint256)"], rpcProvider);
+              const nonceA: bigint = await epA.getNonce(actor, 0);
+              const callDataA = encodeBatch([[PAYMASTER_USDC, BigInt(0), approveData]]);
+              const gasLimitsA = ethers.zeroPadValue(ethers.toBeHex((BigInt(100000) << BigInt(128)) | BigInt(100000)), 32);
+              const gasFeesA = ethers.zeroPadValue(ethers.toBeHex((priorityFee << BigInt(128)) | maxFee), 32);
+              const sigA = await signer.signTypedData(
+                { name: "Merkle7702Account", version: "1", chainId: 421614, verifyingContract: MERKLE_IMPL_V2 },
+                { UserOperation: [
+                  { name: "sender", type: "address" },
+                  { name: "nonce", type: "uint256" },
+                  { name: "initCodeHash", type: "bytes32" },
+                  { name: "callDataHash", type: "bytes32" },
+                  { name: "accountGasLimits", type: "bytes32" },
+                  { name: "preVerificationGas", type: "uint256" },
+                  { name: "gasFees", type: "bytes32" },
+                  { name: "paymasterAndDataHash", type: "bytes32" },
+                  { name: "entryPoint", type: "address" },
+                ] },
+                { sender: actor, nonce: nonceA, initCodeHash: ethers.keccak256("0x"), callDataHash: ethers.keccak256(callDataA), accountGasLimits: gasLimitsA, preVerificationGas: BigInt(35000), gasFees: gasFeesA, paymasterAndDataHash: ethers.keccak256("0x"), entryPoint: ENTRYPOINT_V07 }
+              );
+              const approveOp: any = [actor, nonceA, "0x", callDataA, gasLimitsA, BigInt(35000), gasFeesA, "0x", sigA];
+              const sponsorRes = await fetch("/api/sponsor-approve", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userOp: approveOp.map((v: any) => typeof v === "bigint" ? v.toString() : v), authorization: !impl ? signAuthorization(getLocalWallet() as any, await rpcProvider.getTransactionCount(actor)) : undefined }),
+              });
+              const sponsorData = await sponsorRes.json().catch(() => ({}));
+              if (!sponsorRes.ok || !sponsorData.hash) throw new Error(sponsorData.error || "Sponsored approve failed");
+              await rpcProvider.waitForTransaction(sponsorData.hash);
+              setStatus("USDC approved to paymaster. Sending bundle...");
+            } else {
             const fdB = await rpcProvider.getFeeData(); const mfB = (fdB.maxFeePerGas || fdB.gasPrice || BigInt(100000000)) * BigInt(2); const atx = await signer.sendTransaction({ maxFeePerGas: mfB, maxPriorityFeePerGas: fdB.maxPriorityFeePerGas && fdB.maxPriorityFeePerGas < mfB ? fdB.maxPriorityFeePerGas : BigInt(0),
               to: PAYMASTER_USDC,
               data: approveData,
@@ -1275,13 +1327,14 @@ export default function BundlerPage() {
           ], rpcProvider);
           const nonce: bigint = await ep.getNonce(actor, 0);
           const pendingApprovals: any[] = (window as any).__merklePendingApprovals || []; const approveIface = new ethers.Interface(["function approve(address,uint256) returns (bool)"]); const callData = encodeBatch([...pendingApprovals.map((x) => [x.token, BigInt(0), approveIface.encodeFunctionData("approve", [x.spender, ethers.MaxUint256])]), [BUNDLER, finalValue, innerData]]);
-          const heavyCount = ordered.filter((x) => [1, 2, 3, 7, 10].includes(x.actionType)).length; let callGas = BigInt(200000 + 150000 * userActionCount + 250000 * heavyCount); try { const est = await rpcProvider.estimateGas({ from: ENTRYPOINT_V07, to: actor, data: callData }); const estBuffered = (est * BigInt(120)) / BigInt(100); if (estBuffered < callGas) callGas = estBuffered; } catch {} if (callGas < BigInt(200000)) callGas = BigInt(200000); if (callGas > BigInt(1200000)) callGas = BigInt(1200000); const accountGasLimits = ethers.zeroPadValue(
+          const heavyCount = ordered.filter((x) => [1, 2, 3, 7, 10].includes(x.actionType)).length; let callGas = BigInt(200000 + 150000 * userActionCount + 250000 * heavyCount); try { const est = await rpcProvider.estimateGas({ from: ENTRYPOINT_V07, to: actor, data: callData }); const estBuffered = (est * BigInt(120)) / BigInt(100); if (estBuffered > callGas) callGas = estBuffered; } catch {} if (callGas < BigInt(200000)) callGas = BigInt(200000); if (callGas > BigInt(2000000)) callGas = BigInt(2000000); const accountGasLimits = ethers.zeroPadValue(
             ethers.toBeHex((BigInt(100000) << BigInt(128)) | callGas), 32
           );
           const gasFees = ethers.zeroPadValue(
             ethers.toBeHex((priorityFee << BigInt(128)) | maxFee), 32
           );
-          const paymasterAndData = PAYMASTER
+          if (!paymasterOn) { const ethBal: bigint = await rpcProvider.getBalance(actor); const ethNeededTotal = finalValue + maxFee * BigInt(700000); if (ethBal < ethNeededTotal) { setStatus("Insufficient ETH balance for gas. Paymaster is off, so gas and tip are paid in ETH from this wallet. Top up ETH, or turn Pay gas in USDC (paymaster) back on."); return; } }
+          const paymasterAndData = !paymasterOn ? "0x" : PAYMASTER
             + ethers.zeroPadValue(ethers.toBeHex(110000), 16).slice(2)
             + ethers.zeroPadValue(ethers.toBeHex(90000), 16).slice(2)
             + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2)
@@ -1319,12 +1372,15 @@ export default function BundlerPage() {
                 ] },
                 { sender: actor, nonce, initCodeHash: ethers.keccak256("0x"), callDataHash: ethers.keccak256(callData), accountGasLimits, preVerificationGas: BigInt(35000), gasFees, paymasterAndDataHash: ethers.keccak256(paymasterAndData), entryPoint: ENTRYPOINT_V07 }
               );
-          setStatus("Submitting UserOp via relayer, gas in USDC...");
+const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(actor)) === "0x" ? signAuthorization(getLocalWallet() as any, await rpcProvider.getTransactionCount(actor)) : undefined;
+          if (pendingUpgrade) setStatus("First bundle upgrades this wallet to EIP-7702, gas in USDC...");
+          else setStatus("Submitting UserOp via relayer, gas in USDC...");
           const relayRes = await fetch("/api/relay", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               version: 7,
+              authorization: pendingUpgrade,
               userOp: userOp.map((v: any) => typeof v === "bigint" ? v.toString() : v),
             }),
           });
@@ -1351,11 +1407,14 @@ export default function BundlerPage() {
           const initCode = deployed ? "0x" : SMART_ACCOUNT_FACTORY + factoryIface.encodeFunctionData("createAccount", [wallet, SMART_ACCOUNT_SALT]).slice(2);
           const acctIface = new ethers.Interface(["function execute(address,uint256,bytes) external"]);
           const callData = acctIface.encodeFunctionData("execute", [BUNDLER, finalValue, innerData]);
-          const paymasterAndData = PAYMASTER_LEGACY + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2) + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2);
+          if (!paymasterOn) { const ethBal: bigint = await rpcProvider.getBalance(actor); const ethNeededTotal = finalValue + maxFee * BigInt(700000); if (ethBal < ethNeededTotal) { setStatus("Insufficient ETH balance for gas. Paymaster is off, so gas and tip are paid in ETH from this wallet. Top up ETH, or turn Pay gas in USDC (paymaster) back on."); return; } }
+          const paymasterAndData = !paymasterOn ? "0x" : PAYMASTER_LEGACY + ethers.zeroPadValue(ethers.toBeHex(userActionCount), 32).slice(2) + ethers.zeroPadValue(ethers.toBeHex(estimatedGasFee), 32).slice(2);
           const userOp: any = [actor, nonce, initCode, callData, BigInt(500000), BigInt(150000), BigInt(35000), maxFee, priorityFee, paymasterAndData, "0x"];
           const opHash: string = await ep.getUserOpHash(userOp);
           userOp[10] = await signer.signMessage(ethers.getBytes(opHash));
-          setStatus("Submitting UserOp via relayer, gas in USDC...");
+const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(actor)) === "0x" ? signAuthorization(getLocalWallet() as any, await rpcProvider.getTransactionCount(actor)) : undefined;
+          if (pendingUpgrade) setStatus("First bundle upgrades this wallet to EIP-7702, gas in USDC...");
+          else setStatus("Submitting UserOp via relayer, gas in USDC...");
           const relayRes = await fetch("/api/relay", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -1371,8 +1430,13 @@ export default function BundlerPage() {
       setStatus("Bundle sent, waiting for confirmation...");
       setTxHash(tx.hash);
       const receipt = await tx.wait();
-      if (receipt.status === 1) {
-        setStatus(`Bundle success. Tx: ${tx.hash}`);
+      const userOpTopic = ethers.id("UserOperationEvent(bytes32,address,address,uint256,bool,uint256,uint256)");
+      const userOpLog = (receipt.logs || []).find((log: any) => log.topics[0] === userOpTopic);
+      const userOpFailed = userOpLog ? !ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "bool", "uint256", "uint256"], userOpLog.data)[1] : false;
+      if (receipt.status === 1 && userOpFailed) {
+        setStatus("Bundle failed inside the UserOp. Gas was charged, but no action executed. Tx: " + tx.hash);
+      } else if (receipt.status === 1) {
+        setStatus(`Bundle success. Tx: ${tx.hash}`); if (accountMode === "LOCAL") setDelegatedImpl("0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1");
         try {
           const tcTopic = ethers.id("TokenCreated(address,address,string,string,uint256)");
           const pcTopic = ethers.id("PoolCreated(address,address,uint24,int24,address)");
@@ -1858,10 +1922,11 @@ export default function BundlerPage() {
           <label style={{ display: "flex", gap: 8, marginTop: 16, alignItems: "center", fontSize: 14, fontWeight: 600 }}>
             <input type="checkbox" checked={atomic} onChange={(e) => setAtomic(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Atomic (all or nothing)
           </label>
+          {wallet && accountMode !== "EOA" && delegatedImpl && delegatedImpl.toLowerCase() === "0xbb6be4ecf4deb3f37462a89088d67aa2073499f1" && (<label style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center", fontSize: 14, fontWeight: 600 }}><input type="checkbox" checked={paymasterOn} onChange={(e) => setPaymasterOn(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Pay gas in USDC (paymaster)</label>)}
           {actions.length > 0 && (<div style={{ marginTop: 18 }}>
             <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "#fff", cursor: "pointer" }}><input type="checkbox" checked={priorityEnabled} onChange={(e) => { setPriorityEnabled(e.target.checked); setPriorityTier(e.target.checked ? "fast" : "standard"); }} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> High priority</label>
             {priorityEnabled && (<><div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              {([["fast", "Fast", priorityEstLabel(BigInt(10000000))], ["priority", "Priority", priorityEstLabel(BigInt(50000000))], ["sniper", "Sniper", priorityEstLabel(BigInt(500000000))], ["custom", "Custom", "Set your own"]] as const).map(([tier, label, sub]) => (
+              {([["fast", "Fast", "0.01 gwei - " + priorityEstLabel(BigInt(10000000))], ["priority", "Priority", "0.05 gwei - " + priorityEstLabel(BigInt(50000000))], ["sniper", "Sniper", "0.5 gwei - " + priorityEstLabel(BigInt(500000000))], ["custom", "Custom", "Set your own"]] as const).map(([tier, label, sub]) => (
                 <button key={tier} type="button" onClick={() => setPriorityTier(tier)} style={{ flex: 1, padding: "12px 8px", borderRadius: 14, border: priorityTier === tier ? "1px solid #2561E5" : "1px solid rgba(255,255,255,0.18)", background: priorityTier === tier ? "rgba(37,97,229,0.25)" : "rgba(255,255,255,0.04)", color: "#fff", cursor: "pointer", fontFamily: FONT }}>
                   <div style={{ fontWeight: 800, fontSize: 14 }}>{label}</div>
                   <div style={{ fontSize: 11, color: "#A9BAD1", marginTop: 3 }}>{sub}</div>
@@ -1873,6 +1938,8 @@ export default function BundlerPage() {
           </div>)}
           <label style={{ display: "none" }}>
           </label>
+{accountMode === "LOCAL" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(37,97,229,0.12)", border: "1px solid rgba(37,97,229,0.35)", color: "#D7E3F5", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Upgrade to Smart Wallet</div><div>This wallet is not upgraded yet. Your first bundle upgrades it to EIP-7702 in the same transaction, so add at least one action above, then execute. Gas is paid in USDC, no ETH needed.</div><button onClick={() => executeBundle(false)} style={{ marginTop: 10, background: "#2561E5", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Enable USDC gas payment</button></div>}
+          {accountMode === "LOCAL" && wallet && delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", color: "#A9BAD1", lineHeight: 1.6 }}><span style={{ fontWeight: 800, color: "#D7E3F5" }}>Upgraded - Smart Wallet</span> Gas is paid in USDC through the paymaster.</div>}
           <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
             <button onClick={() => executeBundle(true)} style={{ flex: 1, background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.35)", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 15 }}>Simulate</button>
             <button onClick={() => executeBundle(false)} style={{ flex: 2, background: "#2561E5", color: "#fff", border: "none", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 16, boxShadow: "0 12px 28px rgba(37,97,229,0.45)" }}>Execute Bundle</button>
@@ -1895,9 +1962,6 @@ export default function BundlerPage() {
     </div>
   );
 }
-
-
-
 
 
 

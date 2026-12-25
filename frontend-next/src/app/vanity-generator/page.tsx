@@ -1,13 +1,14 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ethers } from "ethers";
 import { keccak_256 } from "@noble/hashes/sha3";
-import { getLocalWallet, getLocalWallets, importLocalWallet, setActiveLocalWallet, removeLocalWallet, signAuthorization, MERKLE_IMPL_V2, type LocalWalletEntry } from "../../lib/merkleWallet";
+import { getLocalWallet, getLocalWallets, importLocalWallet, setActiveLocalWallet, removeLocalWallet, signAuthorization, getLocalWalletPrivateKey, isLocalWalletUnlocked, getActiveLocalWalletAddress, MERKLE_IMPL_V2, type LocalWalletEntry } from "../../lib/merkleWallet";
 import { makeProvider } from "../../lib/rpc";
 import { grindGpu } from "./gpu-grind";
+import { FONT, CARD, INPUT, LABEL, HINT, BTN_PRIMARY_BLOCK, BTN_OUTLINE_BLOCK } from "../../lib/ui";
 
-const FONT = "'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif";
+
 const MAX_PATTERN = 8;
 const TREASURY = "0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426";
 const VANITY_REGISTRY = "0xbb0697c3EDa56D60b440719c30BFb1685d582367";
@@ -116,12 +117,12 @@ function consumeCredit(patternLength: number): number {
   writeBalance(balance);
   return tierForBalance(balance);
 }
-const card: React.CSSProperties = { boxSizing: "border-box", border: "1px solid #E4E7ED", borderRadius: 20, padding: 28, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(15,35,64,.04), 0 12px 32px rgba(15,35,64,.07)" };
-const label: React.CSSProperties = { fontSize: 13, fontWeight: 800, color: "#0F2340", display: "block", marginBottom: 8, letterSpacing: "0.01em" };
-const input: React.CSSProperties = { boxSizing: "border-box", width: "100%", border: "1px solid #E4E7ED", borderRadius: 14, padding: "13px 16px", background: "#FFFFFF", fontSize: 15, color: "#0F2340", outline: "none", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontWeight: 700 };
-const hint: React.CSSProperties = { marginTop: 7, fontSize: 12.5, fontWeight: 600, color: "#8A97AB", lineHeight: 1.5 };
-const btnPrimary: React.CSSProperties = { boxSizing: "border-box", width: "100%", border: "1px solid #2561E5", borderRadius: 14, padding: "14px 22px", background: "#2561E5", color: "#FFFFFF", fontSize: 15, fontWeight: 800, cursor: "pointer", boxShadow: "0 8px 20px rgba(37,97,229,.25)", fontFamily: FONT };
-const btnGhost: React.CSSProperties = { boxSizing: "border-box", width: "100%", border: "1px solid #E4E7ED", borderRadius: 14, padding: "13px 20px", background: "#FFFFFF", color: "#0F2340", fontSize: 14.5, fontWeight: 800, cursor: "pointer", fontFamily: FONT };
+const card = CARD;
+const label: React.CSSProperties = { ...LABEL, marginTop: 0, marginBottom: 8 };
+const input = INPUT;
+const hint = HINT;
+const btnPrimary = BTN_PRIMARY_BLOCK;
+const btnGhost = BTN_OUTLINE_BLOCK;
 
 function cleanHex(v: string, limit: number) {
   return v.toLowerCase().replace(/[^0-9a-f]/g, "").slice(0, Math.max(0, limit));
@@ -144,7 +145,9 @@ export default function VanityGeneratorPage() {
   const [result, setResult] = useState<{ address: string; privateKey: string } | null>(null);
   const [showKey, setShowKey] = useState(false);
   const [status, setStatus] = useState("");
+  const [walletStatus, setWalletStatus] = useState("");
   const [existing, setExisting] = useState("");
+  const [upgradeTx, setUpgradeTx] = useState("");
   const [unlocked, setUnlocked] = useState(4);
   const [creditBalance, setCreditBalance] = useState(0);
   const [creditsByTier, setCreditsByTier] = useState<CreditsByTier>({ 5: 0, 6: 0, 7: 0, 8: 0 });
@@ -152,8 +155,8 @@ export default function VanityGeneratorPage() {
   const [ethPrice, setEthPrice] = useState(0);
   const [jobPattern, setJobPattern] = useState("");
   const [hydrated, setHydrated] = useState(false);
-  const [confirmState, setConfirmState] = useState<{ title: string; body: string; action: () => void } | null>(null);
-  const [wallets, setWallets] = useState<LocalWalletEntry[]>([]);
+  const [confirmState, setConfirmState] = useState<{ title: string; body: string; action: () => void; single?: boolean } | null>(null);
+  const [wallets, setWallets] = useState<LocalWalletEntry[]>([]); const [delegatedMap, setDelegatedMap] = useState<Record<string, boolean>>({}); const [revealedPk, setRevealedPk] = useState("");
   const [connectedAccount, setConnectedAccount] = useState("");
   const [ownerAccount, setOwnerAccount] = useState("");
   const [appDisconnected, setAppDisconnected] = useState(false);
@@ -294,9 +297,48 @@ export default function VanityGeneratorPage() {
     fetch("https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd")
       .then((r) => r.json())
       .then((j) => { if (j?.ethereum?.usd) setEthPrice(j.ethereum.usd); })
-      .catch((e) => { console.error("GPU grind failed", e); setStatus("GPU boost unavailable, CPU grinding only. " + (e && e.message ? e.message : e)); });
+      .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    async function syncVanityAccount() {
+      try {
+        setOwnerAccount(localStorage.getItem("merklefi_vanity_owner") || ""); setExisting(getActiveLocalWalletAddress() || ""); setWallets(getLocalWallets());
+        const disconnected = localStorage.getItem("merklefi_disconnected") === "1";
+        setAppDisconnected(disconnected);
+        if (disconnected) { setConnectedAccount(""); return; }
+        const mode = localStorage.getItem("merklefi_account_mode") || "EOA";
+        if (mode === "LOCAL") { setConnectedAccount(isLocalWalletUnlocked() ? (getActiveLocalWalletAddress() || "") : ""); return; }
+        const eth = (window as any).ethereum;
+        if (!eth) { setConnectedAccount(""); return; }
+        const accounts: string[] = await eth.request({ method: "eth_accounts" });
+        setConnectedAccount(accounts && accounts[0] ? accounts[0] : "");
+      } catch { setConnectedAccount(""); }
+    }
+    syncVanityAccount();
+    const onMode = () => { syncVanityAccount(); };
+    window.addEventListener("merklefi:account-mode", onMode);
+    const eth = (window as any).ethereum;
+    if (eth && eth.on) eth.on("accountsChanged", onMode);
+    return () => {
+      window.removeEventListener("merklefi:account-mode", onMode);
+      if (eth && eth.removeListener) eth.removeListener("accountsChanged", onMode);
+    };
+  }, []);
+  useEffect(() => {
+    if (!wallets.length) return;
+    let cancelled = false;
+    (async () => {
+      const provider = makeProvider();
+      const entries = await Promise.all(wallets.map(async (w) => {
+        try { return [w.address.toLowerCase(), (await provider.getCode(w.address)).toLowerCase().startsWith("0xef0100")] as const; }
+        catch { return null; }
+      }));
+      if (!cancelled) setDelegatedMap((prev) => ({ ...prev, ...Object.fromEntries(entries.filter(Boolean) as any) }));
+    })();
+    return () => { cancelled = true; };
+  }, [wallets]);
+  useEffect(() => { try { setUpgradeTx(existing ? localStorage.getItem("merklefi_upgrade_tx_" + existing.toLowerCase()) || "" : ""); } catch { setUpgradeTx(""); } }, [existing]);
   const patternLength = prefix.length + suffix.length;
   const expected = patternLength ? Math.pow(16, patternLength) : 0;
   const rate = elapsed > 0.5 ? attempts / elapsed : 0;
@@ -308,10 +350,20 @@ export default function VanityGeneratorPage() {
 
   const priceUsd = PRICE_USD[patternLength] || 0;
   const tooLong = patternLength > MAX_PATTERN;
-  const needsPayment = !tooLong && patternLength > 4 && !(creditsByTier[patternLength] > 0);
+  const needsPayment = !tooLong && patternLength > 4 && (locked || !(creditsByTier[patternLength] > 0));
   const shortfallUsd = priceUsd;
-  const otherTierCredits = [5, 6, 7, 8].filter((t) => t !== patternLength && creditsByTier[t] > 0);
+  const otherTierCredits = locked ? [] : [5, 6, 7, 8].filter((t) => t !== patternLength && creditsByTier[t] > 0);
   const ethAmount = ethPrice > 0 && shortfallUsd ? shortfallUsd / ethPrice : 0;
+
+  async function connectWallet() {
+    const eth = (window as any).__merkleProvider || (window as any).ethereum;
+    if (!eth) { setStatus("No wallet found. Install MetaMask or Rabby."); return; }
+    try {
+      const a: string[] = await eth.request({ method: "eth_requestAccounts" });
+      try { localStorage.removeItem("merklefi_disconnected"); } catch {}
+      setConnectedAccount(a && a[0] ? a[0] : "");
+    } catch {}
+  }
 
   async function pay(method: "USDC" | "ETH") {
     const eth = (window as any).ethereum;
@@ -495,7 +547,7 @@ const report = (delta: number) => {
       setAttempts(count);
       setElapsed((Date.now() - started) / 1000);
       setResult({ address, privateKey });
-      importLocalWallet(privateKey, "Vanity Wallet");
+      if (isLocalWalletUnlocked()) { importLocalWallet(privateKey, "Vanity Wallet").then(() => setWallets(getLocalWallets())); }
       setExisting(address);
       setWallets(getLocalWallets());
       saveJob("found", { address, privateKey });
@@ -517,7 +569,7 @@ const report = (delta: number) => {
   function saveAsLocalWallet() {
     if (!result) return false;
     const doSave = () => {
-      importLocalWallet(result.privateKey);
+      if (!isLocalWalletUnlocked()) { setStatus("Unlock or set up the local wallet password from the wallet menu first, then save again."); return; } importLocalWallet(result.privateKey).then(() => setWallets(getLocalWallets()));
       setExisting(result.address);
       setWallets(getLocalWallets());
       setStatus("Saved as your Merkle local wallet. It is ready for EIP-7702 delegation and USDC gas in the bundler.");
@@ -537,7 +589,7 @@ const report = (delta: number) => {
   function generateInstantWallet() {
     const doCreate = () => {
       const w = ethers.Wallet.createRandom();
-      importLocalWallet(w.privateKey, "Instant Wallet");
+      if (isLocalWalletUnlocked()) { importLocalWallet(w.privateKey, "Instant Wallet").then(() => setWallets(getLocalWallets())); }
       setExisting(w.address);
       setWallets(getLocalWallets());
       setResult({ address: w.address, privateKey: w.privateKey });
@@ -555,6 +607,59 @@ const report = (delta: number) => {
     doCreate();
   }
 
+  async function sendUpgradeTx(auth: any): Promise<string> {
+    const eth = (window as any).ethereum;
+    let mode = ""; try { mode = localStorage.getItem("merklefi_account_mode") || ""; } catch {}
+    if (eth && mode !== "LOCAL") {
+      const accounts = await eth.request({ method: "eth_accounts" }).catch(() => []);
+      if (accounts && accounts[0]) {
+        const signer = await new ethers.BrowserProvider(eth).getSigner();
+        const tx = await signer.sendTransaction({ type: 4, to: auth.account, value: 0n, authorizationList: [{ chainId: auth.chainId, address: auth.impl, nonce: auth.nonce, signature: { r: auth.r, s: auth.s, yParity: auth.yParity } }] } as any);
+        await tx.wait();
+        return tx.hash;
+      }
+    }
+    const res = await fetch("/api/authorize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(auth) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Authorize failed");
+    return data.hash;
+  }
+
+  async function upgradeExistingLocalWallet() {
+    if (upgrading) return;
+    const address = getActiveLocalWalletAddress();
+    if (!address) { setWalletStatus("No Merkle Local Wallet found in this browser. Create one free, or grind a vanity wallet first."); return; }
+    try {
+      const existingCode = await makeProvider().getCode(address);
+      if (existingCode.toLowerCase() === "0xef0100" + MERKLE_IMPL_V2.slice(2).toLowerCase()) {
+        setConfirmState({ title: "Already upgraded", body: "This wallet is already upgraded to the MerkleFi implementation. It is ready for USDC gas in the bundler, no need to upgrade again.", action: () => {}, single: true });
+        return;
+      }
+    } catch {}
+    const privateKey = getLocalWalletPrivateKey(address);
+    if (!privateKey) { setWalletStatus("Your Merkle Local Wallet is locked. Open the wallet menu in the header, pick Merkle Local Wallet and enter your password, then press upgrade again."); return; }
+    setUpgrading(true);
+    try {
+      const wallet = new ethers.Wallet(privateKey);
+      const provider = makeProvider();
+      const code = await provider.getCode(wallet.address);
+      if (code.toLowerCase() === "0xef0100" + MERKLE_IMPL_V2.slice(2).toLowerCase()) {
+        setWalletStatus("This wallet is already upgraded to the MerkleFi implementation. It is ready for USDC gas in the bundler.");
+        return;
+      }
+      setWalletStatus("Signing delegation authorization for " + wallet.address.slice(0, 8) + "..." + wallet.address.slice(-6) + "...");
+      const nonce = await provider.getTransactionCount(wallet.address);
+      const auth = signAuthorization(wallet, nonce);
+      const hash = await sendUpgradeTx(auth);
+      try { localStorage.setItem("merklefi_account_mode", "LOCAL"); localStorage.removeItem("merklefi_disconnected"); } catch {}
+      try { localStorage.setItem("merklefi_upgrade_tx_" + wallet.address.toLowerCase(), hash); } catch {} setUpgradeTx(hash); setDelegatedMap((prev) => ({ ...prev, [wallet.address.toLowerCase()]: true }));
+      setWalletStatus("Upgraded to the MerkleFi implementation. Tx: " + hash + ". Open the bundler and pick Merkle Local Wallet to pay gas in USDC.");
+    } catch (e: any) {
+      setWalletStatus("Upgrade failed: " + (e?.message || e));
+    } finally {
+      setUpgrading(false);
+    }
+  }
   async function upgradeToMerkle() {
     if (!result || upgrading) return;
     if (!saveAsLocalWallet()) return;
@@ -567,17 +672,11 @@ const report = (delta: number) => {
         setStatus("This wallet is already upgraded to the MerkleFi implementation. It is ready for USDC gas in the bundler.");
         return;
       }
-      setStatus("Signing delegation authorization...");
       const nonce = await provider.getTransactionCount(wallet.address);
       const auth = signAuthorization(wallet, nonce);
-      const res = await fetch("/api/authorize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(auth),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Authorize failed");
-      setStatus("Upgraded to the MerkleFi implementation. Tx: " + data.hash + ". Open the bundler and pick Merkle Local Wallet to pay gas in USDC.");
+      const hash = await sendUpgradeTx(auth);
+      try { localStorage.setItem("merklefi_upgrade_tx_" + wallet.address.toLowerCase(), hash); } catch {} setUpgradeTx(hash); setDelegatedMap((prev) => ({ ...prev, [wallet.address.toLowerCase()]: true }));
+      setStatus("Upgraded to the MerkleFi implementation. Tx: " + hash + ". Open the bundler and pick Merkle Local Wallet to pay gas in USDC.");
     } catch (e: any) {
       setStatus("Upgrade failed: " + (e?.message || e));
     } finally {
@@ -597,84 +696,9 @@ const report = (delta: number) => {
   }
 
   return (
-    <main style={{ minHeight: "100vh", background: "#FDFBF6", color: "#0F2340", fontFamily: FONT }}>
-      <div style={{ maxWidth: 820, margin: "0 auto", padding: "120px 24px 72px" }}>
-        <p className="mf-eyebrow">MERKLEFI / TOOLS</p>
-        <h1 className="mf-page-title">Vanity Generator</h1>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid #BFD3F7", borderRadius: 999, background: "#EEF3FE", padding: "6px 11px", fontSize: 12, fontWeight: 800, color: "#0F2340" }}>
-            <span style={{ width: 7, height: 7, borderRadius: 999, background: "#2561E5", display: "inline-block" }} />
-            Up to 4 free
-          </span>
-          {[5, 6, 7, 8].map((tier) => (
-            <span key={tier} style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid " + (creditsByTier[tier] > 0 ? "#BFD3F7" : "#E4E7ED"), borderRadius: 999, background: creditsByTier[tier] > 0 ? "#EEF3FE" : "#FFFFFF", padding: "6px 11px", fontSize: 12, fontWeight: 800, color: creditsByTier[tier] > 0 ? "#0F2340" : "#98A2B3" }}>
-              {tier}-digit
-              <span style={{ borderRadius: 999, background: creditsByTier[tier] > 0 ? "#2561E5" : "#EEF1F6", color: creditsByTier[tier] > 0 ? "#FFFFFF" : "#98A2B3", padding: "1px 7px", fontSize: 11, fontWeight: 800 }}>
-                x{locked ? 0 : creditsByTier[tier]}
-              </span>
-            </span>
-          ))}
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 18 }}>
-          <button style={btnGhost} onClick={() => { window.location.href = "/bundler"; }}>I already have a wallet, upgrade it</button>
-          <button style={btnGhost} onClick={generateInstantWallet}>No wallet yet, create one free</button>
-        </div>
-        <p style={hint}>Vanity is optional. Upgrading an existing wallet keeps your address and balance. An instant wallet is a normal random wallet with no pattern.</p>
-        {!locked && wallets.length > 0 && (
-          <div style={{ marginTop: 18 }}>
-            <label style={label}>Merkle Local Wallet</label>
-            <select
-              style={input}
-              value={existing}
-              onChange={(e) => {
-                const w = setActiveLocalWallet(e.target.value);
-                if (w) { setExisting(w.address); setStatus("Active Merkle local wallet: " + w.address); }
-              }}
-            >
-              {wallets.map((w) => (
-                <option key={w.address} value={w.address}>
-                  {w.label} - {w.address.slice(0, 8)}...{w.address.slice(-6)}
-                </option>
-              ))}
-            </select>
-            <p style={hint}>{wallets.length} wallet{wallets.length > 1 ? "s" : ""} saved on this device. The selected one is used in the bundler.</p>
-            <div style={{ marginTop: 12, border: "1px solid #E4E7ED", borderRadius: 14, background: "#F8FAFD", padding: "13px 16px", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13.5, fontWeight: 700, color: "#0F2340", wordBreak: "break-all" }}>{existing}</div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginTop: 10 }}>
-              <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13 }} onClick={async () => { try { await navigator.clipboard.writeText(existing); setStatus("Address copied: " + existing); } catch { setStatus("Copy failed. Select the address above and copy it manually."); } }}>Copy Address</button>
-              <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13 }} onClick={() => {
-                const entry = wallets.find((w) => w.address.toLowerCase() === existing.toLowerCase());
-                if (!entry) return;
-                setConfirmState({
-                  title: "Export private key?",
-                  body: "A backup file containing the private key for " + entry.address + " will be downloaded. Anyone with this file controls the wallet and its funds. Store it offline and never share it.",
-                  action: () => {
-                    const blob = new Blob(["Merkle Local Wallet backup\nAddress: " + entry.address + "\nPrivate key: " + entry.privateKey + "\n"], { type: "text/plain" });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = "merkle-wallet-" + entry.address.slice(2, 10) + ".txt";
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    setStatus("Backup downloaded for " + entry.address + ". Store it offline.");
-                  },
-                });
-              }}>Export Key</button>
-              <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13, color: "#B42318", borderColor: "#F5C6C0" }} onClick={() => {
-                setConfirmState({
-                  title: "Delete this wallet?",
-                  body: "The wallet " + existing + " will be removed from this browser. If you have not exported its private key, access to its funds is lost permanently.",
-                  action: () => {
-                    removeLocalWallet(existing);
-                    const list = getLocalWallets();
-                    setWallets(list);
-                    setExisting(list[0]?.address || "");
-                    setStatus(list.length ? "Wallet deleted. Active wallet is now " + list[0].address : "Wallet deleted. No local wallets left on this device.");
-                  },
-                });
-              }}>Delete Wallet</button>
-            </div>
-          </div>
-        )}
+    <main style={{ minHeight: "100vh", background: "#FDFBF6", backgroundImage: "radial-gradient(rgba(15,35,64,0.10) 1px, transparent 1px)", backgroundSize: "22px 22px", color: "#0F2340", fontFamily: FONT }}>
+      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "64px 32px 96px" }}>
+        <h1 style={{ fontSize: "clamp(2.35rem, 7vw, 4.5rem)", lineHeight: 1.02, fontWeight: 800, margin: 0, color: "#0F2340", letterSpacing: "-0.04em" }}>Smart Wallet <span style={{ color: "#2561E5" }}>Generator</span></h1>
         {confirmState && (
           <div style={{ position: "fixed", inset: 0, background: "rgba(15,35,64,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, zIndex: 80 }} onClick={() => setConfirmState(null)}>
             <div style={{ ...card, maxWidth: 440, width: "100%", padding: 26 }} onClick={(e) => e.stopPropagation()}>
@@ -682,32 +706,86 @@ const report = (delta: number) => {
               <p style={{ margin: "10px 0 20px", lineHeight: 1.65, color: "#43536B", fontSize: 14.5 }}>{confirmState.body}</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                 <button style={btnGhost} onClick={() => setConfirmState(null)}>Cancel</button>
-                <button style={btnPrimary} onClick={() => { const a = confirmState.action; setConfirmState(null); a(); }}>Continue</button>
+                <button style={btnPrimary} onClick={() => { const a = confirmState.action; setConfirmState(null); a(); }}>{confirmState.single ? "Got it" : "Continue"}</button>
               </div>
             </div>
           </div>
         )}
-        <p className="mf-page-sub">
-          Grind a wallet address with the pattern you want. Generation runs entirely in your browser, the private key never leaves this device, and the result can become your Merkle local wallet for EIP-7702 delegation and USDC gas.
+        <p style={{ color: "#687487", fontSize: 18, marginTop: 24, lineHeight: 1.78, maxWidth: 672 }}>
+          A Smart Wallet is your own wallet address upgraded with smart contract powers: batch actions in one transaction and pay gas in USDC instead of ETH, without moving your funds to a new address.
         </p>
 
-        <div style={{ ...card, marginTop: 28 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginTop: 28 }}>
+          <div style={{ ...card, padding: 32, borderRadius: 24 }}>
+            <div style={{ width: 48, height: 48, borderRadius: 999, border: "1px solid #E4E7ED", display: "flex", alignItems: "center", justifyContent: "center", color: "#2561E5" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18" /></svg></div><div style={{ fontSize: 20, fontWeight: 800, color: "#0F2340", marginTop: 20, letterSpacing: "-0.01em" }}>What is a Smart Wallet?</div>
+            <p style={{ fontSize: 16, lineHeight: 1.65, color: "#687487", marginTop: 12 }}>A normal wallet (EOA) can only send one transaction at a time and must hold ETH for gas. A Smart Wallet keeps the same address and private key, but gains smart contract abilities: bundled actions in a single transaction and gas paid in USDC through the MerkleFi paymaster.</p>
+          </div>
+          <div style={{ ...card, padding: 32, borderRadius: 24 }}>
+            <div style={{ width: 48, height: 48, borderRadius: 999, border: "1px solid #E4E7ED", display: "flex", alignItems: "center", justifyContent: "center", color: "#2561E5" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="15" r="4" /><path d="M11 12 L20 3" /><path d="M16 7 l3 3" /></svg></div><div style={{ fontSize: 20, fontWeight: 800, color: "#0F2340", marginTop: 20, letterSpacing: "-0.01em" }}>How do I get one?</div>
+            <p style={{ fontSize: 16, lineHeight: 1.65, color: "#687487", marginTop: 12 }}>Two ways. Already have a Merkle Local Wallet? Just upgrade it below, your address and balance stay exactly the same. No wallet yet? Generate a vanity address with the pattern you want, or create a free instant wallet, then upgrade it.</p>
+          </div>
+          <div style={{ ...card, padding: 32, borderRadius: 24 }}>
+            <div style={{ width: 48, height: 48, borderRadius: 999, border: "1px solid #E4E7ED", display: "flex", alignItems: "center", justifyContent: "center", color: "#2561E5" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16 V4" /><path d="M6 10 l6 -6 l6 6" /><path d="M4 20 h16" /></svg></div><div style={{ fontSize: 20, fontWeight: 800, color: "#0F2340", marginTop: 20, letterSpacing: "-0.01em" }}>How does the upgrade work?</div>
+            <p style={{ fontSize: 16, lineHeight: 1.65, color: "#687487", marginTop: 12 }}>It uses EIP-7702 delegation. Your wallet signs one authorization pointing to the MerkleFi implementation contract. The network writes a small marker (0xef0100 + implementation address) into your account code. From then on, calls to your address run the MerkleFi logic, while you still sign everything with your own key.</p>
+          </div>
+          <div style={{ ...card, padding: 32, borderRadius: 24 }}>
+            <div style={{ width: 48, height: 48, borderRadius: 999, border: "1px solid #E4E7ED", display: "flex", alignItems: "center", justifyContent: "center", color: "#2561E5" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 L22 8 L12 13 L2 8 Z" /><path d="M2 13 L12 18 L22 13" /></svg></div><div style={{ fontSize: 20, fontWeight: 800, color: "#0F2340", marginTop: 20, letterSpacing: "-0.01em" }}>Local wallet, EOA, Smart Wallet?</div>
+            <p style={{ fontSize: 16, lineHeight: 1.65, color: "#687487", marginTop: 12 }}>They are the same account at different stages. A Merkle Local Wallet is an EOA whose key lives encrypted in your browser. Before upgrading it behaves like any normal wallet. After upgrading, that same EOA is delegated and becomes your Smart Wallet. Nothing is copied or moved, and the delegation can be revoked later by delegating back to the zero address.</p>
+          </div>
+        </div>
+        {connectedAccount ? (<>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginTop: 28 }}>
+          <button style={btnPrimary} onClick={() => { if (!connectedAccount || wallets.length === 0) { setStatus("You do not have a local wallet yet. Generate a vanity wallet below, or create a free instant wallet first."); document.getElementById("grind-card")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; } window.location.href = "/bundler"; }}>I already have a wallet, upgrade it</button>
+          <button style={btnPrimary} onClick={() => document.getElementById("grind-card")?.scrollIntoView({ behavior: "smooth", block: "start" })}>No wallet yet, generate a vanity wallet</button>
+        </div>
+        <div style={{ marginTop: 14, display: "flex", gap: 12, alignItems: "flex-start", padding: "14px 16px", borderRadius: 16, background: "#FFFFFF", border: "1px solid #E4E7ED", borderLeft: "3px solid #2561E5" }}><span style={{ flexShrink: 0, width: 20, height: 20, borderRadius: 999, background: "#EEF3FE", color: "#2561E5", fontSize: 12, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", marginTop: 1 }}>i</span><div><div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#5B6B82" }}>HOW UPGRADE WORKS</div><div style={{ marginTop: 4, fontSize: 13.5, color: "#43536B", lineHeight: 1.6 }}>Run your first bundle in the Bundler, even a single transaction, and your wallet upgrades automatically so gas can be paid in USDC.</div></div></div>
+        <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+          {[["1", "Generate a local wallet", "Create a free instant wallet above, or grind a vanity address. Save your private key, it lives only in your browser."], ["2", "Fund it with USDC", "Send USDC to the wallet. Gas, tip, and fees are charged in USDC, no ETH needed."], ["3", "Connect in the Bundler", "Open the Bundler and connect your Merkle Local Wallet from the wallet menu. The upgrade to paymaster only works with the local wallet connected."], ["4", "Enable USDC gas payment", "Add at least one action, then click Enable USDC gas payment. Your first bundle runs and the wallet upgrades to the paymaster in the same transaction."]].map(([n, title, body]) => (
+            <div key={n} style={{ padding: "16px 18px", borderRadius: 16, background: "#FFFFFF", border: "1px solid #E4E7ED" }}>
+              <div style={{ width: 26, height: 26, borderRadius: 999, background: "#0F2340", color: "#fff", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{n}</div>
+              <div style={{ marginTop: 10, fontSize: 14.5, fontWeight: 800, color: "#0F2340" }}>{title}</div>
+              <div style={{ marginTop: 5, fontSize: 13, color: "#5B6B82", lineHeight: 1.6 }}>{body}</div>
+            </div>
+          ))}
+        </div>
+        <div id="grind-card" style={{ ...card, marginTop: 20, scrollMarginTop: 96 }}>
+          <div style={{ marginBottom: 20 }}>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#2561E5" }}>VANITY GENERATOR</div>
+            <div style={{ marginTop: 6, fontSize: 22, fontWeight: 800, color: "#0F2340" }}>Generate a vanity wallet</div>
+            <div style={{ marginTop: 6, fontSize: 13.5, color: "#5B6B82", lineHeight: 1.6, maxWidth: 640 }}>Grind a local wallet address with your own prefix or suffix. Up to 4 characters are free, longer patterns use a paid tier credit.</div>
+          </div>
+          {status && (connectedAccount || !status.startsWith("Saved progress")) && <p style={{ margin: "0 0 20px", padding: "11px 14px", background: "#EEF3FE", border: "1px solid #BFD3F7", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "#1D4FB8", lineHeight: 1.55 }}>{status}</p>}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid #BFD3F7", borderRadius: 999, background: "#EEF3FE", padding: "10px 16px", fontSize: 14, fontWeight: 800, color: "#0F2340" }}>
+            <span style={{ width: 7, height: 7, borderRadius: 999, background: "#2561E5", display: "inline-block" }} />
+            Up to 4 free
+          </span>
+          {[5, 6, 7, 8].map((tier) => (
+            <span key={tier} style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid " + ((!locked && creditsByTier[tier] > 0) ? "#BFD3F7" : "#E4E7ED"), borderRadius: 999, background: (!locked && creditsByTier[tier] > 0) ? "#EEF3FE" : "#FFFFFF", padding: "10px 16px", fontSize: 14, fontWeight: 800, color: (!locked && creditsByTier[tier] > 0) ? "#0F2340" : "#98A2B3" }}>
+              {tier}-digit
+              <span style={{ borderRadius: 999, background: (!locked && creditsByTier[tier] > 0) ? "#2561E5" : "#EEF1F6", color: (!locked && creditsByTier[tier] > 0) ? "#FFFFFF" : "#98A2B3", padding: "2px 9px", fontSize: 12.5, fontWeight: 800 }}>
+                x{locked ? 0 : creditsByTier[tier]}
+              </span>
+            </span>
+          ))}
+        </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
             <div>
               <label style={label}>Prefix after 0x</label>
-              <input style={input} value={locked ? "" : prefix} onChange={(e) => { const v = cleanHex(e.target.value, MAX_PATTERN); setPrefix(v); setSuffix((prev) => prev.slice(0, Math.max(0, MAX_PATTERN - v.length))); }} placeholder={"0".repeat(Math.max(0, MAX_PATTERN - suffix.length))} disabled={running} />
+              <input disabled={!connectedAccount || running} style={{ ...input, opacity: connectedAccount ? 1 : 0.55, cursor: connectedAccount ? "text" : "not-allowed" }} value={connectedAccount ? prefix : ""} onChange={(e) => { const v = cleanHex(e.target.value, MAX_PATTERN); setPrefix(v); setSuffix((prev) => prev.slice(0, Math.max(0, MAX_PATTERN - v.length))); }} placeholder={"0".repeat(Math.max(0, MAX_PATTERN - suffix.length))} />
               <p style={hint}>Hex only: 0-9, a-f. Letters like g-z cannot appear in an address.</p>
             </div>
             <div>
               <label style={label}>Suffix</label>
-              <input style={input} value={locked ? "" : suffix} onChange={(e) => setSuffix(cleanHex(e.target.value, MAX_PATTERN - prefix.length))} placeholder={"0".repeat(Math.max(0, MAX_PATTERN - prefix.length))} disabled={running} />
+              <input disabled={!connectedAccount || running} style={{ ...input, opacity: connectedAccount ? 1 : 0.55, cursor: connectedAccount ? "text" : "not-allowed" }} value={connectedAccount ? suffix : ""} onChange={(e) => setSuffix(cleanHex(e.target.value, MAX_PATTERN - prefix.length))} placeholder={"0".repeat(Math.max(0, MAX_PATTERN - prefix.length))} />
               <p style={hint}>Prefix and suffix combine. Suffix room left: {Math.max(0, MAX_PATTERN - prefix.length)} characters.</p>
             </div>
           </div>
 
-          <div style={{ marginTop: 20, border: "1px solid #E4E7ED", borderRadius: 14, background: "#F8FAFD", padding: "15px 18px" }}>
-            <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 14, fontWeight: 700, wordBreak: "break-all", color: "#0F2340" }}>{locked ? "Connect the wallet that paid for this tier to view your saved pattern, progress, and credits." : preview}</div>
-            <p style={{ ...hint, marginTop: 8, color: "#687487" }}>
+          <div style={{ marginTop: 20, border: "1px solid #E4E7ED", borderRadius: 18, background: "#F8FAFD", padding: "22px 24px" }}>
+            <div style={{ fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 17, fontWeight: 700, wordBreak: "break-all", color: "#0F2340" }}>{preview}</div>
+            <p style={{ fontSize: 16, lineHeight: 1.65, color: "#687487", marginTop: 12 }}>
               {patternLength === 0
                 ? "Enter a pattern to see the difficulty."
                 : (tooLong ? "Pattern too long. " : priceUsd ? "Price: $" + priceUsd + " in USDC or ETH. " : "Free pattern. ") + "Expected attempts: about " + expected.toLocaleString() + (rate ? ". At your current speed, roughly " + formatEta(expected / rate) + " on average." : ". 3 characters is instant, 4 takes seconds, 5 can take minutes, 6 can take hours.")}
@@ -740,12 +818,12 @@ const report = (delta: number) => {
               {attempts.toLocaleString()} attempts, {elapsed.toFixed(1)} sec{rate ? ", " + Math.round(rate).toLocaleString() + " per sec" : ""}
             </p>
           )}
-          {!locked && status && <p style={{ ...hint, marginTop: 10, textAlign: "center", color: "#5B6B82" }}>{status}</p>}
+          
         </div>
 
         {!locked && result && (
           <div style={{ marginTop: 24, border: "1px solid #BFD3F7", borderRadius: 18, background: "#EEF3FE", padding: "20px 22px" }}>
-            <div style={{ fontSize: 20, fontWeight: 900 }}>Congratulations, your vanity wallet is ready</div>
+            <div style={{ width: 48, height: 48, borderRadius: 999, border: "1px solid #E4E7ED", display: "flex", alignItems: "center", justifyContent: "center", color: "#2561E5" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18" /></svg></div><div style={{ fontSize: 20, fontWeight: 900 }}>Congratulations, your vanity wallet is ready</div>
             <p style={{ margin: "8px 0 14px", lineHeight: 1.6 }}>Back up the private key first, then upgrade this wallet to the MerkleFi implementation for EIP-7702 delegation and USDC gas.</p>
             <button style={{ ...btnPrimary, opacity: upgrading ? 0.6 : 1 }} disabled={upgrading} onClick={upgradeToMerkle}>{upgrading ? "Upgrading..." : "Upgrade to MerkleFi Wallet"}</button>
           </div>
@@ -753,15 +831,15 @@ const report = (delta: number) => {
         {!locked && result && (
           <div style={{ ...card, marginTop: 20 }}>
             <label style={label}>Your vanity address</label>
-            <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 15, fontWeight: 800, wordBreak: "break-all", border: "1px solid #BFD3F7", borderRadius: 14, background: "#EEF3FE", padding: "15px 18px" }}>{result.address}</div>
+            <div style={{ fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 15, fontWeight: 800, wordBreak: "break-all", border: "1px solid #BFD3F7", borderRadius: 14, background: "#EEF3FE", padding: "15px 18px" }}>{result.address}</div>
 
             <label style={{ ...label, marginTop: 20 }}>Private key</label>
-            <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13.5, fontWeight: 700, wordBreak: "break-all", border: "1px solid #F3DFA7", borderRadius: 14, background: "#FBF3DF", padding: "15px 18px" }}>
+            <div style={{ fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13.5, fontWeight: 700, wordBreak: "break-all", border: "1px solid #F3DFA7", borderRadius: 14, background: "#FBF3DF", padding: "15px 18px" }}>
               {showKey ? result.privateKey : "Hidden. Reveal only when nobody can see your screen."}
             </div>
             <p style={hint}>Anyone with this key controls the wallet. MerkleFi never sees it and cannot recover it.</p>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 18 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginTop: 28 }}>
               <button style={btnGhost} onClick={() => copy(result.address, "Address")}>Copy Address</button>
               <button style={btnGhost} onClick={() => setShowKey(!showKey)}>{showKey ? "Hide Private Key" : "Reveal Private Key"}</button>
               <button style={btnGhost} onClick={() => copy(result.privateKey, "Private key")}>Copy Private Key</button>
@@ -776,6 +854,85 @@ const report = (delta: number) => {
           </div>
         )}
 
+        
+
+        
+        <p style={hint}>Vanity is optional. Upgrading an existing wallet keeps your address and balance. An instant wallet is a normal random wallet with no pattern.</p>
+        {connectedAccount && wallets.length > 0 && (
+          <div id="local-wallet-card" style={{ marginTop: 18, scrollMarginTop: 96 }}>
+            <label style={label}>Merkle Local Wallet</label>
+            <select
+              style={{ ...input, fontSize: 15, padding: "16px 18px", maxWidth: 720 }}
+              value={existing}
+              onChange={(e) => {
+                setActiveLocalWallet(e.target.value); setExisting(e.target.value); setRevealedPk(""); setWalletStatus("Active Merkle local wallet: " + e.target.value);
+              }}
+            >
+              {wallets.map((w) => (
+                <option key={w.address} value={w.address}>
+                  {w.address.slice(0, 8)}...{w.address.slice(-6)}{delegatedMap[w.address.toLowerCase()] ? " - Smart Wallet" : ""}
+                </option>
+              ))}
+            </select>
+            <p style={{ ...hint, fontSize: 14, marginTop: 10 }}>{wallets.length} wallet{wallets.length > 1 ? "s" : ""} saved on this device. The selected one is used in the bundler.</p>
+            {!delegatedMap[existing.toLowerCase()] && <p style={{ ...hint, fontSize: 14, marginTop: 12 }}>This wallet upgrades to a Smart Wallet automatically on its first bundle in the bundler. One transaction in the bundle is enough, and gas is paid in USDC.</p>}
+            <div style={{ marginTop: 12, border: "1px solid #E4E7ED", borderRadius: 14, background: "#F8FAFD", padding: "16px 18px", fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 15, fontWeight: 700, color: "#0F2340", wordBreak: "break-all" }}>
+              <div>{existing}</div>
+              {upgradeTx && <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700 }}><span style={{ color: "#687487" }}>Upgrade tx: </span><a href={"https://sepolia.arbiscan.io/tx/" + upgradeTx} target="_blank" rel="noreferrer" style={{ color: "#2561E5", textDecoration: "none" }}>{upgradeTx.slice(0, 10)}...{upgradeTx.slice(-8)}</a></div>}
+              {revealedPk && (
+                <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #E4E7ED" }}>
+                  <div style={{ fontFamily: "inherit", fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#B42318", marginBottom: 4 }}>PRIVATE KEY - NEVER SHARE THIS</div>
+                  <div style={{ color: "#B42318" }}>{revealedPk}</div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                    <button style={{ padding: "7px 14px", borderRadius: 999, border: "none", background: "#2561E5", color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer" }} onClick={async () => { try { await navigator.clipboard.writeText(revealedPk); setStatus("Private key copied. Paste it somewhere safe, then clear your clipboard."); } catch { setStatus("Copy failed. Select the private key and copy it manually."); } }}>Copy private key</button>
+                    <button style={{ padding: "7px 14px", borderRadius: 999, border: "1px solid #E4E7ED", background: "#fff", color: "#0F2340", fontSize: 12, fontWeight: 800, cursor: "pointer" }} onClick={() => { const blob = new Blob(["Merkle Local Wallet backup\nAddress: " + existing + "\nPrivate key: " + revealedPk + "\n"], { type: "text/plain" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "merkle-wallet-" + existing.slice(2, 10) + ".txt"; a.click(); URL.revokeObjectURL(url); setStatus("Backup downloaded for " + existing + ". Store it offline."); }}>Download backup</button>
+                    <button style={{ padding: "7px 14px", borderRadius: 999, border: "1px solid #E4E7ED", background: "#fff", color: "#0F2340", fontSize: 12, fontWeight: 700, cursor: "pointer" }} onClick={() => setRevealedPk("")}>Hide</button>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginTop: 10 }}>
+              <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13 }} onClick={async () => { try { await navigator.clipboard.writeText(existing); setStatus("Address copied: " + existing); } catch { setStatus("Copy failed. Select the address and copy it manually."); } }}>Copy Address</button>
+              <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13 }} onClick={() => {
+                const entry = wallets.find((w) => w.address.toLowerCase() === existing.toLowerCase());
+                if (!entry) return;
+                const pk = getLocalWalletPrivateKey(entry.address);
+                if (!pk) {
+                  setConfirmState({ title: "Wallet is locked", body: "Unlock the local wallet from the wallet menu in the header first, then export again.", action: () => {}, single: true });
+                  return;
+                }
+                setConfirmState({
+                  title: "Export private key?",
+                  body: "The private key for " + entry.address + " will be shown on screen. Anyone with this key controls the wallet and its funds. Make sure nobody is watching, and never share it.",
+                  action: () => {
+                    setRevealedPk(pk);
+                    setStatus("Private key shown above for " + entry.address + ". Copy it or download the backup, then hide it.");
+                  },
+                });
+              }}>Export Key</button>
+              <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13, color: "#B42318", borderColor: "#F5C6C0" }} onClick={() => {
+                setConfirmState({
+                  title: "Delete this wallet?",
+                  body: "The wallet " + existing + " will be removed from this browser. If you have not exported its private key, access to its funds is lost permanently.",
+                  action: async () => {
+                    await removeLocalWallet(existing);
+                    const list = getLocalWallets();
+                    setWallets(list);
+                    setExisting(list[0]?.address || "");
+                    setStatus(list.length ? "Wallet deleted. Active wallet is now " + list[0].address : "Wallet deleted. No local wallets left on this device.");
+                  },
+                });
+              }}>Delete Wallet</button>
+            </div>
+            
+          </div>
+        )}
+        </>) : (
+          <div style={{ ...card, marginTop: 28, textAlign: "center", padding: 40 }}>
+            <div style={{ fontSize: 20, fontWeight: 800, color: "#0F2340" }}>Connect your wallet to continue</div>
+            <p style={{ fontSize: 16, lineHeight: 1.65, color: "#687487", marginTop: 12 }}>The generator and your local wallets open after you connect.</p><button style={{ ...btnPrimary, width: "auto", minWidth: 260, marginTop: 20 }} onClick={connectWallet}>Connect Wallet</button>
+          </div>
+        )}
         <p style={{ ...hint, marginTop: 20, textAlign: "center" }}>
           A vanity address is cosmetic. It does not make the wallet safer, and longer patterns only cost more of your own CPU time.
         </p>
@@ -783,7 +940,6 @@ const report = (delta: number) => {
     </main>
   );
 }
-
 
 
 

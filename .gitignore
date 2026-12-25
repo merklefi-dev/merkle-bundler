@@ -33,4 +33,4 @@ Thumbs.db
 # Local archive and data
 _archive/
 recipients.txt
-_temp-archive/
+*.bak

@@ -4,7 +4,7 @@ import { makeProvider } from "../../../lib/rpc";
 
 const ENTRY_POINT = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
 const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1";
-const PAYMASTER = "0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735";
+const PAYMASTER = "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98";
 const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
 const USDC = "0xe323ABa063199b4F7fa29c981De1e37557ac634F";
 const BATCH_MODE = "0x01" + "00".repeat(31);
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     if (userOp.initCode !== "0x" || userOp.paymasterAndData !== "0x") {
       return NextResponse.json({ error: "initCode and paymasterAndData must be empty" }, { status: 400 });
     }
-    const senderKey = userOp.sender.toLowerCase();
+    const senderKey = userOp.sender.toLowerCase() + ":" + PAYMASTER.toLowerCase();
     if (sponsored.has(senderKey)) {
       return NextResponse.json({ error: "already sponsored" }, { status: 400 });
     }
@@ -49,7 +49,19 @@ export async function POST(req: Request) {
     const provider = makeProvider();
     const code = await provider.getCode(userOp.sender);
     const impl = code.startsWith("0xef0100") ? "0x" + code.slice(8) : "";
-    if (impl.toLowerCase() !== MERKLE_IMPL_V2.toLowerCase()) {
+    let authorizationList: any[] | undefined;
+    if (body?.authorization) {
+      const a = body.authorization;
+      const authNonce = Number(a.nonce);
+      const currentNonce = await provider.getTransactionCount(userOp.sender);
+      const authRlp = ethers.encodeRlp([ethers.toBeHex(421614), MERKLE_IMPL_V2, authNonce === 0 ? "0x" : ethers.toBeHex(authNonce)]);
+      const digest = ethers.keccak256(ethers.concat(["0x05", authRlp]));
+      const recovered = ethers.recoverAddress(digest, { r: String(a.r || ""), s: String(a.s || ""), v: Number(a.yParity) + 27 });
+      if (code !== "0x" || authNonce !== currentNonce || recovered.toLowerCase() !== userOp.sender.toLowerCase()) {
+        return NextResponse.json({ error: "invalid pending upgrade authorization" }, { status: 400 });
+      }
+      authorizationList = [{ chainId: 421614, address: MERKLE_IMPL_V2, nonce: authNonce, signature: { r: String(a.r), s: String(a.s), yParity: Number(a.yParity) } }];
+    } else if (impl.toLowerCase() !== MERKLE_IMPL_V2.toLowerCase()) {
       return NextResponse.json({ error: "sender not delegated to Merkle7702Account" }, { status: 400 });
     }
 
@@ -124,7 +136,7 @@ export async function POST(req: Request) {
     }
 
     sponsored.add(senderKey);
-    const tx = await ep.handleOps([userOp], relayer.address);
+    const tx = await ep.handleOps([userOp], relayer.address, authorizationList ? { type: 4, authorizationList } : {});
     return NextResponse.json({ hash: tx.hash, prefund: prefund.toString() });
   } catch (e: any) {
     return NextResponse.json(

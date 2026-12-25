@@ -2,7 +2,7 @@
 html, body {
   margin: 0; padding: 0;
   background: #FDFBF6; color: #0F2340;
-  font-family: 'Manrope', system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: 'MF Digits', 'Manrope', system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 a { color: inherit; }
 button { cursor: pointer; font-family: inherit; }
@@ -103,3 +103,9 @@ main input:focus,main select:focus,main textarea:focus{box-shadow:0 0 0 3px rgba
 .mf-badge-blue{background:#EAF0FE;color:#2561E5}
 .mf-badge-green{background:#E6F6EC;color:#16A34A}
 @media (prefers-reduced-motion: reduce){.mf-eyebrow,.mf-page-title,.mf-page-sub,.mf-tabs,.mf-card{animation:none}}
+body, input, select, textarea, button { font-variant-numeric: slashed-zero tabular-nums; }
+@font-face { font-family: 'MF Digits'; font-weight: 400; src: url('https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-400-normal.woff2') format('woff2'); unicode-range: U+0030-0039; size-adjust: 92%; }
+@font-face { font-family: 'MF Digits'; font-weight: 500; src: url('https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-500-normal.woff2') format('woff2'); unicode-range: U+0030-0039; size-adjust: 92%; }
+@font-face { font-family: 'MF Digits'; font-weight: 600; src: url('https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-600-normal.woff2') format('woff2'); unicode-range: U+0030-0039; size-adjust: 92%; }
+@font-face { font-family: 'MF Digits'; font-weight: 700; src: url('https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-700-normal.woff2') format('woff2'); unicode-range: U+0030-0039; size-adjust: 92%; }
+@font-face { font-family: 'MF Digits'; font-weight: 800; src: url('https://cdn.jsdelivr.net/fontsource/fonts/jetbrains-mono@latest/latin-800-normal.woff2') format('woff2'); unicode-range: U+0030-0039; size-adjust: 92%; }

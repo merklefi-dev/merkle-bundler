@@ -5,7 +5,7 @@ export const RPC = RPC_URLS[0];
 export const ENTRY_POINT = "0x0000000071727De22E5E9d8BAf0edAc6f37da032";
 export const MERKLE_IMPL_V2 = "0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1";
 export const MM_DELEGATOR = "0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B";
-export const PAYMASTER = "0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735";
+export const PAYMASTER = "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98";
 export const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
 
 const USER_OP_TUPLE = "tuple(address sender,uint256 nonce,bytes initCode,bytes callData,bytes32 accountGasLimits,uint256 preVerificationGas,bytes32 gasFees,bytes paymasterAndData,bytes signature)";
@@ -68,7 +68,7 @@ function revertReason(e: any): string {
   return String(e?.shortMessage || e?.message || e).slice(0, 300);
 }
 
-export async function preflightUserOp(raw: any[]): Promise<PreflightResult> {
+export async function preflightUserOp(raw: any[], pendingUpgrade = false): Promise<PreflightResult> {
   const provider = makeProvider();
   const sender = ethers.getAddress(raw[0]);
   const nonce = BigInt(raw[1]);
@@ -88,7 +88,7 @@ export async function preflightUserOp(raw: any[]): Promise<PreflightResult> {
 
   const code = await provider.getCode(sender);
   const impl = code.startsWith("0xef0100") ? "0x" + code.slice(8) : "";
-  if (impl.toLowerCase() !== MERKLE_IMPL_V2.toLowerCase()) {
+  if (impl.toLowerCase() !== MERKLE_IMPL_V2.toLowerCase() && !(pendingUpgrade && impl === "")) {
     return fail("delegation", "sender not delegated to Merkle7702Account");
   }
 
@@ -138,7 +138,7 @@ export async function preflightUserOp(raw: any[]): Promise<PreflightResult> {
   ]);
   try {
     const data = accountIface.encodeFunctionData("validateUserOp", [userOp, userOpHash, 0n]);
-    const result = await rpcSend("eth_call", [{ from: ENTRY_POINT, to: sender, data }, "latest"]);
+    const result = await rpcSend("eth_call", [{ from: ENTRY_POINT, to: sender, data }, "latest", pendingUpgrade ? { [sender]: { code: "0xef0100" + MERKLE_IMPL_V2.slice(2).toLowerCase() } } : {}]);
     if (BigInt(result) !== 0n) {
       return fail("validateUserOp", "signature validation failed", ethValue, maxCostEth);
     }
@@ -162,7 +162,7 @@ export async function preflightUserOp(raw: any[]): Promise<PreflightResult> {
     await rpcSend("eth_call", [
       { from: ENTRY_POINT, to: sender, data: callData },
       "latest",
-      { [sender]: { balance: ethers.toQuantity(overrideBalance) } },
+      { [sender]: { balance: ethers.toQuantity(overrideBalance), ...(pendingUpgrade ? { code: "0xef0100" + MERKLE_IMPL_V2.slice(2).toLowerCase() } : {}) } },
     ]);
   } catch (e: any) {
     return fail("execute", revertReason(e), ethValue, maxCostEth);

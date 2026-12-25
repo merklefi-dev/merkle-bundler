@@ -11,7 +11,7 @@ export function makeProvider(): ethers.FallbackProvider {
   const urls = envUrl ? [envUrl, ...RPC_URLS.filter((u) => u !== envUrl)] : RPC_URLS;
   return new ethers.FallbackProvider(
     urls.map((url, i) => ({
-      provider: new ethers.JsonRpcProvider(url, 421614, { staticNetwork: true, batchMaxCount: 1 }),
+      provider: new ethers.JsonRpcProvider(url, 421614, { staticNetwork: true }),
       priority: i + 1,
       stallTimeout: 2500,
       weight: 1,
@@ -27,7 +27,7 @@ export async function rpcSend(method: string, params: any[]): Promise<any> {
   let lastError: any = null;
   for (const url of urls) {
     try {
-      return await new ethers.JsonRpcProvider(url, 421614, { staticNetwork: true, batchMaxCount: 1 }).send(method, params);
+      return await new ethers.JsonRpcProvider(url, 421614, { staticNetwork: true }).send(method, params);
     } catch (e: any) {
       if (e?.code === "CALL_EXCEPTION" || e?.reason || e?.data) throw e;
       lastError = e;

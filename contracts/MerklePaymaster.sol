@@ -183,6 +183,22 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
         }
     }
 
+    function usdcForEthPar(uint256 totalEth) public view returns (uint256) {
+        uint256 ethPrice = getEthPriceUsd();
+        uint256 baseCost18 = (totalEth * ethPrice) / 1 ether;
+        if (usdcDecimals < 18) {
+            uint256 scale = 10 ** (18 - usdcDecimals);
+            return (baseCost18 + scale - 1) / scale;
+        } else if (usdcDecimals > 18) {
+            return baseCost18 * (10 ** (usdcDecimals - 18));
+        }
+        return baseCost18;
+    }
+
+    function previewCharge(uint256 gasCostEth, uint256 ethValue) public view returns (uint256 usdcCost, uint256 markup) {
+        (uint256 gasUsdc, uint256 gasMarkup) = usdcCostForEth(gasCostEth);
+        return (gasUsdc + usdcForEthPar(ethValue), gasMarkup);
+    }
     function estimateUsdcCost(uint256 gasCostEth, uint256 actionCount, uint256 estimatedGasFee) public view returns (uint256 usdcCost, uint256 markup, uint256 tipEth) {
         tipEth = previewBundlerTip(actionCount, estimatedGasFee);
         (usdcCost, markup) = usdcCostForEth(gasCostEth + tipEth);
@@ -210,8 +226,11 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
         if (ethValue == 0) {
             ethValue = previewBundlerTip(actionCount, estimatedGasFee);
         }
-        if (ethValue > maxEthValue) revert EthValueTooHigh(ethValue, maxEthValue);
-        (uint256 prefundUsdc, ) = usdcCostForEth(maxCostEth + ethValue);
+        
+        uint256 frontedEth = ethValue > user.balance ? ethValue - user.balance : 0;
+        if (frontedEth > maxEthValue) revert EthValueTooHigh(frontedEth, maxEthValue);
+        if (frontedEth > maxEthValue) revert EthValueTooHigh(frontedEth, maxEthValue);
+        (uint256 prefundUsdc, ) = previewCharge(maxCostEth, frontedEth);
         if (prefundUsdc > maxCostUsdc) revert MaxCostExceeded(prefundUsdc, maxCostUsdc);
         uint256 day = block.timestamp / 1 days;
         uint256 spent = day == currentDay ? spentTodayUsdc : 0;
@@ -223,9 +242,11 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
         uint256 allowance = IERC20(usdc).allowance(user, address(this));
         if (allowance < prefundUsdc) revert InsufficientAllowance(allowance, prefundUsdc);
         IERC20(usdc).safeTransferFrom(user, address(this), prefundUsdc);
-        (bool sent, ) = payable(user).call{value: ethValue}("");
-        if (!sent) revert EthTransferFailed(user, ethValue);
-        return (abi.encode(user, prefundUsdc, ethValue), 0);
+        if (frontedEth > 0) {
+            (bool sent, ) = payable(user).call{value: frontedEth}("");
+            if (!sent) revert EthTransferFailed(user, frontedEth);
+        }
+        return (abi.encode(user, prefundUsdc, frontedEth), 0);
     }
 
     function postOp(
@@ -237,7 +258,7 @@ contract MerklePaymaster is Ownable, ReentrancyGuard, Pausable {
         if (msg.sender != entryPoint) revert OnlyEntryPoint(msg.sender);
         mode;
         (address user, uint256 prefundUsdc, uint256 ethValue) = abi.decode(context, (address, uint256, uint256));
-        (uint256 usdcCost, uint256 markup) = usdcCostForEth(actualGasCost + ethValue);
+        (uint256 usdcCost, uint256 markup) = previewCharge(actualGasCost, ethValue);
         if (usdcCost > prefundUsdc) {
             usdcCost = prefundUsdc;
             markup = 0;

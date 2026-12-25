@@ -35,3 +35,5 @@ export type { RouteResult, BundleAction, ActionInput, CreateTokenParams, BundleR
 export * from "./pool.js";
 export * from "./vault";
 export * from "./chainedSwap";
+export { buildTokenLaunchActions } from "./tokenLaunch";
+export type { TokenLaunchParams } from "./tokenLaunch";

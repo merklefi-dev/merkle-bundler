@@ -9,7 +9,12 @@ export function ScrollReveal() {
       },
       { threshold: 0 }
     );
-
+    const force = () => {
+      document.querySelectorAll<HTMLElement>(".mf-reveal:not(.is-visible)").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) el.classList.add("is-visible");
+      });
+    };
     const scan = () => {
       document.querySelectorAll<HTMLElement>("main > div > div > div").forEach((d) => {
         const txt = d.textContent || "";
@@ -23,20 +28,20 @@ export function ScrollReveal() {
         if (i % 2 === 1) el.classList.add("from-right");
         el.style.transitionDelay = `${(i % 4) * 0.08}s`;
         io.observe(el);
-        const r = el.getBoundingClientRect();
-        if (r.top < window.innerHeight && r.bottom > 0) el.classList.add("is-visible");
       });
-    };
-
       document.querySelectorAll<HTMLButtonElement>("main button").forEach((b) => {
         b.classList.add("mf-btn");
         if ((b.textContent || "").trim().endsWith("+")) b.classList.add("mf-action-btn");
       });
+      force();
+    };
     scan();
     const main = document.querySelector("main");
-    const mo = new MutationObserver(() => { scan(); document.querySelectorAll<HTMLButtonElement>("main button").forEach((b) => { b.classList.add("mf-btn"); if ((b.textContent || "").trim().endsWith("+")) b.classList.add("mf-action-btn"); }); });
+    const mo = new MutationObserver(scan);
     if (main) mo.observe(main, { childList: true, subtree: true });
-    return () => { io.disconnect(); mo.disconnect(); };
+    window.addEventListener("scroll", force, { passive: true });
+    const t = setInterval(force, 600);
+    return () => { io.disconnect(); mo.disconnect(); window.removeEventListener("scroll", force); clearInterval(t); };
   }, []);
   return null;
 }

@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { ethers } from "ethers";
 import { makeProvider } from "../../lib/rpc";
+import { getActiveLocalWalletAddress, isLocalWalletUnlocked } from "../../lib/merkleWallet";
+import { FONT, PAGE, CONTAINER, HERO_TITLE, HERO_DESC, INPUT as UI_INPUT, LABEL as UI_LABEL, BTN_PRIMARY, BTN_OUTLINE } from "../../lib/ui";
 
 const FACTORY = "0xC2F679445aa4d950959455B36a490872A4Dbd0d7";
 const COIN_REGISTRY = "0xb1838168143c64ae594855e0De13bb15b02c7713";
@@ -13,7 +15,7 @@ const METADATA_REGISTRY = "0x28b9499D70d71E77e6c0C33B518C32C318aEba3e";
 const REGISTRY_ABI = ["function setMetadata(address token, string description, string website, string twitter, string telegram)", "function getMetadata(address token) view returns (string, string, string, string)"];
 const UNI_ADAPTER = "0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23";
 const DEAD = "0x000000000000000000000000000000000000dEaD";
-const FONT = "'Manrope', system-ui, -apple-system, sans-serif";
+
 const FACTORY_ABI = [
   "function getAllTokens() view returns (address[])",
   "function creationFee() view returns (uint256)",
@@ -51,10 +53,10 @@ const PM_ABI = [
   "function safeTransferFrom(address,address,uint256)",
 ];
 type LpPos = { tokenId: string; pair: string; fee: number; liquidity: string; amount0: string; amount1: string; sym0: string; sym1: string; fees0: string; fees1: string; lockedUntil?: number };
-const INPUT: React.CSSProperties = { width: "100%", padding: "14px 16px", borderRadius: 14, border: "1px solid #D9DEE7", boxSizing: "border-box", marginTop: 6, background: "#FFFFFF", color: "#0F2340", fontSize: 14, outline: "none", fontFamily: FONT };
-const LABEL: React.CSSProperties = { display: "block", marginTop: 16, fontSize: 14, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "#0F2340" };
-const BTN: React.CSSProperties = { padding: "10px 18px", borderRadius: 999, border: "none", background: "#2561E5", color: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT };
-const BTN2: React.CSSProperties = { ...BTN, background: "#fff", color: "#0F2340", border: "1px solid #E2E4E8" };
+const INPUT = UI_INPUT;
+const LABEL = UI_LABEL;
+const BTN = BTN_PRIMARY;
+const BTN2 = BTN_OUTLINE;
 
 type Coin = { address: string; name: string; symbol: string; decimals: number; supply: string; balance: string; mintable: boolean; logoURI: string; owned: boolean; description: string; website: string; twitter: string; telegram: string; hasMeta: boolean };
 
@@ -78,6 +80,7 @@ export default function CoinManagerPage() {
   const [scanMsg, setScanMsg] = useState("");
   const scanGuard = useRef("");
   const [expanded, setExpanded] = useState("");
+  const [copiedAddr, setCopiedAddr] = useState("");
   const [pools, setPools] = useState<Record<string, { pair: string; fee: number; pool: string; price: number; liquidity: string }[]>>({});
   const [extendOpen, setExtendOpen] = useState<Record<string, boolean>>({});
   const [lockUnit, setLockUnit] = useState<Record<string, string>>({});
@@ -189,13 +192,19 @@ export default function CoinManagerPage() {
 
   useEffect(() => {
     const eth = (window as any).__merkleProvider || ((localStorage.getItem("merklefi_wallet_uuid") || localStorage.getItem("merklefi_wallet_rdns")) ? null : (window as any).ethereum);
-    if (!eth || localStorage.getItem("merklefi_disconnected") === "1") return;
-    eth.request({ method: "eth_accounts" }).then((a: string[]) => {
-      if (a[0]) { setWallet(a[0]); load(a[0]); }
-    }).catch(() => {});
-    const onChanged = (a: string[]) => { if (a[0]) { setWallet(a[0]); setExpanded(""); load(a[0]); } };
+    if (localStorage.getItem("merklefi_disconnected") !== "1") {
+      if ((localStorage.getItem("merklefi_account_mode") || "EOA") === "LOCAL") {
+        const local = isLocalWalletUnlocked() ? getActiveLocalWalletAddress() : "";
+        if (local) { setWallet(ethers.getAddress(local)); load(local); }
+      } else if (eth) {
+        eth.request({ method: "eth_accounts" }).then((a: string[]) => {
+          if (a[0]) { setWallet(ethers.getAddress(a[0])); load(a[0]); }
+        }).catch(() => {});
+      }
+    }
+    const onChanged = (a: string[]) => { if (a[0]) { setWallet(ethers.getAddress(a[0])); setExpanded(""); load(a[0]); } };
     eth.on?.("accountsChanged", onChanged);
-    const onWallet = (e: Event) => { const a = (e as CustomEvent).detail; if (a) { setWallet(a); load(a); } };
+    const onWallet = (e: Event) => { const a = (e as CustomEvent).detail; if (a) { setWallet(ethers.getAddress(a)); load(a); } };
     window.addEventListener("merklefi:wallet", onWallet);
     return () => { eth.removeListener?.("accountsChanged", onChanged); window.removeEventListener("merklefi:wallet", onWallet); };
   }, []);
@@ -580,11 +589,11 @@ export default function CoinManagerPage() {
   const tabBtn = (active: boolean): React.CSSProperties => ({ padding: "10px 22px", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT, background: active ? "#2561E5" : "transparent", color: active ? "#fff" : "#687487" });
 
   return (
-    <div style={{ minHeight: "100vh", width: "100%", background: "#FDFBF6", color: "#0F2340", colorScheme: "light", fontFamily: FONT }}>
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "28px 32px 72px" }}>
+    <div style={PAGE}>
+      <div style={CONTAINER}>
         <div style={{ padding: "36px 0 8px" }}>
-          <h1 style={{ fontSize: 58, lineHeight: 1.04, fontWeight: 800, margin: "22px 0 0", color: "#0F2340", letterSpacing: "-0.03em" }}>Create Your Coin.<br />Manage it in <span style={{ color: "#2561E5" }}>One Place.</span></h1>
-          <p style={{ color: "#5B6B82", fontSize: 17, marginTop: 18, lineHeight: 1.65, maxWidth: 640 }}>Launch your token in one transaction, then manage it here. Mint more supply, update the logo, or renounce ownership when you are ready.</p>
+          <h1 style={HERO_TITLE}>Create Your Coin.<br />Manage it in <span style={{ color: "#2561E5" }}>One Place.</span></h1>
+          <p style={HERO_DESC}>Launch your token in one transaction, then manage it here. Mint more supply, update the logo, or renounce ownership when you are ready.</p>
         </div>
         <div style={{ maxWidth: 860, margin: "0 auto" }}>
 
@@ -676,7 +685,7 @@ export default function CoinManagerPage() {
               {coin.logoURI ? <img src={coin.logoURI} alt="" width={56} height={56} style={{ borderRadius: 999, objectFit: "cover", border: "1px solid #E2E4E8" }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : <span style={{ width: 56, height: 56, borderRadius: 999, background: "#EAF0FE", color: "#2561E5", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 22 }}>{coin.symbol.slice(0, 1)}</span>}
               <div>
                 <div style={{ fontWeight: 800, fontSize: 19 }}>{coin.name} <span style={{ color: "#2561E5" }}>{coin.symbol}</span></div>
-                <div style={{ fontSize: 12, color: "#687487", wordBreak: "break-all" }}>{coin.address} <button onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(coin.address); }} style={{ marginLeft: 4, padding: "1px 9px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>
+                <div style={{ fontSize: 12, color: "#687487", wordBreak: "break-all" }}>{coin.address} <button onClick={async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(coin.address); setCopiedAddr(coin.address); setTimeout(() => setCopiedAddr(""), 1500); } catch { setStatus("Copy failed. Select the address and copy it manually."); } }} style={{ marginLeft: 4, padding: "1px 9px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT, color: copiedAddr === coin.address ? "#2561E5" : "#0F2340" }}>{copiedAddr === coin.address ? "Copied" : "Copy"}</button></div>
               </div>
               <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", padding: "6px 12px", borderRadius: 999, background: coin.mintable ? "#FEF3C7" : "#EAF0FE", color: coin.mintable ? "#B45309" : "#2561E5" }}>{coin.mintable ? "MINTABLE" : "FIXED SUPPLY"}</span><span style={{ fontSize: 18, color: "#687487", transform: expanded === coin.address ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>{"\u25BE"}</span>
             </div>

@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ethers } from "ethers";
+import { FONT, PAGE, CONTAINER, HERO_TITLE, HERO_DESC, CARD, INPUT, LABEL, HINT, BTN_PRIMARY_BLOCK, BTN_OUTLINE_BLOCK } from "../../lib/ui";
 
 const BATCH_SENDER = "0xf36C746870e188a6F2CEB4F2eed0c4d9f1bF57b8";
 const FEE_PER_RECIPIENT = ethers.parseEther("0.000005");
 const ARBITRUM_SEPOLIA_CHAIN_ID = 421614;
 const MAX_PER_CHUNK = 1000;
-const FONT = "'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif";
+
 
 const BATCH_SENDER_ABI = [
   "function batchSend(address token, address[] recipients, uint256[] amounts) external payable",
@@ -52,12 +53,12 @@ function chunkArray<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-const card: React.CSSProperties = { boxSizing: "border-box", border: "1px solid #E4E7ED", borderRadius: 20, padding: 28, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(15,35,64,.04), 0 12px 32px rgba(15,35,64,.07)" };
-const label: React.CSSProperties = { fontSize: 13, fontWeight: 800, color: "#0F2340", display: "block", marginBottom: 8, letterSpacing: "0.01em" };
-const input: React.CSSProperties = { boxSizing: "border-box", width: "100%", border: "1px solid #E4E7ED", borderRadius: 14, padding: "13px 16px", background: "#FFFFFF", fontSize: 14.5, color: "#0F2340", outline: "none" };
-const hint: React.CSSProperties = { marginTop: 7, fontSize: 12.5, fontWeight: 600, color: "#8A97AB", lineHeight: 1.5 };
-const btnPrimary: React.CSSProperties = { boxSizing: "border-box", width: "100%", border: "1px solid #2561E5", borderRadius: 14, padding: "14px 22px", background: "#2561E5", color: "#FFFFFF", fontSize: 15, fontWeight: 800, cursor: "pointer", boxShadow: "0 8px 20px rgba(37,97,229,.25)" };
-const btnGhost: React.CSSProperties = { boxSizing: "border-box", width: "100%", border: "1px solid #E4E7ED", borderRadius: 14, padding: "13px 20px", background: "#FFFFFF", color: "#0F2340", fontSize: 14.5, fontWeight: 800, cursor: "pointer" };
+const card = CARD;
+const label: React.CSSProperties = { ...LABEL, marginTop: 0, marginBottom: 8 };
+const input = INPUT;
+const hint = HINT;
+const btnPrimary = BTN_PRIMARY_BLOCK;
+const btnGhost = BTN_OUTLINE_BLOCK;
 const icoWrap: React.CSSProperties = { width: 34, height: 34, borderRadius: 999, border: "1px solid #E4E7ED", background: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" };
 function Ico({ children }: { children: React.ReactNode }) { return (<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2561E5" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">{children}</svg>); }
 const IcoCoin = () => (<Ico><circle cx="12" cy="12" r="9" /><path d="M15.5 9.2c-.7-.9-2-1.4-3.5-1.4-2 0-3.5 1-3.5 2.4 0 3.4 7 1.8 7 4.6 0 1.4-1.6 2.4-3.5 2.4-1.6 0-3-.6-3.7-1.6" /><path d="M12 5.5v13" /></Ico>);
@@ -322,18 +323,13 @@ export default function BatchSenderPage() {
   }
 
   return (
-    <main style={{ minHeight: "100vh", background: "#FDFBF6", color: "#0F2340", fontFamily: FONT }}>
-      <div style={{ maxWidth: 820, margin: "0 auto", padding: "120px 24px 72px" }}>
-        <p className="mf-eyebrow">MERKLEFI / TOOLS</p>
-        <h1 className="mf-page-title">Batch Sender</h1>
-        <p className="mf-page-sub">
+    <main style={PAGE}>
+      <div style={CONTAINER}>
+        <h1 style={HERO_TITLE}>Batch <span style={{ color: "#2561E5" }}>Sender</span></h1>
+        <p style={HERO_DESC}>
           Send ERC20 to many addresses. Max {MAX_PER_CHUNK} addresses per chunk, auto-split into multiple chunks. Runs on Arbitrum Sepolia. ETH is not supported.
         </p>
 
-        <div className="mf-tabs" style={{ marginTop: 28 }}>
-          <button className="mf-tab active">Direct<span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#5B6B82", marginTop: 3 }}>Tokens arrive instantly</span></button>
-          <button className="mf-tab" disabled style={{ opacity: 0.55, cursor: "not-allowed" }}>Merkle<span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#8A97AB", marginTop: 3 }}>Recipients claim - Soon</span></button>
-        </div>
 
         {chainId !== ARBITRUM_SEPOLIA_CHAIN_ID && (
           <p style={{ marginTop: 20, border: "1px solid #F3DFA7", borderRadius: 14, background: "#FBF3DF", padding: "15px 18px", fontSize: 14, fontWeight: 700, color: "#8A5A12", lineHeight: 1.55 }}>

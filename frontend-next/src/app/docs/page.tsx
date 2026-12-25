@@ -267,7 +267,7 @@ export default function DocsPage() {
       <p style={{ margin: 0, fontSize: 12, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: "#2561E5" }}>MerkleFi / Docs</p>
       <h1 className="mf-docs-title" style={{ margin: "16px 0 0", fontSize: 64, fontWeight: 800, lineHeight: 1.04, letterSpacing: "-0.03em", color: "#0F2340" }}>Documentation</h1>
       <p style={{ margin: "20px 0 0", maxWidth: 760, fontSize: 20, lineHeight: 1.7, color: "#687487" }}>The full documentation: what MerkleFi is, the mechanism, every tool in detail, fees, contracts, and copy-paste SDK code for builders.</p>
-      <div className="mf-docs-layout" style={{ marginTop: 48, display: "grid", gridTemplateColumns: "290px 1fr", gap: 40, alignItems: "start" }}>
+      <button className="mf-docs-hamburger" onClick={() => setNavOpen(!navOpen)} aria-label="Docs menu" aria-expanded={navOpen}><span /><span /><span /></button><div className="mf-docs-layout" style={{ marginTop: 48, display: "grid", gridTemplateColumns: "290px 1fr", gap: 40, alignItems: "start" }}>
         <aside className={navOpen ? "mf-docs-aside open" : "mf-docs-aside"}>
           <nav className="mf-docs-nav" style={{ position: "sticky", top: 112, display: "grid", gap: 16, borderRadius: 24, border: "1px solid #E2E4E8", background: "#fff", padding: 16 }}>
             {groups.map((g) => (

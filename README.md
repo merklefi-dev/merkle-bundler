@@ -2,6 +2,8 @@
 
 The execution layer for Arbitrum.
 
+Live app: https://usemerklefi.xyz
+
 MerkleFi sits between users and DEX infrastructure. Instead of sending one transaction per step, approving every contract, and holding ETH just to pay gas, you describe the outcome and MerkleFi executes it: routes are found across DEXes, token pulls and approvals are handled in the background, multiple actions settle in a single transaction, and gas can be paid in USDC.
 
 It works for crypto and tokenized stocks in the same flow.

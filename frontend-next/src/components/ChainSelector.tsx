@@ -3,10 +3,10 @@
 import { useState, useEffect } from "react";
 
 const CHAINS = [
-  { id: 421614, name: "Arbitrum Sepolia", rpc: "https://sepolia-rollup.arbitrum.io/rpc", explorer: "https://sepolia.arbiscan.io" },
-  { id: 42161, name: "Arbitrum One", rpc: "https://arb1.arbitrum.io/rpc", explorer: "https://arbiscan.io" },
-  { id: 46630, name: "Robinhood Chain Testnet", rpc: "https://rpc.testnet.chain.robinhood.com", explorer: "https://explorer.testnet.chain.robinhood.com" },
-  { id: 4663, name: "Robinhood Chain Mainnet", rpc: "https://rpc.chain.robinhood.com", explorer: "https://explorer.chain.robinhood.com" },
+  { id: 421614, name: "Arbitrum Sepolia", rpc: "https://sepolia-rollup.arbitrum.io/rpc", explorer: "https://sepolia.arbiscan.io", live: true },
+  { id: 42161, name: "Arbitrum One", rpc: "https://arb1.arbitrum.io/rpc", explorer: "https://arbiscan.io", live: false },
+  { id: 46630, name: "Robinhood Chain Testnet", rpc: "https://rpc.testnet.chain.robinhood.com", explorer: "https://explorer.testnet.chain.robinhood.com", live: false },
+  { id: 4663, name: "Robinhood Chain Mainnet", rpc: "https://rpc.chain.robinhood.com", explorer: "https://explorer.chain.robinhood.com", live: false },
 ];
 
 function ChainLogo({ id, size = 22 }: { id: number; size?: number }) {
@@ -47,6 +47,7 @@ export function ChainSelector() {
   }, []);
 
   async function switchChain(id: number) {
+    if (!CHAINS.find((c) => c.id === id)?.live) return;
     setOpen(false);
     setChainId(id);
     localStorage.setItem("merklefi-chain", String(id)); window.dispatchEvent(new CustomEvent("merklefi:chain", { detail: id }));
@@ -86,7 +87,7 @@ export function ChainSelector() {
 
       {open && (
         <div style={{ position: "absolute", right: 0, top: 46, width: 232, background: "#fff", border: "1px solid #E2E4E8", borderRadius: 14, boxShadow: "0 16px 40px rgba(15,35,64,0.14)", overflow: "hidden", zIndex: 50, padding: 6 }}>
-          {CHAINS.map((c) => (
+          {CHAINS.filter((c) => c.live).map((c) => (
             <button
               key={c.id}
               onClick={() => switchChain(c.id)}

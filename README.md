@@ -67,7 +67,7 @@ A plain EOA cannot be validated by the ERC-4337 EntryPoint, cannot execute a bat
 
 Delegation is required for the paymaster path. Without it there is no smart account for the EntryPoint to validate, and no account the paymaster can sponsor.
 
-A fresh wallet must delegate to Merkle7702Account before its first paymaster transaction. The user only signs the EIP-7702 authorization, the MerkleFi relayer submits the type 4 transaction and pays its gas, so a fresh wallet with 0 ETH can still be upgraded. Delegation is one time. After that, every bundle can run through the paymaster. Preflight rejects any sender that is not delegated to Merkle7702Account.
+A fresh wallet delegates to Merkle7702Account on its first bundle. The user only signs the EIP-7702 authorization, the MerkleFi relayer submits one type 4 transaction that applies the delegation and the USDC approve to the paymaster, and pays its gas, so a fresh wallet holding only USDC can start. Delegation is one time. After that, every bundle can run through the paymaster. Preflight rejects any sender that is not delegated to Merkle7702Account.
 
 ### 3. Paymaster flow
 
@@ -75,7 +75,7 @@ A fresh wallet must delegate to Merkle7702Account before its first paymaster tra
 2. Preflight simulation validates the account, the paymaster, and the execution before anything is relayed. A bundle that would fail is rejected here, so paymaster funds are never spent on failed transactions.
 3. The relayer submits the UserOp to the EntryPoint (v0.7).
 4. The EntryPoint asks MerklePaymaster to validate. The paymaster checks the user holds enough USDC and has approved it, then fronts the ETH for gas from its EntryPoint deposit.
-5. The bundle executes. The user repays the gas cost plus a 7% markup in USDC.
+5. The bundle executes. The user repays the gas cost plus a 7% markup on gas only in USDC. ETH value fronted for the bundle, such as wrap or tip value, is repaid at par with no markup.
 6. The bundle tip is settled as part of the same execution.
 
 Paymaster deposits are held in the EntryPoint under the paymaster, kept small, topped up by a keeper, and withdrawable by the owner. USDC collected by the paymaster is withdrawable to treasury.
@@ -105,7 +105,7 @@ Network: Arbitrum Sepolia, chain ID 421614. Mainnet deployment reuses the same d
 | Contract | Address |
 | :--- | :--- |
 | MerkleBundler | `0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565` |
-| MerklePaymaster (ERC-4337 v0.7) | `0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735` |
+| MerklePaymaster (ERC-4337 v0.7) | `0x785a222CB3Afb00b3B888D83aAe40F51768b8A98` |
 | MerklePaymaster legacy (ERC-4337 v0.6) | `0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d` |
 | Merkle7702Account (EIP-7702 implementation) | `0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1` |
 | MerkleTokenFactory | `0xC2F679445aa4d950959455B36a490872A4Dbd0d7` |

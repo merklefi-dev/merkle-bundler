@@ -1,14 +1,14 @@
 # MerkleFi Deployments
 Network: Arbitrum Sepolia (Testnet) - Chain ID: 421614
-Updated: 2026-12-21 - Bundler Active, Paymaster Active
+Updated: 2026-12-25 - Bundler Active, Paymaster Active
 
 ## Active Contracts
 
 | Contract | Address |
 | :--- | :--- |
 | MerkleBundler | 0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565 |
-| MerklePaymaster | 0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735 |
-| MerklePaymasterV3 | 0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d |
+| MerklePaymaster | 0x785a222CB3Afb00b3B888D83aAe40F51768b8A98 |
+| MerklePaymaster legacy (ERC-4337 v0.6) | 0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d |
 | Merkle7702Account | 0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1 |
 | MerkleTokenFactory | 0xC2F679445aa4d950959455B36a490872A4Dbd0d7 |
 | BatchSender | 0xf36C746870e188a6F2CEB4F2eed0c4d9f1bF57b8 |
@@ -28,7 +28,7 @@ Updated: 2026-12-21 - Bundler Active, Paymaster Active
 | PancakeV3 | 0xAbcC685Ef8DfadAF296120df56f680C6c6a39062 |
 | SushiV3 | 0x16672cAA148BAf917c8ccF2A403A18049CF87193 |
 
-Paymaster markup: 700 bps (7%) on the active MerklePaymaster. TIP config (active bundler): baseTip 0.000005 ETH, perActionTip 0.0000005 ETH, minTip 0.000005 ETH, gasShareBps 0.
+Paymaster markup: 700 bps (7%) on gas only, never on the ETH value fronted for the bundle. ETH value is repaid at par. First bundle: the relayer sponsors the EIP-7702 upgrade and the USDC approve to the paymaster in one type 4 transaction, so a fresh wallet with only USDC can start. TIP config (active bundler): baseTip 0.000005 ETH, perActionTip 0.0000005 ETH, minTip 0.000005 ETH, gasShareBps 0.
 
 ## Historical Deployments
 ### Bundler V8 (Superseded)
@@ -148,7 +148,7 @@ Command: npx tsx scripts/test/test-50-bundles.ts
 - No contract update needed for <=5 per bundle
 - 100 addresses in 1 bundle / 1 TIP is future scope, not in V8
 
-## Paymaster V3 (Active)
+## Paymaster V3 legacy (ERC-4337 v0.6, historical)
 
 | Field | Value |
 | :--- | :--- |
@@ -178,7 +178,7 @@ Command: npx tsx scripts/test/test-50-bundles.ts
 - Gas 0.0001 ETH + TIP 0.000006 ETH
 - Total USDC charged: 0.30475 USDC (incl. markup)
 
-## Smart Account V0.6 (Active)
+## Smart Account V0.6 (legacy)
 
 | Field | Value |
 | :--- | :--- |

@@ -9,7 +9,7 @@ export function HeaderNav() {
   if (pathname && pathname.startsWith("/docs")) {
     return (
       <Link
-        href="/landing.html"
+        href="/"
         className="mf-btn"
         style={{
           textDecoration: "none",

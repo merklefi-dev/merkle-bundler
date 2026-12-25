@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           }}
         >
           <div className="mf-header-inner" style={{ maxWidth: 1280, margin: "0 auto", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 16, padding: "16px 32px" }}>
-          <Link href="/landing.html" style={{ textDecoration: "none", flexShrink: 0, display: "flex", alignItems: "center", gap: 8 }}>
+          <Link href="/" style={{ textDecoration: "none", flexShrink: 0, display: "flex", alignItems: "center", gap: 8 }}>
             <img src="/merklefi-mark.png" alt="" style={{ height: 24, width: "auto", display: "block" }} />
             <span className="mf-logo-text" style={{ fontWeight: 800, fontSize: 24, letterSpacing: "0.06em" }}>
               <span style={{ color: "#0F2340" }}>MERKLE</span>

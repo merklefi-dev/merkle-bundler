@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 const LINKS = [
-  { href: "/landing.html", label: "Home" },
+  { href: "/", label: "Home" },
   { href: "/bundler", label: "Bundler" },
   { href: "/batch-sender", label: "Batch Sender" },
   { href: "/coin-manager", label: "Coin Manager" },
@@ -21,7 +21,7 @@ export function NavLinks() {
     <>
       <span className="mf-nav-links">
         {LINKS.map((l) => {
-          const active = pathname.startsWith(l.href);
+          const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
           return (
             <Link key={l.href} href={l.href} style={{ color: active ? "#2561E5" : "#687487", fontWeight: active ? 800 : 700, textDecoration: "none", whiteSpace: "nowrap" }}>
               {l.label}
@@ -37,7 +37,7 @@ export function NavLinks() {
       {open && (
         <div className="mf-mobile-menu">
           {LINKS.map((l) => {
-            const active = pathname.startsWith(l.href);
+            const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
             return (
               <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="mf-mobile-menu-item" style={{ color: active ? "#2561E5" : "#0F2340", fontWeight: active ? 800 : 700 }}>
                 {l.label}

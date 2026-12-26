@@ -9,7 +9,7 @@ const LINKS = [
   { href: "/bundler", label: "Bundler" },
   { href: "/batch-sender", label: "Batch Sender" },
   { href: "/coin-manager", label: "Coin Manager" },
-  { href: "/vanity-generator", label: "Smart Wallet" },
+  { href: "/smart-wallet", label: "Smart Wallet" },
   { href: "/docs", label: "Docs" },
 ];
 

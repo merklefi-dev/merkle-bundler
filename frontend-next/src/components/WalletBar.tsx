@@ -318,7 +318,7 @@ export function WalletBar() {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5F7FA" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" /><path d="M3 5v14a2 2 0 0 0 2 2h16v-5" /><path d="M18 12a2 2 0 0 0 0 4h4v-4Z" /></svg></button>
         </>
       ) : (
-        <button onClick={toggleOpen} style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "#0D0E10", color: "#050506", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+        <button onClick={toggleOpen} style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
           Connect Wallet {"\u25BE"}
         </button>
       )}
@@ -355,7 +355,7 @@ export function WalletBar() {
                 <span style={{ fontSize: 12, lineHeight: 1.55, color: "#F5C542" }}>
                   This wallet is not a Smart Wallet yet. Upgrade it to the MerkleFi implementation to pay gas in USDC through the paymaster.
                 </span>
-                <button onClick={() => { window.location.href = "/vanity-generator"; }} style={{ padding: "8px 12px", borderRadius: 999, border: "none", background: "#0D0E10", color: "#050506", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Upgrade in Vanity Generator</button>
+                <button onClick={() => { window.location.href = "/smart-wallet"; }} style={{ padding: "8px 12px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#FFFFFF", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Upgrade in Smart Wallet</button>
               </span>
             )}
             {localAddr && (
@@ -375,7 +375,7 @@ export function WalletBar() {
                       <>
                         <span style={{ fontSize: 12, fontFamily: "monospace", color: "#FF5C5C", background: "rgba(255,92,92,0.08)", border: "1px solid rgba(255,92,92,0.35)", borderRadius: 10, padding: "8px 10px", wordBreak: "break-all" }}>{revealedKey}</span>
                         <span style={{ display: "flex", gap: 6 }}>
-                          <button onClick={copyKey} style={{ flex: 1, padding: "9px 12px", borderRadius: 999, border: "none", background: "#0D0E10", color: "#050506", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{keyCopied ? "Copied" : "Copy private key"}</button>
+                          <button onClick={copyKey} style={{ flex: 1, padding: "9px 12px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{keyCopied ? "Copied" : "Copy private key"}</button>
                           <button onClick={() => setRevealedKey("")} style={{ padding: "9px 14px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Hide</button>
                         </span>
                       </>
@@ -437,7 +437,7 @@ export function WalletBar() {
             {vaultError && <span style={{ display: "block", marginBottom: 10, fontSize: 13, fontWeight: 700, color: "#FF5C5C" }}>{vaultError}</span>}
             <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               <button onClick={() => setVaultAction("")} style={{ padding: "11px 14px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
-              <button onClick={submitVault} style={{ padding: "11px 14px", borderRadius: 999, border: "none", background: "#0D0E10", color: "#050506", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{vaultAction === "setup" ? "Encrypt wallet" : "Unlock"}</button>
+              <button onClick={submitVault} style={{ padding: "11px 14px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{vaultAction === "setup" ? "Encrypt wallet" : "Unlock"}</button>
             </span>
           </span>
         </span>

@@ -14,7 +14,7 @@ export function HeaderNav() {
         style={{
           textDecoration: "none",
           background: "#2EA8FF",
-          color: "#0D0E10",
+          color: "#FFFFFF",
           fontWeight: 800,
           fontSize: 14,
           padding: "10px 20px",

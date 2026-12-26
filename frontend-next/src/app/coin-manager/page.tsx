@@ -581,26 +581,26 @@ export default function CoinManagerPage() {
     ownership: ["M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L19 3m-3.5 3.5L18 9"],
   };
   const secHead = (coin: Coin, key: string, title: string) => (
-    <button onClick={() => setOpenSec({ ...openSec, [coin.address + ":" + key]: !secOpen(coin, key) })} style={{ width: "100%", display: "flex", alignItems: "center", marginTop: 16, padding: "18px 20px", border: "1px solid #E2E4E8", borderRadius: 20, background: secOpen(coin, key) ? "#FDFBF6" : "#fff", boxShadow: "0 8px 24px rgba(15,35,64,0.05)", cursor: "pointer", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "#687487", fontFamily: FONT, textAlign: "left" }}>
-      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 12, background: "#EAF0FE", marginRight: 10, flexShrink: 0 }}>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2561E5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{(SEC_ICONS[key] || []).map((d, i) => <path key={i} d={d} />)}</svg>
+    <button onClick={() => setOpenSec({ ...openSec, [coin.address + ":" + key]: !secOpen(coin, key) })} style={{ width: "100%", display: "flex", alignItems: "center", marginTop: 16, padding: "18px 20px", border: "1px solid #1E2023", borderRadius: 20, background: secOpen(coin, key) ? "#050506" : "#0D0E10", boxShadow: "0 8px 24px rgba(0,0,0,0.05)", cursor: "pointer", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "#9BA3AF", fontFamily: FONT, textAlign: "left" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 12, background: "rgba(46,168,255,0.12)", marginRight: 10, flexShrink: 0 }}>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{(SEC_ICONS[key] || []).map((d, i) => <path key={i} d={d} />)}</svg>
       </span>
       {title}
-      <span style={{ marginLeft: "auto", fontSize: 18, color: "#9AA3B2", transform: secOpen(coin, key) ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>{"\u25BE"}</span>
+      <span style={{ marginLeft: "auto", fontSize: 18, color: "#9BA3AF", transform: secOpen(coin, key) ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>{"\u25BE"}</span>
     </button>
   );
-  const tabBtn = (active: boolean): React.CSSProperties => ({ padding: "10px 22px", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT, background: active ? "#2561E5" : "transparent", color: active ? "#fff" : "#687487" });
+  const tabBtn = (active: boolean): React.CSSProperties => ({ padding: "10px 22px", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT, background: active ? "#2EA8FF" : "transparent", color: active ? "#fff" : "#9BA3AF" });
 
   return (
     <div style={PAGE}>
       <div style={CONTAINER}>
         <div style={{ padding: "36px 0 8px" }}>
-          <h1 style={HERO_TITLE}>Create Your Coin.<br />Manage it in <span style={{ color: "#2561E5" }}>One Place.</span></h1>
+          <h1 style={HERO_TITLE}>Create Your Coin.<br />Manage it in <span style={{ color: "#2EA8FF" }}>One Place.</span></h1>
           <p style={HERO_DESC}>Launch your token in one transaction, then manage it here. Mint more supply, update the logo, or renounce ownership when you are ready.</p>
         </div>
         <div style={{ maxWidth: 860, margin: "0 auto" }}>
 
-        <div style={{ marginTop: 24, display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: "#fff", border: "1px solid #E2E4E8" }}>
+        <div style={{ marginTop: 24, display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: "#0D0E10", border: "1px solid #1E2023" }}>
           <button onClick={() => setTab("mine")} style={tabBtn(tab === "mine")}>My Tokens</button>
           <button onClick={() => setTab("create")} style={tabBtn(tab === "create")}>Create Token</button>
           <button onClick={() => setTab("import")} style={tabBtn(tab === "import")}>Import Coin</button>
@@ -610,15 +610,15 @@ export default function CoinManagerPage() {
           <div><button onClick={connect} disabled={loading} style={{ ...BTN, marginTop: 24, padding: "16px 32px", fontSize: 15 }}>{loading ? "Connecting..." : "Connect Wallet"}</button></div>
         ) : (
           <div style={{ marginTop: 24, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            <span style={{ fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 999, background: "#EAF0FE", color: "#2561E5" }}>{wallet.slice(0, 6)}...{wallet.slice(-4)}</span>
+            <span style={{ fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 999, background: "rgba(46,168,255,0.12)", color: "#2EA8FF" }}>{wallet.slice(0, 6)}...{wallet.slice(-4)}</span>
             <button onClick={() => load(wallet)} disabled={loading} style={BTN2}>Refresh</button>
           </div>
         )}
 
-        {status && <div style={{ marginTop: 20, fontSize: 14, padding: "14px 18px", borderRadius: 16, background: "#fff", border: "1px solid #E2E4E8", lineHeight: 1.6 }}>{status}</div>}
+        {status && <div style={{ marginTop: 20, fontSize: 14, padding: "14px 18px", borderRadius: 16, background: "#0D0E10", border: "1px solid #1E2023", lineHeight: 1.6 }}>{status}</div>}
 
         {tab === "create" && (
-          <div style={{ marginTop: 20, padding: 24, borderRadius: 24, background: "#fff", border: "1px solid #E2E4E8", boxShadow: "0 12px 32px rgba(15,35,64,0.06)" }}>
+          <div style={{ marginTop: 20, padding: 20, borderRadius: 16, background: "#0D0E10", border: "1px solid #1E2023", boxShadow: "0 12px 32px rgba(0,0,0,0.06)" }}>
             <label style={{ ...LABEL, marginTop: 0 }}>Token Name</label>
             <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="My Token" style={INPUT} />
             <label style={LABEL}>Token Symbol</label>
@@ -626,82 +626,82 @@ export default function CoinManagerPage() {
             <label style={LABEL}>Total Supply</label>
             <div style={{ position: "relative" }}>
               <input value={formatAmountInput(form.supply)} inputMode="numeric" onChange={(e) => setForm({ ...form, supply: e.target.value.replace(/[^0-9]/g, "") })} placeholder="1000000" style={{ ...INPUT, paddingRight: 76 }} />
-              {compactAmount(form.supply) && <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 800, color: "#2561E5", pointerEvents: "none" }}>{compactAmount(form.supply).slice(2)}</span>}
+              {compactAmount(form.supply) && <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 800, color: "#2EA8FF", pointerEvents: "none" }}>{compactAmount(form.supply).slice(2)}</span>}
             </div>
             <label style={LABEL}>Decimals</label>
             <input value={form.decimals} inputMode="numeric" onChange={(e) => setForm({ ...form, decimals: e.target.value.replace(/[^0-9]/g, "").slice(0, 2) })} placeholder="18" style={INPUT} />
             <label style={LABEL}>Logo (optional)</label>
             <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-              <button onClick={() => document.getElementById("create-logo")?.click()} style={{ padding: "12px 18px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#FFFFFF", color: "#0F2340", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT, whiteSpace: "nowrap" }}>Choose Image</button>
+              <button onClick={() => document.getElementById("create-logo")?.click()} style={{ padding: "12px 18px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT, whiteSpace: "nowrap" }}>Choose Image</button>
               <input id="create-logo" type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCreateLogo(f); }} />
               <input value={form.logoURI.includes("gateway.pinata.cloud") ? "Logo uploaded to IPFS" : form.logoURI} onChange={(e) => setForm({ ...form, logoURI: e.target.value })} placeholder="or paste image URL" style={{ ...INPUT, flex: 1 }} />
-              {form.logoURI ? <img src={form.logoURI} alt="" width={96} height={96} style={{ borderRadius: 999, objectFit: "cover", border: "1px solid #E2E4E8", flexShrink: 0 }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : null}
+              {form.logoURI ? <img src={form.logoURI} alt="" width={96} height={96} style={{ borderRadius: 999, objectFit: "cover", border: "1px solid #1E2023", flexShrink: 0 }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : null}
             </div>
-            <label style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", fontSize: 14, fontWeight: 700, color: "#0F2340" }}>
-              <input type="checkbox" checked={form.mintable} onChange={(e) => setForm({ ...form, mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Mintable (owner can create more supply later)
+            <label style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", fontSize: 14, fontWeight: 700, color: "#F5F7FA" }}>
+              <input type="checkbox" checked={form.mintable} onChange={(e) => setForm({ ...form, mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2EA8FF" }} /> Mintable (owner can create more supply later)
             </label>
-            {form.mintable && <div style={{ fontSize: 12, color: "#B45309", marginTop: 6, lineHeight: 1.55 }}>Buyers can see this on-chain. Mintable tokens are usually trusted less than fixed supply.</div>}
-            <div style={{ fontSize: 12, color: "#687487", marginTop: 14, lineHeight: 1.6 }}>{form.decimals || "18"} decimals, {form.mintable ? "mintable" : "fixed"} supply, minted to your wallet.{form.supply && Number(form.supply) > 0 ? ` Supply: ${Number(form.supply).toLocaleString("en-US")}${compactAmount(form.supply) ? " (" + compactAmount(form.supply).slice(2) + ")" : ""} ${form.symbol || "tokens"}.` : ""}<br /><span style={{ fontWeight: 800, color: "#0F2340" }}>Factory fee: 0.01 ETH</span> per token created. Want launch pool in the same transaction? Use Create Token in the Bundler.</div>
+            {form.mintable && <div style={{ fontSize: 12, color: "#F5C66B", marginTop: 6, lineHeight: 1.55 }}>Buyers can see this on-chain. Mintable tokens are usually trusted less than fixed supply.</div>}
+            <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 14, lineHeight: 1.6 }}>{form.decimals || "18"} decimals, {form.mintable ? "mintable" : "fixed"} supply, minted to your wallet.{form.supply && Number(form.supply) > 0 ? ` Supply: ${Number(form.supply).toLocaleString("en-US")}${compactAmount(form.supply) ? " (" + compactAmount(form.supply).slice(2) + ")" : ""} ${form.symbol || "tokens"}.` : ""}<br /><span style={{ fontWeight: 800, color: "#F5F7FA" }}>Factory fee: 0.01 ETH</span> per token created. Want launch pool in the same transaction? Use Create Token in the Bundler.</div>
             <button onClick={createToken} disabled={loading} style={{ ...BTN, marginTop: 20, padding: "16px 36px", fontSize: 15, width: "100%" }}>{loading ? "Working..." : "Create Token"}</button>
           </div>
         )}
         {tab === "import" && (
-          <div style={{ marginTop: 20, padding: 24, borderRadius: 24, background: "#fff", border: "1px solid #E2E4E8", boxShadow: "0 12px 32px rgba(15,35,64,0.06)" }}>
-                        {scanning && <div style={{ fontSize: 13, color: "#5B6B82", marginTop: 4, lineHeight: 1.6 }}>{scanMsg}</div>}
+          <div style={{ marginTop: 20, padding: 20, borderRadius: 16, background: "#0D0E10", border: "1px solid #1E2023", boxShadow: "0 12px 32px rgba(0,0,0,0.06)" }}>
+                        {scanning && <div style={{ fontSize: 13, color: "#9BA3AF", marginTop: 4, lineHeight: 1.6 }}>{scanMsg}</div>}
             {!scanning && candidates.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 8 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: "#0F2340" }}>Coins you created outside MerkleFi</div>
+                <div style={{ fontSize: 13, fontWeight: 800, color: "#F5F7FA" }}>Coins you created outside MerkleFi</div>
                 {candidates.map((c) => (
-                  <div key={c.address} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "1px solid #E2E4E8", background: "#FDFBF6" }}>
+                  <div key={c.address} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 16, border: "1px solid #1E2023", background: "#050506" }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 800, fontSize: 15 }}>{c.name} <span style={{ color: "#2561E5" }}>{c.symbol}</span></div>
-                      <div style={{ fontSize: 12, color: "#687487", wordBreak: "break-all" }}>{c.address}</div>
+                      <div style={{ fontWeight: 800, fontSize: 15 }}>{c.name} <span style={{ color: "#2EA8FF" }}>{c.symbol}</span></div>
+                      <div style={{ fontSize: 12, color: "#9BA3AF", wordBreak: "break-all" }}>{c.address}</div>
                     </div>
                     <button onClick={() => importCoin(c.address)} disabled={loading} style={BTN}>Import 0.005 ETH</button>
                   </div>
                 ))}
               </div>
             )}
-            {!scanning && scanMsg && candidates.length === 0 && <div style={{ fontSize: 13, color: "#5B6B82", lineHeight: 1.6 }}>{scanMsg}</div>}
+            {!scanning && scanMsg && candidates.length === 0 && <div style={{ fontSize: 13, color: "#9BA3AF", lineHeight: 1.6 }}>{scanMsg}</div>}
             <label style={LABEL}>Or Paste Address Manually</label>
             <label style={{ ...LABEL, marginTop: 0, display: "none" }}>Token Contract Address</label>
             <input value={importAddr} onChange={(e) => setImportAddr(e.target.value.trim())} placeholder="0x..." style={INPUT} />
-            <div style={{ fontSize: 12, color: "#687487", marginTop: 14, lineHeight: 1.6 }}>Created your coin somewhere else? Import it once and manage it here like a MerkleFi coin: liquidity, holders, metadata, and more.<br /><span style={{ fontWeight: 800, color: "#0F2340" }}>Import fee: 0.005 ETH</span>, one time. Your connected wallet must be the token owner.</div>
+            <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 14, lineHeight: 1.6 }}>Created your coin somewhere else? Import it once and manage it here like a MerkleFi coin: liquidity, holders, metadata, and more.<br /><span style={{ fontWeight: 800, color: "#F5F7FA" }}>Import fee: 0.005 ETH</span>, one time. Your connected wallet must be the token owner.</div>
             <button onClick={() => importCoin()} disabled={loading || !wallet} style={{ ...BTN, marginTop: 20, padding: "16px 36px", fontSize: 15, width: "100%" }}>{loading ? "Working..." : wallet ? "Import Coin" : "Connect Wallet First"}</button>
           </div>
         )}
         {tab === "mine" && coins.length > 0 && !expanded && (
           <div style={{ position: "relative", marginTop: 20 }}>
-            <span style={{ position: "absolute", left: 18, top: "50%", transform: "translateY(-50%)", color: "#687487", fontSize: 16, pointerEvents: "none" }}>{"\u2315"}</span>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, symbol, or address" style={{ ...INPUT, marginTop: 0, paddingLeft: 44, borderRadius: 999, background: "#fff" }} />
-            {query && <button onClick={() => setQuery("")} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", width: 30, height: 30, borderRadius: 999, border: "none", background: "#EEF0F3", color: "#687487", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}>{"\u00D7"}</button>}
+            <span style={{ position: "absolute", left: 18, top: "50%", transform: "translateY(-50%)", color: "#9BA3AF", fontSize: 16, pointerEvents: "none" }}>{"\u2315"}</span>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, symbol, or address" style={{ ...INPUT, marginTop: 0, paddingLeft: 44, borderRadius: 999, background: "#0D0E10" }} />
+            {query && <button onClick={() => setQuery("")} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", width: 30, height: 30, borderRadius: 999, border: "none", background: "#1E2023", color: "#9BA3AF", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}>{"\u00D7"}</button>}
           </div>
         )}
         {tab === "mine" && coins.length > 0 && query && !coins.some((c) => (c.name + " " + c.symbol + " " + c.address).toLowerCase().includes(query.toLowerCase())) && (
-          <div style={{ marginTop: 20, fontSize: 14, color: "#687487", padding: "18px 20px", borderRadius: 16, background: "#fff", border: "1px solid #E2E4E8" }}>No coin matches "{query}".</div>
+          <div style={{ marginTop: 20, fontSize: 14, color: "#9BA3AF", padding: "18px 20px", borderRadius: 16, background: "#0D0E10", border: "1px solid #1E2023" }}>No coin matches "{query}".</div>
         )}
         {tab === "mine" && expanded && (
           <button onClick={() => setExpanded("")} style={{ ...BTN2, marginTop: 20 }}>{"\u2190"} All Coins</button>
         )}        {tab === "mine" && coins.filter((c) => (!expanded || c.address === expanded) && (!query || (c.name + " " + c.symbol + " " + c.address).toLowerCase().includes(query.toLowerCase()))).map((coin) => (
-          <div key={coin.address} style={{ marginTop: 14, padding: 20, borderRadius: 24, background: "#fff", border: "1px solid #E2E4E8", boxShadow: expanded === coin.address ? "0 12px 32px rgba(15,35,64,0.06)" : "none" }}>
+          <div key={coin.address} style={{ marginTop: 14, padding: 20, borderRadius: 16, background: "#0D0E10", border: "1px solid #1E2023", boxShadow: expanded === coin.address ? "0 12px 32px rgba(0,0,0,0.06)" : "none" }}>
             <div onClick={() => setExpanded(expanded === coin.address ? "" : coin.address)} style={{ display: "flex", gap: 16, alignItems: "center", cursor: "pointer" }}>
-              {coin.logoURI ? <img src={coin.logoURI} alt="" width={56} height={56} style={{ borderRadius: 999, objectFit: "cover", border: "1px solid #E2E4E8" }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : <span style={{ width: 56, height: 56, borderRadius: 999, background: "#EAF0FE", color: "#2561E5", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 22 }}>{coin.symbol.slice(0, 1)}</span>}
+              {coin.logoURI ? <img src={coin.logoURI} alt="" width={56} height={56} style={{ borderRadius: 999, objectFit: "cover", border: "1px solid #1E2023" }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : <span style={{ width: 56, height: 56, borderRadius: 999, background: "rgba(46,168,255,0.12)", color: "#2EA8FF", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 22 }}>{coin.symbol.slice(0, 1)}</span>}
               <div>
-                <div style={{ fontWeight: 800, fontSize: 19 }}>{coin.name} <span style={{ color: "#2561E5" }}>{coin.symbol}</span></div>
-                <div style={{ fontSize: 12, color: "#687487", wordBreak: "break-all" }}>{coin.address} <button onClick={async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(coin.address); setCopiedAddr(coin.address); setTimeout(() => setCopiedAddr(""), 1500); } catch { setStatus("Copy failed. Select the address and copy it manually."); } }} style={{ marginLeft: 4, padding: "1px 9px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT, color: copiedAddr === coin.address ? "#2561E5" : "#0F2340" }}>{copiedAddr === coin.address ? "Copied" : "Copy"}</button></div>
+                <div style={{ fontWeight: 800, fontSize: 19 }}>{coin.name} <span style={{ color: "#2EA8FF" }}>{coin.symbol}</span></div>
+                <div style={{ fontSize: 12, color: "#9BA3AF", wordBreak: "break-all" }}>{coin.address} <button onClick={async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(coin.address); setCopiedAddr(coin.address); setTimeout(() => setCopiedAddr(""), 1500); } catch { setStatus("Copy failed. Select the address and copy it manually."); } }} style={{ marginLeft: 4, padding: "1px 9px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT, color: copiedAddr === coin.address ? "#2EA8FF" : "#F5F7FA" }}>{copiedAddr === coin.address ? "Copied" : "Copy"}</button></div>
               </div>
-              <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", padding: "6px 12px", borderRadius: 999, background: coin.mintable ? "#FEF3C7" : "#EAF0FE", color: coin.mintable ? "#B45309" : "#2561E5" }}>{coin.mintable ? "MINTABLE" : "FIXED SUPPLY"}</span><span style={{ fontSize: 18, color: "#687487", transform: expanded === coin.address ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>{"\u25BE"}</span>
+              <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", padding: "6px 12px", borderRadius: 999, background: coin.mintable ? "rgba(245,158,11,0.12)" : "rgba(46,168,255,0.12)", color: coin.mintable ? "#F5C66B" : "#2EA8FF" }}>{coin.mintable ? "MINTABLE" : "FIXED SUPPLY"}</span><span style={{ fontSize: 18, color: "#9BA3AF", transform: expanded === coin.address ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>{"\u25BE"}</span>
             </div>
             {expanded === coin.address && (<>
             <>
             <div style={{ display: "flex", gap: 28, marginTop: 14, flexWrap: "wrap", fontSize: 14 }}>
-              <div><div style={{ color: "#687487", fontSize: 12, fontWeight: 700 }}>Total Supply</div><div style={{ fontWeight: 800 }}>{Number(coin.supply).toLocaleString("en-US")} {coin.symbol}</div></div>
-              <div><div style={{ color: "#687487", fontSize: 12, fontWeight: 700 }}>Your Balance</div><div style={{ fontWeight: 800 }}>{Number(coin.balance).toLocaleString("en-US")} {coin.symbol}</div></div>
-              <div><div style={{ color: "#687487", fontSize: 12, fontWeight: 700 }}>Decimals</div><div style={{ fontWeight: 800 }}>{coin.decimals}</div></div>
-              <div><div style={{ color: "#687487", fontSize: 12, fontWeight: 700 }}>Holders</div><div style={{ fontWeight: 800 }}>{holders[coin.address] !== undefined ? holders[coin.address].toLocaleString("en-US") : "..."}</div></div>
+              <div><div style={{ color: "#9BA3AF", fontSize: 12, fontWeight: 700 }}>Total Supply</div><div style={{ fontWeight: 800 }}>{Number(coin.supply).toLocaleString("en-US")} {coin.symbol}</div></div>
+              <div><div style={{ color: "#9BA3AF", fontSize: 12, fontWeight: 700 }}>Your Balance</div><div style={{ fontWeight: 800 }}>{Number(coin.balance).toLocaleString("en-US")} {coin.symbol}</div></div>
+              <div><div style={{ color: "#9BA3AF", fontSize: 12, fontWeight: 700 }}>Decimals</div><div style={{ fontWeight: 800 }}>{coin.decimals}</div></div>
+              <div><div style={{ color: "#9BA3AF", fontSize: 12, fontWeight: 700 }}>Holders</div><div style={{ fontWeight: 800 }}>{holders[coin.address] !== undefined ? holders[coin.address].toLocaleString("en-US") : "..."}</div></div>
               {(() => { const list = pools[coin.address] || []; const best = list.find((x) => x.pair === "USDC") || list[0]; return best ? (<>
-                <div><div style={{ color: "#687487", fontSize: 12, fontWeight: 700 }}>Price</div><div style={{ fontWeight: 800 }}>{best.price.toPrecision(4)} {best.pair}</div></div>
-                <div><div style={{ color: "#687487", fontSize: 12, fontWeight: 700 }}>Market Cap</div><div style={{ fontWeight: 800 }}>{(best.price * Number(coin.supply)).toLocaleString("en-US", { maximumFractionDigits: 2 })} {best.pair}</div></div>
+                <div><div style={{ color: "#9BA3AF", fontSize: 12, fontWeight: 700 }}>Price</div><div style={{ fontWeight: 800 }}>{best.price.toPrecision(4)} {best.pair}</div></div>
+                <div><div style={{ color: "#9BA3AF", fontSize: 12, fontWeight: 700 }}>Market Cap</div><div style={{ fontWeight: 800 }}>{(best.price * Number(coin.supply)).toLocaleString("en-US", { maximumFractionDigits: 2 })} {best.pair}</div></div>
               </>) : null; })()}
             </div>
             <div style={{ marginTop: 12 }}><a href={EXPLORER + "/token/" + coin.address} target="_blank" rel="noreferrer" style={{ ...BTN2, textDecoration: "none" }}>Explorer</a></div>
@@ -709,35 +709,35 @@ export default function CoinManagerPage() {
             {secHead(coin, "liquidity", "Liquidity")}
             {secOpen(coin, "liquidity") && (<>
             {!pools[coin.address] ? (
-              <div style={{ marginTop: 14, fontSize: 14, color: "#687487" }}>Checking pools...</div>
+              <div style={{ marginTop: 14, fontSize: 14, color: "#9BA3AF" }}>Checking pools...</div>
             ) : pools[coin.address].length === 0 ? (
               <div style={{ marginTop: 14, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-                <span style={{ fontSize: 14, color: "#687487" }}>No pool yet. This coin cannot be traded until liquidity exists.</span>
+                <span style={{ fontSize: 14, color: "#9BA3AF" }}>No pool yet. This coin cannot be traded until liquidity exists.</span>
                 <a href={"/bundler?action=create-pool&token=" + coin.address} style={{ ...BTN, textDecoration: "none" }}>Launch Pool in Bundler</a>
               </div>
             ) : pools[coin.address].map((pl) => (
-              <div key={pl.pool} style={{ marginTop: 12, padding: "14px 16px", borderRadius: 16, background: "#FDFBF6", border: "1px solid #E2E4E8", display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
+              <div key={pl.pool} style={{ marginTop: 12, padding: "14px 16px", borderRadius: 16, background: "#050506", border: "1px solid #1E2023", display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
                 <span style={{ fontWeight: 800 }}>{coin.symbol} / {pl.pair}</span>
-                <span style={{ padding: "4px 10px", borderRadius: 999, background: "#EAF0FE", color: "#2561E5", fontSize: 11, fontWeight: 800 }}>{pl.fee / 10000}% fee</span>
-                <span style={{ color: "#687487" }}>{pl.price.toPrecision(4)} {pl.pair} per {coin.symbol}</span>
-                <a href={EXPLORER + "/address/" + pl.pool} target="_blank" rel="noreferrer" style={{ marginLeft: "auto", color: "#2561E5", fontWeight: 800, textDecoration: "none", fontSize: 13 }}>Pool {pl.pool.slice(0, 6)}...{pl.pool.slice(-4)}</a>
+                <span style={{ padding: "4px 10px", borderRadius: 999, background: "rgba(46,168,255,0.12)", color: "#2EA8FF", fontSize: 11, fontWeight: 800 }}>{pl.fee / 10000}% fee</span>
+                <span style={{ color: "#9BA3AF" }}>{pl.price.toPrecision(4)} {pl.pair} per {coin.symbol}</span>
+                <a href={EXPLORER + "/address/" + pl.pool} target="_blank" rel="noreferrer" style={{ marginLeft: "auto", color: "#2EA8FF", fontWeight: 800, textDecoration: "none", fontSize: 13 }}>Pool {pl.pool.slice(0, 6)}...{pl.pool.slice(-4)}</a>
               </div>
             ))}            {(lpPos[coin.address] || []).map((pos) => (
-              <div key={pos.tokenId} style={{ marginTop: 12, padding: "14px 16px", borderRadius: 16, background: "#FFFFFF", border: "1px solid #BFDBFE", fontSize: 14 }}>
+              <div key={pos.tokenId} style={{ marginTop: 12, padding: "14px 16px", borderRadius: 16, background: "#0D0E10", border: "1px solid rgba(46,168,255,0.35)", fontSize: 14 }}>
                 <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                  <span style={{ fontWeight: 800 }}>LP Position #{pos.tokenId}</span>{pos.lockedUntil ? <span style={{ fontSize: 11, fontWeight: 800, padding: "3px 10px", borderRadius: 999, background: "#FEF3C7", color: "#92400E" }}>Locked until {new Date(pos.lockedUntil * 1000).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span> : null}
-                  <span style={{ color: "#687487" }}>{pos.pair} - {pos.fee / 10000}% fee</span>
+                  <span style={{ fontWeight: 800 }}>LP Position #{pos.tokenId}</span>{pos.lockedUntil ? <span style={{ fontSize: 11, fontWeight: 800, padding: "3px 10px", borderRadius: 999, background: "rgba(245,158,11,0.12)", color: "#F5C66B" }}>Locked until {new Date(pos.lockedUntil * 1000).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span> : null}
+                  <span style={{ color: "#9BA3AF" }}>{pos.pair} - {pos.fee / 10000}% fee</span>
                   <span style={{ marginLeft: "auto", fontWeight: 800 }}>{pos.amount0} {pos.sym0} + {pos.amount1} {pos.sym1}</span>
                 </div>
                 <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 10 }}>
-                  <span style={{ fontSize: 12, color: "#687487" }}>Uncollected fees: {pos.fees0} {pos.sym0} + {pos.fees1} {pos.sym1}</span>
+                  <span style={{ fontSize: 12, color: "#9BA3AF" }}>Uncollected fees: {pos.fees0} {pos.sym0} + {pos.fees1} {pos.sym1}</span>
                   <span style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
                     <button disabled={loading} onClick={() => lpAct("Collect fees", coin, pos, false)} style={BTN2}>Collect Fees</button>
                     {pos.lockedUntil ? (
                       <>
                       {extendOpen[pos.tokenId] ? (<>
-                      <input value={lockDays[pos.tokenId] || ""} inputMode="numeric" onChange={(e) => setLockDays({ ...lockDays, [pos.tokenId]: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="Extend" style={{ width: 70, padding: "9px 10px", borderRadius: 999, border: "1px solid #E2E4E8", fontSize: 13, fontFamily: FONT, outline: "none" }} />
-                      <select value={lockUnit[pos.tokenId] || "days"} onChange={(e) => setLockUnit({ ...lockUnit, [pos.tokenId]: e.target.value })} style={{ padding: "10px 12px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#fff", fontSize: 14, fontFamily: FONT, color: "#0F2340", cursor: "pointer" }}>
+                      <input value={lockDays[pos.tokenId] || ""} inputMode="numeric" onChange={(e) => setLockDays({ ...lockDays, [pos.tokenId]: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="Extend" style={{ width: 70, padding: "9px 10px", borderRadius: 999, border: "1px solid #1E2023", fontSize: 13, fontFamily: FONT, outline: "none" }} />
+                      <select value={lockUnit[pos.tokenId] || "days"} onChange={(e) => setLockUnit({ ...lockUnit, [pos.tokenId]: e.target.value })} style={{ padding: "10px 12px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", fontSize: 14, fontFamily: FONT, color: "#F5F7FA", cursor: "pointer" }}>
                         <option value="days">Days</option>
                         <option value="months">Months</option>
                         <option value="years">Years</option>
@@ -750,16 +750,16 @@ export default function CoinManagerPage() {
                       <button disabled={loading || Date.now() / 1000 < pos.lockedUntil} onClick={() => unlockLp(coin, pos)} style={BTN2}>Unlock</button>
                     </>
                     ) : (<>
-                      <input value={lockDays[pos.tokenId] || ""} inputMode="numeric" onChange={(e) => setLockDays({ ...lockDays, [pos.tokenId]: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="Days" style={{ width: 64, padding: "9px 10px", borderRadius: 999, border: "1px solid #E2E4E8", fontSize: 13, fontFamily: FONT, outline: "none" }} />
-                      <select value={lockUnit[pos.tokenId] || "days"} onChange={(e) => setLockUnit({ ...lockUnit, [pos.tokenId]: e.target.value })} style={{ padding: "10px 12px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#fff", fontSize: 14, fontFamily: FONT, color: "#0F2340", cursor: "pointer" }}>
+                      <input value={lockDays[pos.tokenId] || ""} inputMode="numeric" onChange={(e) => setLockDays({ ...lockDays, [pos.tokenId]: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="Days" style={{ width: 64, padding: "9px 10px", borderRadius: 999, border: "1px solid #1E2023", fontSize: 13, fontFamily: FONT, outline: "none" }} />
+                      <select value={lockUnit[pos.tokenId] || "days"} onChange={(e) => setLockUnit({ ...lockUnit, [pos.tokenId]: e.target.value })} style={{ padding: "10px 12px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", fontSize: 14, fontFamily: FONT, color: "#F5F7FA", cursor: "pointer" }}>
                         <option value="days">Days</option>
                         <option value="months">Months</option>
                         <option value="years">Years</option>
                       </select>
                       <button disabled={loading} onClick={() => lockLp(coin, pos)} style={BTN2}>Lock LP</button>
-                      <button disabled={loading} onClick={() => setConfirmBox({ title: "Burn LP", body: "Burn LP position #" + pos.tokenId + "? The liquidity stays in the pool forever and can never be removed. Fees can no longer be collected.", label: "Burn LP", onOk: () => burnLp(coin, pos) })} style={{ ...BTN2, color: "#B91C1C", borderColor: "#FECACA" }}>Burn LP</button>
+                      <button disabled={loading} onClick={() => setConfirmBox({ title: "Burn LP", body: "Burn LP position #" + pos.tokenId + "? The liquidity stays in the pool forever and can never be removed. Fees can no longer be collected.", label: "Burn LP", onOk: () => burnLp(coin, pos) })} style={{ ...BTN2, color: "#FF5C5C", borderColor: "rgba(255,92,92,0.35)" }}>Burn LP</button>
                     </>)}
-                    {!pos.lockedUntil && <button disabled={loading} onClick={() => setConfirmBox({ title: "Remove liquidity", body: "Remove all liquidity from position #" + pos.tokenId + "? You receive " + pos.amount0 + " " + pos.sym0 + " + " + pos.amount1 + " " + pos.sym1 + ".", label: "Remove", onOk: () => lpAct("Remove liquidity", coin, pos, true) })} style={{ ...BTN2, color: "#B91C1C", borderColor: "#FECACA" }}>Remove Liquidity</button>}
+                    {!pos.lockedUntil && <button disabled={loading} onClick={() => setConfirmBox({ title: "Remove liquidity", body: "Remove all liquidity from position #" + pos.tokenId + "? You receive " + pos.amount0 + " " + pos.sym0 + " + " + pos.amount1 + " " + pos.sym1 + ".", label: "Remove", onOk: () => lpAct("Remove liquidity", coin, pos, true) })} style={{ ...BTN2, color: "#FF5C5C", borderColor: "rgba(255,92,92,0.35)" }}>Remove Liquidity</button>}
                   </span>
                 </div>
               </div>
@@ -767,27 +767,27 @@ export default function CoinManagerPage() {
             <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
               <a href={"/bundler?action=add-liquidity&token=" + coin.address} style={{ ...BTN, textDecoration: "none" }}>Add Liquidity</a>
               <a href={"/bundler?action=create-pool&token=" + coin.address} style={{ ...BTN2, textDecoration: "none" }}>Create New Pool</a>
-              <a href="/bundler?action=remove-liquidity" style={{ ...BTN2, textDecoration: "none", color: "#B91C1C", borderColor: "#FECACA" }}>Remove Liquidity</a>
+              <a href="/bundler?action=remove-liquidity" style={{ ...BTN2, textDecoration: "none", color: "#FF5C5C", borderColor: "rgba(255,92,92,0.35)" }}>Remove Liquidity</a>
             </div>
             </>)}
             {secHead(coin, "holders", "Top Holders")}
             {secOpen(coin, "holders") && (<>
             {!topHolders[coin.address] ? (
-              <div style={{ marginTop: 14, fontSize: 14, color: "#687487" }}>Loading holders...</div>
+              <div style={{ marginTop: 14, fontSize: 14, color: "#9BA3AF" }}>Loading holders...</div>
             ) : topHolders[coin.address].length === 0 ? (
-              <div style={{ marginTop: 14, fontSize: 14, color: "#687487" }}>No holder data yet.</div>
+              <div style={{ marginTop: 14, fontSize: 14, color: "#9BA3AF" }}>No holder data yet.</div>
             ) : (
-              <div style={{ marginTop: 12, border: "1px solid #E2E4E8", borderRadius: 16, overflow: "hidden" }}>
+              <div style={{ marginTop: 12, border: "1px solid #1E2023", borderRadius: 16, overflow: "hidden" }}>
                 {topHolders[coin.address].map((h, i) => {
                   const poolAddrs = (pools[coin.address] || []).map((x) => x.pool.toLowerCase());
                   const tag = h.addr.toLowerCase() === wallet.toLowerCase() ? "You" : h.addr.toLowerCase() === DEAD.toLowerCase() ? "Burned" : poolAddrs.includes(h.addr.toLowerCase()) ? "Liquidity Pool" : "";
                   return (
-                    <div key={h.addr} style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 16px", background: i % 2 ? "#FDFBF6" : "#FFFFFF", borderBottom: i < topHolders[coin.address].length - 1 ? "1px solid #EEF0F3" : "none", fontSize: 13, flexWrap: "wrap" }}>
-                      <span style={{ fontWeight: 800, color: "#687487", width: 24 }}>{i + 1}</span>
-                      <a href={EXPLORER + "/address/" + h.addr} target="_blank" rel="noreferrer" style={{ color: "#0F2340", fontWeight: 700, textDecoration: "none" }}>{h.addr.slice(0, 6)}...{h.addr.slice(-4)}</a>
-                      {tag && <span style={{ padding: "2px 9px", borderRadius: 999, background: "#EAF0FE", color: "#2561E5", fontSize: 11, fontWeight: 800 }}>{tag}</span>}
+                    <div key={h.addr} style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 16px", background: i % 2 ? "#050506" : "#0D0E10", borderBottom: i < topHolders[coin.address].length - 1 ? "1px solid #1E2023" : "none", fontSize: 13, flexWrap: "wrap" }}>
+                      <span style={{ fontWeight: 800, color: "#9BA3AF", width: 24 }}>{i + 1}</span>
+                      <a href={EXPLORER + "/address/" + h.addr} target="_blank" rel="noreferrer" style={{ color: "#F5F7FA", fontWeight: 700, textDecoration: "none" }}>{h.addr.slice(0, 6)}...{h.addr.slice(-4)}</a>
+                      {tag && <span style={{ padding: "2px 9px", borderRadius: 999, background: "rgba(46,168,255,0.12)", color: "#2EA8FF", fontSize: 11, fontWeight: 800 }}>{tag}</span>}
                       <span style={{ marginLeft: "auto", fontWeight: 800 }}>{h.amt} {coin.symbol}</span>
-                      <span style={{ color: h.pct >= 20 && !tag ? "#B42318" : "#687487", fontWeight: 800, width: 64, textAlign: "right" }}>{h.pct > 0 && h.pct < 0.01 ? "<0.01%" : h.pct.toFixed(2) + "%"}</span>
+                      <span style={{ color: h.pct >= 20 && !tag ? "#FF8A8A" : "#9BA3AF", fontWeight: 800, width: 64, textAlign: "right" }}>{h.pct > 0 && h.pct < 0.01 ? "<0.01%" : h.pct.toFixed(2) + "%"}</span>
                     </div>
                   );
                 })}
@@ -796,7 +796,7 @@ export default function CoinManagerPage() {
             <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap", alignItems: "center" }}><button disabled={loading} onClick={() => snapshotHolders(coin)} style={BTN2}>Snapshot Holders</button></div>
             <div style={{ marginTop: 14 }}>
               <a href={"/batch-sender?token=" + coin.address + "&holders=1"} style={{ ...BTN, textDecoration: "none", display: "inline-block" }}>Open in Batch Sender</a>
-              <div style={{ marginTop: 8, fontSize: 12, color: "#687487" }}>Holder list is loaded automatically. Remove your own wallet and pool addresses before sending.</div>
+              <div style={{ marginTop: 8, fontSize: 12, color: "#9BA3AF" }}>Holder list is loaded automatically. Remove your own wallet and pool addresses before sending.</div>
             </div>
             </>)}
             {secHead(coin, "metadata", "Metadata")}
@@ -808,8 +808,8 @@ export default function CoinManagerPage() {
                 {coin.telegram && <a href={coin.telegram.startsWith("http") ? coin.telegram : "https://t.me/" + coin.telegram.replace("@", "")} target="_blank" rel="noreferrer" style={{ ...BTN2, textDecoration: "none" }}>Telegram</a>}
               </div>
             )}
-            {coin.description && !metaEdit[coin.address] && <p style={{ marginTop: 12, fontSize: 14, color: "#5B6B82", lineHeight: 1.6 }}>{coin.description}</p>}
-            {coin.owned && !coin.hasMeta && <div style={{ marginTop: 12, fontSize: 13, color: "#687487", padding: "12px 16px", border: "1px solid #E2E4E8", borderRadius: 14, background: "#FDFBF6" }}>This token was created with an older factory version without on-chain metadata. New tokens support description and social links.</div>}
+            {coin.description && !metaEdit[coin.address] && <p style={{ marginTop: 12, fontSize: 14, color: "#9BA3AF", lineHeight: 1.6 }}>{coin.description}</p>}
+            {coin.owned && !coin.hasMeta && <div style={{ marginTop: 12, fontSize: 13, color: "#9BA3AF", padding: "12px 16px", border: "1px solid #1E2023", borderRadius: 14, background: "#050506" }}>This token was created with an older factory version without on-chain metadata. New tokens support description and social links.</div>}
             {coin.owned && coin.hasMeta && !metaEdit[coin.address] && (coin.description || coin.website || coin.twitter || coin.telegram) && (
               <button onClick={() => { setMetaForm((st) => { const n = { ...st }; delete n[coin.address]; return n; }); setMetaEdit({ ...metaEdit, [coin.address]: true }); }} style={{ ...BTN2, marginTop: 12 }}>Edit Metadata</button>
             )}
@@ -820,16 +820,16 @@ export default function CoinManagerPage() {
                 <div>
                   <textarea value={mf.description} onChange={(e) => setMf({ description: e.target.value })} placeholder="Description" rows={2} style={{ ...INPUT, resize: "vertical", fontFamily: FONT }} />
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
-                    <div style={{ display: "flex", alignItems: "center", border: "1px solid #E2E4E8", borderRadius: 12, padding: "0 12px", background: "#fff", marginTop: 10 }}>
-                      <span style={{ fontSize: 13, color: "#9AA3B2", whiteSpace: "nowrap" }}>https://</span>
+                    <div style={{ display: "flex", alignItems: "center", border: "1px solid #1E2023", borderRadius: 12, padding: "0 12px", background: "#0D0E10", marginTop: 10 }}>
+                      <span style={{ fontSize: 13, color: "#9BA3AF", whiteSpace: "nowrap" }}>https://</span>
                       <input value={mf.website} onChange={(e) => setMf({ website: e.target.value.replace(/\s/g, "") })} placeholder="" style={{ border: "none", outline: "none", flex: 1, minWidth: 0, padding: "11px 2px", fontSize: 14, fontFamily: FONT, background: "transparent" }} />
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", border: "1px solid #E2E4E8", borderRadius: 12, padding: "0 12px", background: "#fff", marginTop: 10 }}>
-                      <span style={{ fontSize: 13, color: "#9AA3B2", whiteSpace: "nowrap" }}>x.com/</span>
+                    <div style={{ display: "flex", alignItems: "center", border: "1px solid #1E2023", borderRadius: 12, padding: "0 12px", background: "#0D0E10", marginTop: 10 }}>
+                      <span style={{ fontSize: 13, color: "#9BA3AF", whiteSpace: "nowrap" }}>x.com/</span>
                       <input value={mf.twitter} onChange={(e) => setMf({ twitter: e.target.value.replace(/\s/g, "") })} placeholder="twitter handle" style={{ border: "none", outline: "none", flex: 1, minWidth: 0, padding: "11px 2px", fontSize: 14, fontFamily: FONT, background: "transparent" }} />
                     </div>
-                    <div style={{ display: "flex", alignItems: "center", border: "1px solid #E2E4E8", borderRadius: 12, padding: "0 12px", background: "#fff", marginTop: 10 }}>
-                      <span style={{ fontSize: 13, color: "#9AA3B2", whiteSpace: "nowrap" }}>t.me/</span>
+                    <div style={{ display: "flex", alignItems: "center", border: "1px solid #1E2023", borderRadius: 12, padding: "0 12px", background: "#0D0E10", marginTop: 10 }}>
+                      <span style={{ fontSize: 13, color: "#9BA3AF", whiteSpace: "nowrap" }}>t.me/</span>
                       <input value={mf.telegram} onChange={(e) => setMf({ telegram: e.target.value.replace(/\s/g, "") })} placeholder="telegram handle" style={{ border: "none", outline: "none", flex: 1, minWidth: 0, padding: "11px 2px", fontSize: 14, fontFamily: FONT, background: "transparent" }} />
                     </div>
                   </div>
@@ -854,15 +854,15 @@ export default function CoinManagerPage() {
               )}
               {!coin.mintable && (
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <input disabled placeholder="Mint amount" style={{ ...INPUT, width: 160, marginTop: 0, background: "#F3F4F6", color: "#9AA3B2" }} />
-                  <button disabled style={{ ...BTN, background: "#E5E7EB", color: "#9AA3B2", cursor: "not-allowed" }}>Mint</button>
-                  <span style={{ fontSize: 12, color: "#687487" }}>Minting was disabled at creation. Supply can only go down.</span>
+                  <input disabled placeholder="Mint amount" style={{ ...INPUT, width: 160, marginTop: 0, background: "#0D0E10", color: "#9BA3AF" }} />
+                  <button disabled style={{ ...BTN, background: "#1E2023", color: "#9BA3AF", cursor: "not-allowed" }}>Mint</button>
+                  <span style={{ fontSize: 12, color: "#9BA3AF" }}>Minting was disabled at creation. Supply can only go down.</span>
                 </div>
               )}
               <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
                 <input value={burnAmt[coin.address] || ""} inputMode="numeric" onChange={(e) => setBurnAmt({ ...burnAmt, [coin.address]: e.target.value.replace(/[^0-9.]/g, "") })} placeholder="Burn amount" style={{ ...INPUT, width: 160, marginTop: 0 }} />
                 <button disabled={loading} onClick={() => setBurnAmt({ ...burnAmt, [coin.address]: coin.balance })} style={BTN2}>MAX</button>
-                <button disabled={loading || !(Number(burnAmt[coin.address]) > 0) || Number(burnAmt[coin.address]) > Number(coin.balance)} onClick={() => { const amt = burnAmt[coin.address]; const pct = Number(coin.supply) > 0 ? ((Number(amt) / Number(coin.supply)) * 100).toFixed(2) : "0"; setConfirmBox({ title: "Burn " + coin.symbol, body: "Burn " + Number(amt).toLocaleString("en-US") + " " + coin.symbol + " (" + pct + "% of supply)? Total supply is reduced permanently.", label: "Burn", onOk: () => act("Burn", (c) => c.burn(ethers.parseUnits(amt, coin.decimals)), coin) }); }} style={{ ...BTN2, color: "#B91C1C", borderColor: "#FECACA" }}>Burn</button>
+                <button disabled={loading || !(Number(burnAmt[coin.address]) > 0) || Number(burnAmt[coin.address]) > Number(coin.balance)} onClick={() => { const amt = burnAmt[coin.address]; const pct = Number(coin.supply) > 0 ? ((Number(amt) / Number(coin.supply)) * 100).toFixed(2) : "0"; setConfirmBox({ title: "Burn " + coin.symbol, body: "Burn " + Number(amt).toLocaleString("en-US") + " " + coin.symbol + " (" + pct + "% of supply)? Total supply is reduced permanently.", label: "Burn", onOk: () => act("Burn", (c) => c.burn(ethers.parseUnits(amt, coin.decimals)), coin) }); }} style={{ ...BTN2, color: "#FF5C5C", borderColor: "rgba(255,92,92,0.35)" }}>Burn</button>
               </div>
               </div>
             </>)}
@@ -873,7 +873,7 @@ export default function CoinManagerPage() {
                 <input value={transferTo[coin.address] || ""} onChange={(e) => setTransferTo({ ...transferTo, [coin.address]: e.target.value.trim() })} placeholder="New owner address" style={{ ...INPUT, width: 220, marginTop: 0 }} />
                 <button disabled={loading || !ethers.isAddress(transferTo[coin.address] || "") || (transferTo[coin.address] || "").toLowerCase() === wallet.toLowerCase() || (transferTo[coin.address] || "").toLowerCase() === DEAD.toLowerCase()} onClick={() => { const to = transferTo[coin.address]; setConfirmBox({ title: "Transfer ownership", body: "Transfer ownership of " + coin.symbol + " to " + to + "? The new owner gains full control: mint, logo, and metadata. You lose all owner rights.", label: "Transfer", onOk: () => act("Transfer ownership", (c) => c.transferOwnership(to), coin) }); }} style={BTN2}>Transfer Ownership</button>
               </div>
-              <button disabled={loading} onClick={() => setConfirmBox({ title: "Renounce ownership", body: "Renounce ownership of " + coin.symbol + "? This cannot be undone. Mint and logo changes will be disabled forever.", label: "Renounce", onOk: () => act("Renounce", (c) => c.transferOwnership(DEAD), coin) })} style={{ ...BTN2, color: "#B91C1C", borderColor: "#FECACA", marginLeft: "auto" }}>Renounce</button>
+              <button disabled={loading} onClick={() => setConfirmBox({ title: "Renounce ownership", body: "Renounce ownership of " + coin.symbol + "? This cannot be undone. Mint and logo changes will be disabled forever.", label: "Renounce", onOk: () => act("Renounce", (c) => c.transferOwnership(DEAD), coin) })} style={{ ...BTN2, color: "#FF5C5C", borderColor: "rgba(255,92,92,0.35)", marginLeft: "auto" }}>Renounce</button>
             </div>
             </>)}
             </>)}
@@ -882,13 +882,13 @@ export default function CoinManagerPage() {
         </div>
       </div>
       {confirmBox && (
-        <div onClick={() => setConfirmBox(null)} style={{ position: "fixed", inset: 0, background: "rgba(15,35,64,0.45)", backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 20 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: "#FFFFFF", borderRadius: 20, padding: 26, width: "100%", maxWidth: 420, boxShadow: "0 24px 60px rgba(15,35,64,0.25)", fontFamily: FONT }}>
-            <div style={{ fontSize: 18, fontWeight: 800, color: "#0F2340" }}>{confirmBox.title}</div>
-            <div style={{ marginTop: 10, fontSize: 14, lineHeight: 1.6, color: "#687487" }}>{confirmBox.body}</div>
+        <div onClick={() => setConfirmBox(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", backdropFilter: "blur(2px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 20 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: "#0D0E10", borderRadius: 20, padding: 26, width: "100%", maxWidth: 420, boxShadow: "0 24px 60px rgba(0,0,0,0.25)", fontFamily: FONT }}>
+            <div style={{ fontSize: 18, fontWeight: 800, color: "#F5F7FA" }}>{confirmBox.title}</div>
+            <div style={{ marginTop: 10, fontSize: 14, lineHeight: 1.6, color: "#9BA3AF" }}>{confirmBox.body}</div>
             <div style={{ display: "flex", gap: 10, marginTop: 22, justifyContent: "flex-end" }}>
               <button onClick={() => setConfirmBox(null)} style={BTN2}>Cancel</button>
-              <button onClick={() => { const fn = confirmBox.onOk; setConfirmBox(null); fn(); }} style={{ ...BTN, background: "#B91C1C" }}>{confirmBox.label}</button>
+              <button onClick={() => { const fn = confirmBox.onOk; setConfirmBox(null); fn(); }} style={{ ...BTN, background: "#FF5C5C" }}>{confirmBox.label}</button>
             </div>
           </div>
         </div>

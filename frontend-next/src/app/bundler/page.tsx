@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 "use client";
 
 declare global {
@@ -15,7 +15,7 @@ import { CHAIN_ID, EXPLORER } from "../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider, rpcSend } from "../../lib/rpc";
 import { getLocalWallet, getActiveLocalWalletAddress, signAuthorization } from "../../lib/merkleWallet";
-import { FONT, CARD, INPUT, LABEL, BTN_OUTLINE } from "../../lib/ui";
+import { FONT, CONTAINER, HERO_TITLE, HERO_DESC, CARD, INPUT, LABEL, BTN_OUTLINE } from "../../lib/ui";
 
 const BUNDLER = CONTRACTS.bundler;
 const FACTORY = CONTRACTS.tokenFactory;
@@ -1594,10 +1594,10 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
     <div className="mf-wormhole-bg" style={{ minHeight: "100vh", width: "100%", backgroundColor: "#050506", color: "#F5F7FA", colorScheme: "dark", fontFamily: FONT }}>
       
 
-      <div style={{ maxWidth: 1280, margin: "0 auto", padding: "28px 32px 72px" }}>
+      <div style={CONTAINER}>
         <div style={{ padding: "36px 0 8px" }}>
-          <h1 style={{ fontSize: 44, lineHeight: 1.04, fontWeight: 800, margin: "22px 0 0", color: "#F5F7FA", letterSpacing: "-0.03em" }}>Build Your Bundle.<br />Execute in <span style={{ color: "#2EA8FF" }}>One Transaction.</span></h1>
-          <p style={{ color: "#9BA3AF", fontSize: 17, marginTop: 18, lineHeight: 1.65, maxWidth: 640 }}>Compose up to five on-chain actions into a single bundled transaction. Configure atomic execution and settle gas fees in native ETH or stablecoins via paymaster.</p>
+          <h1 style={HERO_TITLE}>Build Your Bundle.<br />Execute in <span style={{ color: "#2EA8FF" }}>One Transaction.</span></h1>
+          <p style={HERO_DESC}>Compose up to five on-chain actions into a single bundled transaction. Configure atomic execution and settle gas fees in native ETH or stablecoins via paymaster.</p>
 
         </div>
 

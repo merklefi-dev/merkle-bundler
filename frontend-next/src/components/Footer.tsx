@@ -16,29 +16,29 @@ const iconProps = {
 const circle = {
   display: "inline-flex", alignItems: "center", justifyContent: "center",
   width: 44, height: 44, borderRadius: "50%",
-  border: "1px solid #E2E4E8", background: "#fff", color: "#0F2340",
+  border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA",
 } as const;
 
 export function Footer() {
   return (
-    <footer style={{ borderTop: "1px solid #E2E4E8", background: "#fff" }}>
+    <footer style={{ borderTop: "1px solid #1E2023", background: "#0D0E10" }}>
       <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 24, padding: "40px 32px" }}>
         <div>
           <p style={{ margin: 0, fontSize: 18, fontWeight: 800, letterSpacing: "0.18em" }}>
-            MERKLE<span style={{ color: "#2561E5" }}>FI</span>
+            MERKLE<span style={{ color: "#2EA8FF" }}>FI</span>
           </p>
-          <p style={{ margin: "8px 0 0", fontSize: 14, color: "#687487" }}>© MERKLEFI. All rights reserved.</p>
+          <p style={{ margin: "8px 0 0", fontSize: 14, color: "#9BA3AF" }}>© MERKLEFI. All rights reserved.</p>
         </div>
         <div style={{ fontSize: 14 }}>
-          <p style={{ margin: 0, fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#687487" }}>
+          <p style={{ margin: 0, fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#9BA3AF" }}>
             Contracts · Arbitrum Sepolia
           </p>
           <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
             {contracts.map((c) => (
               <a key={c.name} href={`${EXPLORER}/address/${c.address}${c.code ? "#code" : ""}`}
                 target="_blank" rel="noopener noreferrer"
-                style={{ fontWeight: 600, color: "#0F2340", textDecoration: "none" }}>
-                {c.name} <span style={{ fontWeight: 400, color: "#687487" }}>{c.address}</span>
+                style={{ fontWeight: 600, color: "#F5F7FA", textDecoration: "none" }}>
+                {c.name} <span style={{ fontWeight: 400, color: "#9BA3AF" }}>{c.address}</span>
               </a>
             ))}
           </div>

@@ -95,7 +95,7 @@ const BUNDLER_ABI = [
 
 
 
-const INPUT_STYLE = INPUT;
+const INPUT_STYLE = { ...INPUT, background: "#050506", color: "#F5F7FA", border: "1px solid #26282C" };
 
 const TOKEN_LOGOS: Record<string, string> = {
   ETH: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png",
@@ -107,11 +107,11 @@ const TOKEN_LOGOS: Record<string, string> = {
   LINK: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x514910771AF9a656af840dff83E8264EcF986CA/logo.png",
   ARB: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/arbitrum/assets/0x912CE59144191C1204E64559FE8253a0e49E6548/logo.png",
 };
-const CARD_STYLE = CARD;
+const CARD_STYLE = { ...CARD, background: "#0D0E10", border: "1px solid #1E2023", boxShadow: "none", color: "#F5F7FA", padding: 20, borderRadius: 16 };
 
-const BUTTON_OUTLINE = BTN_OUTLINE;
+const BUTTON_OUTLINE = { ...BTN_OUTLINE, background: "#0D0E10", color: "#F5F7FA", border: "1px solid #26282C" };
 
-const LABEL_STYLE = LABEL;
+const LABEL_STYLE = { ...LABEL, color: "#9BA3AF" };
 
 type TokenInfo = { address: string; symbol: string; decimals: number; balance: string; raw: bigint };
 type ActionKind = "SEND" | "SWAP" | "ADD_LIQUIDITY" | "REMOVE_LIQUIDITY" | "WRAP" | "UNWRAP" | "CREATE_POOL" | "DEPOSIT_VAULT" | "WITHDRAW_VAULT" | "CREATE_TOKEN";
@@ -181,7 +181,7 @@ export default function BundlerPage() {
   const [customToken, setCustomToken] = useState(""); const [showPortfolio, setShowPortfolio] = useState(false); const [openPicker, setOpenPicker] = useState<string | null>(null); const [accountMode, setAccountMode] = useState<"EOA" | "SMART" | "LOCAL">("EOA"); const [smartAddr, setSmartAddr] = useState(""); const [delegatedImpl, setDelegatedImpl] = useState(""); const [, setSmartDeployed] = useState(false); const [customFor, setCustomFor] = useState<{ id: number; field: "token" | "tokenTo" } | null>(null); const sanitizeAmount = (v: string) => { const m = v.replace(/,/g, "").match(/^[0-9]*\.?[0-9]*/); return m ? m[0] : ""; };
   const [showSpam, setShowSpam] = useState(false);
   const [pickerQuery, setPickerQuery] = useState("");
-  const [actions, setActions] = useState<Action[]>([]);
+  const [actions, setActions] = useState<Action[]>([]); const [openActionId, setOpenActionId] = useState<number | null>(null);
   const urlActionDone = useRef(false); const connectedRef = useRef("");
   useEffect(() => {
     if (urlActionDone.current) return;
@@ -1475,7 +1475,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
     function tokenIcon(symbol: string, size: number) {
     const src = TOKEN_LOGOS[symbol.toUpperCase()];
     if (src) return <img src={src} alt={symbol} width={size} height={size} style={{ borderRadius: 999, flexShrink: 0 }} />;
-    return <span style={{ width: size, height: size, borderRadius: 999, background: "#EAF0FE", color: "#2561E5", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: size * 0.42, flexShrink: 0 }}>{symbol.slice(0, 1)}</span>;
+    return <span style={{ width: size, height: size, borderRadius: 999, background: "rgba(46,168,255,0.12)", color: "#2EA8FF", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: size * 0.42, flexShrink: 0 }}>{symbol.slice(0, 1)}</span>;
   }
 
   function renderTokenPicker(action: Action, field: "token" | "tokenTo", includeEth: boolean, placeholder: string, excludeAddress?: string) {
@@ -1485,33 +1485,33 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
     const selected = value === "ETH" ? { symbol: "ETH", balance: ethBalance || "0" } : [...tokens, ...spamTokens].find((t) => t.address === value);
     const pick = (v: string) => { setOpenPicker(null); setPickerQuery(""); if (v === "__CUSTOM__") { setCustomFor({ id: action.id, field }); } else { setCustomFor(null); updateAction(action.id, { [field]: v } as Partial<Action>); } };
     const row = (v: string, symbol: string, balance: string) => (
-      <button key={v} type="button" onClick={() => pick(v)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "10px 14px", border: "none", borderTop: "1px solid #EEF0F3", background: value === v ? "#EAF0FE" : "#FFFFFF", cursor: "pointer", fontFamily: FONT }}>
+      <button key={v} type="button" onClick={() => pick(v)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "10px 14px", border: "none", borderTop: "1px solid #1E2023", background: value === v ? "rgba(46,168,255,0.12)" : "transparent", cursor: "pointer", fontFamily: FONT }}>
         {tokenIcon(symbol, 26)}
-        <span style={{ fontWeight: 700, color: "#0F2340", fontSize: 14 }}>{symbol}</span>
-        <span style={{ marginLeft: "auto", color: "#687487", fontSize: 13, fontWeight: 600 }}>{Number(balance || 0).toLocaleString("en-US", { maximumFractionDigits: 6 })}</span>
+        <span style={{ fontWeight: 700, color: "#F5F7FA", fontSize: 14 }}>{symbol}</span>
+        <span style={{ marginLeft: "auto", color: "#9BA3AF", fontSize: 13, fontWeight: 600 }}>{Number(balance || 0).toLocaleString("en-US", { maximumFractionDigits: 6 })}</span>
       </button>
     );
     return (
       <div style={{ position: "relative", marginTop: 10 }}>
         <button type="button" onClick={() => { setOpenPicker(open ? null : key); setPickerQuery(""); }} style={{ ...INPUT_STYLE, marginTop: 0, display: "flex", alignItems: "center", gap: 10, cursor: "pointer", textAlign: "left", fontFamily: FONT }}>
-          {selected ? <>{tokenIcon(selected.symbol, 24)}<span style={{ fontWeight: 700 }}>{selected.symbol}</span></> : <span style={{ color: "#687487" }}>{placeholder}</span>}
-          <span style={{ marginLeft: "auto", color: "#687487", fontSize: 12 }}>{"\u25BE"}</span>
+          {selected ? <>{tokenIcon(selected.symbol, 24)}<span style={{ fontWeight: 700 }}>{selected.symbol}</span></> : <span style={{ color: "#9BA3AF" }}>{placeholder}</span>}
+          <span style={{ marginLeft: "auto", color: "#9BA3AF", fontSize: 12 }}>{"\u25BE"}</span>
         </button>
         {open && (
-          <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 40, background: "#FFFFFF", border: "1px solid #E2E4E8", borderRadius: 14, overflow: "hidden", boxShadow: "0 12px 32px rgba(15,35,64,0.14)", maxHeight: 320, overflowY: "auto" }}>
-            <div style={{ position: "sticky", top: 0, zIndex: 2, background: "#FFFFFF", padding: 10, borderBottom: "1px solid #EEF0F3" }}>
-              <input autoFocus value={pickerQuery} onChange={(e) => setPickerQuery(e.target.value)} placeholder="Search symbol or paste address" style={{ width: "100%", padding: "10px 14px", borderRadius: 999, border: "1px solid #D9DEE7", boxSizing: "border-box", outline: "none", fontSize: 14, fontFamily: FONT, color: "#0F2340", background: "#FDFBF6" }} />
+          <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 40, background: "#0D0E10", border: "1px solid #1E2023", borderRadius: 14, overflow: "hidden", boxShadow: "0 12px 32px rgba(15,35,64,0.14)", maxHeight: 320, overflowY: "auto" }}>
+            <div style={{ position: "sticky", top: 0, zIndex: 2, background: "#0D0E10", padding: 10, borderBottom: "1px solid #1E2023" }}>
+              <input autoFocus value={pickerQuery} onChange={(e) => setPickerQuery(e.target.value)} placeholder="Search symbol or paste address" style={{ width: "100%", padding: "10px 14px", borderRadius: 999, border: "1px solid #26282C", boxSizing: "border-box", outline: "none", fontSize: 14, fontFamily: FONT, color: "#F5F7FA", background: "#050506" }} />
               
             </div>
             {includeEth && "eth".includes(pickerQuery.trim().toLowerCase()) && row("ETH", "ETH", ethBalance || "0")}
             {visibleTokens().filter((t) => t.address.toLowerCase() !== (excludeAddress || "").toLowerCase()).filter((t) => { const q = pickerQuery.trim().toLowerCase(); return !q || t.symbol.toLowerCase().includes(q) || t.address.toLowerCase().includes(q); }).map((t) => row(t.address, t.symbol, t.balance))}
             {pickerQuery.trim() && !visibleTokens().some((t) => t.symbol.toLowerCase().includes(pickerQuery.trim().toLowerCase()) || t.address.toLowerCase().includes(pickerQuery.trim().toLowerCase())) && !(includeEth && "eth".includes(pickerQuery.trim().toLowerCase())) && (
               <div style={{ padding: "16px 14px", textAlign: "center" }}>
-                <div style={{ color: "#687487", fontSize: 13, marginBottom: 10 }}>Coin not found in your wallet.</div>
+                <div style={{ color: "#9BA3AF", fontSize: 13, marginBottom: 10 }}>Coin not found in your wallet.</div>
                 {ethers.isAddress(pickerQuery.trim()) ? (
-                  <button type="button" onClick={() => { const q = pickerQuery.trim(); setOpenPicker(null); setPickerQuery(""); importToken({ id: action.id, field }, q); }} style={{ padding: "10px 18px", borderRadius: 999, border: "none", background: "#2561E5", color: "#FFFFFF", cursor: "pointer", fontFamily: FONT, fontWeight: 800, fontSize: 14 }}>Import {pickerQuery.trim().slice(0, 6)}...{pickerQuery.trim().slice(-4)}</button>
+                  <button type="button" onClick={() => { const q = pickerQuery.trim(); setOpenPicker(null); setPickerQuery(""); importToken({ id: action.id, field }, q); }} style={{ padding: "10px 18px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "transparent", cursor: "pointer", fontFamily: FONT, fontWeight: 800, fontSize: 14 }}>Import {pickerQuery.trim().slice(0, 6)}...{pickerQuery.trim().slice(-4)}</button>
                 ) : (
-                  <button type="button" onClick={() => pick("__CUSTOM__")} style={{ padding: "10px 18px", borderRadius: 999, border: "1px solid #2561E5", background: "#FFFFFF", color: "#2561E5", cursor: "pointer", fontFamily: FONT, fontWeight: 800, fontSize: 14 }}>+ Import by address</button>
+                  <button type="button" onClick={() => pick("__CUSTOM__")} style={{ padding: "10px 18px", borderRadius: 999, border: "1px solid #2EA8FF", background: "#0D0E10", color: "#2EA8FF", cursor: "pointer", fontFamily: FONT, fontWeight: 800, fontSize: 14 }}>+ Import by address</button>
                 )}
               </div>
             )}
@@ -1532,7 +1532,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
             <button onClick={() => importToken({ id: action.id, field })} style={BUTTON_OUTLINE}>Import</button>
           </div>
         )}
-        {action[field] && <div style={{ fontSize: 12, color: "#687487", marginTop: 6 }}>Balance: {getBalanceText(action[field])}</div>}
+        {action[field] && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 6 }}>Balance: {getBalanceText(action[field])}</div>}
       </>
     );
   }
@@ -1556,12 +1556,12 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
         <label style={LABEL_STYLE}>{label}</label>
         <div style={{ position: "relative" }}>
           <input value={formatAmountInput(action[field])} inputMode="decimal" onChange={(e) => updateAction(action.id, { [field]: sanitizeAmount(e.target.value) } as Partial<Action>)} placeholder="0.0" style={{ ...INPUT_STYLE, paddingRight: 76 }} />
-          {compactAmount(action[field]) && <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 800, color: "#2561E5", pointerEvents: "none" }}>{compactAmount(action[field]).slice(2)}</span>}
+          {compactAmount(action[field]) && <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 800, color: "#2EA8FF", pointerEvents: "none" }}>{compactAmount(action[field]).slice(2)}</span>}
         </div>
         {showPercent && field === "amount" && (
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             {[25, 50, 75, 100].map((p) => (
-              <button key={p} onClick={() => setPercent(action, p)} style={{ padding: "6px 14px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#FDFBF6", color: "#0F2340", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: FONT }}>{p === 100 ? "MAX" : `${p}%`}</button>
+              <button key={p} onClick={() => setPercent(action, p)} style={{ padding: "6px 14px", borderRadius: 999, border: "1px solid #1E2023", background: "#050506", color: "#F5F7FA", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: FONT }}>{p === 100 ? "MAX" : `${p}%`}</button>
             ))}
           </div>
         )}
@@ -1575,72 +1575,72 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
       <>
         <label style={LABEL_STYLE}>Max Slippage</label>
         <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-          <button onClick={() => updateAction(action.id, { slippage: "AUTO" })} style={{ padding: "9px 14px", borderRadius: 999, border: action.slippage === "AUTO" ? "1px solid #2561E5" : "1px solid #E2E4E8", background: action.slippage === "AUTO" ? "#2561E5" : "#FFFFFF", color: action.slippage === "AUTO" ? "#FFFFFF" : "#0F2340", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT }}>Auto (from DEX)</button>
+          <button onClick={() => updateAction(action.id, { slippage: "AUTO" })} style={{ padding: "9px 14px", borderRadius: 999, border: action.slippage === "AUTO" ? "1px solid #2EA8FF" : "1px solid #1E2023", background: action.slippage === "AUTO" ? "#2EA8FF" : "#050506", color: action.slippage === "AUTO" ? "#FFFFFF" : "#F5F7FA", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT }}>Auto (from DEX)</button>
           {SLIPPAGE_OPTIONS.map((opt) => {
             const active = action.slippage === opt;
             return (
-              <button key={opt} onClick={() => updateAction(action.id, { slippage: opt })} style={{ padding: "9px 14px", borderRadius: 999, border: active ? "1px solid #2561E5" : "1px solid #E2E4E8", background: active ? "#2561E5" : "#FFFFFF", color: active ? "#FFFFFF" : "#0F2340", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT }}>{opt}%</button>
+              <button key={opt} onClick={() => updateAction(action.id, { slippage: opt })} style={{ padding: "9px 14px", borderRadius: 999, border: active ? "1px solid #2EA8FF" : "1px solid #1E2023", background: active ? "#2EA8FF" : "#050506", color: active ? "#FFFFFF" : "#F5F7FA", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT }}>{opt}%</button>
             );
           })}
-          <input value={isCustom ? action.slippage : ""} inputMode="decimal" onChange={(e) => updateAction(action.id, { slippage: sanitizeAmount(e.target.value) })} placeholder="Custom" style={{ width: 100, padding: "9px 12px", borderRadius: 999, border: isCustom ? "1px solid #2561E5" : "1px solid #E2E4E8", background: "#FFFFFF", color: "#0F2340", fontSize: 13, fontWeight: 800, outline: "none", textAlign: "center", fontFamily: FONT }} />
+          <input value={isCustom ? action.slippage : ""} inputMode="decimal" onChange={(e) => updateAction(action.id, { slippage: sanitizeAmount(e.target.value) })} placeholder="Custom" style={{ width: 100, padding: "9px 12px", borderRadius: 999, border: isCustom ? "1px solid #2EA8FF" : "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 800, outline: "none", textAlign: "center", fontFamily: FONT }} />
         </div>
-        {action.slippage === "AUTO" && <div style={{ fontSize: 12, color: "#687487", marginTop: 6 }}>Auto uses each pool fee as slippage. Example: Uniswap 0.1% pool = 0.1% slippage, Camelot 0.012% pool = 0.1% floor slippage.</div>}
-        {action.slippage !== "AUTO" && action.slippage !== "" && <div style={{ fontSize: 12, color: "#687487", marginTop: 6 }}>Manual: all routes use {action.slippage}% slippage.</div>}
+        {action.slippage === "AUTO" && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 6 }}>Auto uses each pool fee as slippage. Example: Uniswap 0.1% pool = 0.1% slippage, Camelot 0.012% pool = 0.1% floor slippage.</div>}
+        {action.slippage !== "AUTO" && action.slippage !== "" && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 6 }}>Manual: all routes use {action.slippage}% slippage.</div>}
       </>
     );
   }
 
   return (
-    <div style={{ minHeight: "100vh", width: "100%", background: "#FDFBF6", color: "#0F2340", colorScheme: "light", fontFamily: FONT }}>
+    <div className="mf-wormhole-bg" style={{ minHeight: "100vh", width: "100%", backgroundColor: "#050506", color: "#F5F7FA", colorScheme: "dark", fontFamily: FONT }}>
       
 
       <div style={{ maxWidth: 1280, margin: "0 auto", padding: "28px 32px 72px" }}>
         <div style={{ padding: "36px 0 8px" }}>
-          <h1 style={{ fontSize: 58, lineHeight: 1.04, fontWeight: 800, margin: "22px 0 0", color: "#0F2340", letterSpacing: "-0.03em" }}>Build Your Bundle.<br />Execute in <span style={{ color: "#2561E5" }}>One Transaction.</span></h1>
-          <p style={{ color: "#5B6B82", fontSize: 17, marginTop: 18, lineHeight: 1.65, maxWidth: 640 }}>Compose up to five on-chain actions into a single bundled transaction. Configure atomic execution and settle gas fees in native ETH or stablecoins via paymaster.</p>
+          <h1 style={{ fontSize: 44, lineHeight: 1.04, fontWeight: 800, margin: "22px 0 0", color: "#F5F7FA", letterSpacing: "-0.03em" }}>Build Your Bundle.<br />Execute in <span style={{ color: "#2EA8FF" }}>One Transaction.</span></h1>
+          <p style={{ color: "#9BA3AF", fontSize: 17, marginTop: 18, lineHeight: 1.65, maxWidth: 640 }}>Compose up to five on-chain actions into a single bundled transaction. Configure atomic execution and settle gas fees in native ETH or stablecoins via paymaster.</p>
 
         </div>
 
 {wallet && showPortfolio && (
           <div style={{ ...CARD_STYLE, marginTop: 8, padding: 20 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div onClick={() => setOpenActionId((openActionId === action.id || (openActionId === null && idx === actions.length - 1)) ? -1 : action.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
               <div>
-                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.1em", color: "#687487" }}>PORTFOLIO</div>
-                <div style={{ fontSize: 13, color: "#687487", marginTop: 3, fontWeight: 600 }}>{wallet.slice(0, 6)}...{wallet.slice(-4)}</div>
+                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.1em", color: "#9BA3AF" }}>PORTFOLIO</div>
+                <div style={{ fontSize: 13, color: "#9BA3AF", marginTop: 3, fontWeight: 600 }}>{wallet.slice(0, 6)}...{wallet.slice(-4)}</div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ padding: "6px 12px", borderRadius: 999, background: "#EAF0FE", color: "#2561E5", fontSize: 12, fontWeight: 800 }}>Arbitrum Sepolia</span>
-                <button onClick={() => loadAllTokens(wallet)} title="Refresh" style={{ width: 32, height: 32, borderRadius: 999, border: "1px solid #E2E4E8", background: "#fff", cursor: "pointer", color: "#0F2340", fontSize: 16, lineHeight: 1, fontFamily: FONT }}>{"\u21BB"}</button>
+                <span style={{ padding: "6px 12px", borderRadius: 999, background: "rgba(46,168,255,0.12)", color: "#2EA8FF", fontSize: 12, fontWeight: 800 }}>Arbitrum Sepolia</span>
+                <button onClick={() => loadAllTokens(wallet)} title="Refresh" style={{ width: 32, height: 32, borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", cursor: "pointer", color: "#F5F7FA", fontSize: 16, lineHeight: 1, fontFamily: FONT }}>{"\u21BB"}</button>
               </div>
             </div>
             <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 2px", borderTop: "1px solid #EEF0F3" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 2px", borderTop: "1px solid #1E2023" }}>
                 <img src={TOKEN_LOGOS.ETH} alt="ETH" width={36} height={36} style={{ borderRadius: 999, flexShrink: 0 }} />
-                <span style={{ fontWeight: 700, color: "#0F2340" }}>ETH</span>
-                <span style={{ marginLeft: "auto", fontWeight: 800, color: "#0F2340" }}>{ethBalance ? Number(ethBalance).toLocaleString(undefined, { maximumFractionDigits: 6 }) : "-"}</span>
+                <span style={{ fontWeight: 700, color: "#F5F7FA" }}>ETH</span>
+                <span style={{ marginLeft: "auto", fontWeight: 800, color: "#F5F7FA" }}>{ethBalance ? Number(ethBalance).toLocaleString(undefined, { maximumFractionDigits: 6 }) : "-"}</span>
               </div>
               {visibleTokens().filter((t) => showSpam || parseFloat(t.balance) > 0).slice(0, 20).map((t) => (
-                <div key={t.address} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 2px", borderTop: "1px solid #EEF0F3" }}>
-                  {TOKEN_LOGOS[t.symbol.toUpperCase()] ? <img src={TOKEN_LOGOS[t.symbol.toUpperCase()]} alt={t.symbol} width={36} height={36} style={{ borderRadius: 999, flexShrink: 0 }} /> : <span style={{ width: 36, height: 36, borderRadius: 999, background: "#EAF0FE", color: "#2561E5", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 14, flexShrink: 0 }}>{t.symbol.slice(0, 1)}</span>}
-                  <span style={{ fontWeight: 700, color: "#0F2340" }}>{t.symbol}</span>
-                  <span style={{ marginLeft: "auto", fontWeight: 800, color: "#0F2340" }}>{Number(t.balance).toLocaleString(undefined, { maximumFractionDigits: 6 })}</span>
+                <div key={t.address} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 2px", borderTop: "1px solid #1E2023" }}>
+                  {TOKEN_LOGOS[t.symbol.toUpperCase()] ? <img src={TOKEN_LOGOS[t.symbol.toUpperCase()]} alt={t.symbol} width={36} height={36} style={{ borderRadius: 999, flexShrink: 0 }} /> : <span style={{ width: 36, height: 36, borderRadius: 999, background: "rgba(46,168,255,0.12)", color: "#2EA8FF", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 14, flexShrink: 0 }}>{t.symbol.slice(0, 1)}</span>}
+                  <span style={{ fontWeight: 700, color: "#F5F7FA" }}>{t.symbol}</span>
+                  <span style={{ marginLeft: "auto", fontWeight: 800, color: "#F5F7FA" }}>{Number(t.balance).toLocaleString(undefined, { maximumFractionDigits: 6 })}</span>
                 </div>
               ))}
-              {loadingTokens && <div style={{ padding: "10px 2px", borderTop: "1px solid #EEF0F3", color: "#687487", fontSize: 13 }}>Loading tokens...</div>}
+              {loadingTokens && <div style={{ padding: "10px 2px", borderTop: "1px solid #1E2023", color: "#9BA3AF", fontSize: 13 }}>Loading tokens...</div>}
             </div>
             {spamTokens.length > 0 && (
-              <button onClick={() => setShowSpam(!showSpam)} style={{ marginTop: 10, border: "none", background: "transparent", cursor: "pointer", color: "#687487", fontWeight: 700, fontSize: 13, padding: 0, fontFamily: FONT }}>{showSpam ? "Hide test tokens" : "Show test tokens (" + spamTokens.length + ")"}</button>
+              <button onClick={() => setShowSpam(!showSpam)} style={{ marginTop: 10, border: "none", background: "transparent", cursor: "pointer", color: "#9BA3AF", fontWeight: 700, fontSize: 13, padding: 0, fontFamily: FONT }}>{showSpam ? "Hide test tokens" : "Show test tokens (" + spamTokens.length + ")"}</button>
             )}
           </div>
         )}
 
         {!wallet && (
-          <div style={{ marginTop: 28, padding: "36px 32px", borderRadius: 28, background: "#fff", border: "1px solid #E2E4E8", textAlign: "center" }}>
-            <div style={{ fontSize: 22, fontWeight: 800, color: "#0F2340" }}>Connect your wallet first</div>
+          <div style={{ marginTop: 28, padding: "36px 32px", borderRadius: 28, background: "#0D0E10", border: "1px solid #1E2023", textAlign: "center" }}>
+            <div style={{ fontSize: 22, fontWeight: 800, color: "#F5F7FA" }}>Connect your wallet first</div>
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent("merklefi:connect"))}
-              style={{ marginTop: 24, padding: "14px 32px", borderRadius: 999, border: "none", background: "#2561E5", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", fontFamily: FONT }}
+              style={{ marginTop: 24, padding: "14px 32px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer", fontFamily: FONT }}
             >
               Connect Wallet
             </button>
@@ -1648,31 +1648,31 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
         )}
         {wallet && (
           <>
-        <div style={{ marginTop: 32 }}>
+        <div className={(actions.length > 0 || txHash) ? "mf-bundler-layout" : "mf-bundler-layout mf-bundler-single"}><div><div style={{ marginTop: 0 }}>
           <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 4, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span>Add Action ({actions.length}/5)</span>
-            {actions.length > 0 && <button onClick={clearActions} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#E11D48", fontWeight: 700, fontSize: 14, fontFamily: FONT }}>Clear All</button>}
+            {actions.length > 0 && <button onClick={clearActions} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#FF5C5C", fontWeight: 700, fontSize: 14, fontFamily: FONT }}>Clear All</button>}
           </div>
-          <p style={{ color: "#687487", fontSize: 14, margin: "0 0 12px" }}>Pick an action to add it to your bundle.</p>
+          <p style={{ color: "#9BA3AF", fontSize: 14, margin: "0 0 12px" }}>Pick an action to add it to your bundle.</p>
           <div className="mf-action-grid" style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 12 }}>
             {ACTION_LIST.map((a) => (
-              <button key={a.kind} onClick={() => addAction(a.kind)} style={{ ...BUTTON_OUTLINE, padding: "20px 18px", borderRadius: 16, textAlign: "left", fontSize: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}><span style={{ display: "flex", alignItems: "center", gap: 12 }}><span style={{ width: 42, height: 42, borderRadius: 12, background: "#EAF0FE", color: "#2561E5", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ActionIcon kind={a.kind} /></span><span>{a.label}</span></span><span style={{ color: "#2561E5", fontWeight: 800, fontSize: 18 }}>+</span></button>
+              <button key={a.kind} onClick={() => addAction(a.kind)} style={{ ...BUTTON_OUTLINE, padding: "14px 6px", borderRadius: 14, textAlign: "center", fontSize: 13, display: "flex", justifyContent: "center", alignItems: "center" }}><span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}><span style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(46,168,255,0.12)", color: "#2EA8FF", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ActionIcon kind={a.kind} /></span><span>{a.label}</span></span><span style={{ display: "none" }}>+</span></button>
             ))}
           </div>
         </div>
 
         {actions.map((action, idx) => (
-          <div key={action.id} style={{ ...CARD_STYLE, maxWidth: 860, margin: "16px auto 0" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ display: "flex", alignItems: "center", gap: 12 }}><span style={{ width: 42, height: 42, borderRadius: 12, background: "#EAF0FE", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#2561E5", flexShrink: 0 }}><ActionIcon kind={action.kind} /></span><span><b style={{ fontSize: 17, letterSpacing: "0.02em", display: "block", lineHeight: 1.15 }}>{action.kind.replaceAll("_", " ")}</b><span style={{ fontSize: 12, color: "#687487", fontWeight: 700 }}>Step {idx + 1} of {actions.length}</span></span></span>
-              <button onClick={() => removeAction(action.id)} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#E11D48", fontWeight: 700, fontFamily: FONT }}>Remove</button>
+          <div key={action.id} style={{ ...CARD_STYLE, margin: "16px 0 0", transition: "max-height 0.25s ease", ...((openActionId === action.id || (openActionId === null && idx === actions.length - 1)) ? {} : { maxHeight: 72, overflow: "hidden" }) }}>
+            <div onClick={() => setOpenActionId((openActionId === action.id || (openActionId === null && idx === actions.length - 1)) ? -1 : action.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}><span style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(46,168,255,0.12)", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#2EA8FF", flexShrink: 0 }}><ActionIcon kind={action.kind} /></span><span style={{ minWidth: 0 }}><b style={{ fontSize: 17, letterSpacing: "0.02em", display: "block", lineHeight: 1.15 }}>{action.kind.replaceAll("_", " ")}</b><span style={{ fontSize: 12, color: "#9BA3AF", fontWeight: 700, display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 460 }}>Step {idx + 1} of {actions.length}{(openActionId === action.id || (openActionId === null && idx === actions.length - 1)) ? "" : " - " + previewLine(action, idx)}</span></span></span>
+              <button onClick={(e) => { e.stopPropagation(); removeAction(action.id); }} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#FF5C5C", fontWeight: 700, fontFamily: FONT }}>Remove</button>
             </div>
 
             {action.kind === "WRAP" && (
               <>
                 <label style={LABEL_STYLE}>Token</label>
-                <div style={{ ...INPUT_STYLE, background: "#FDFBF6", fontWeight: 700 }}>ETH - {ethBalance ? parseFloat(ethBalance).toFixed(4) : "0"}</div>
-                <div style={{ fontSize: 12, color: "#687487", marginTop: 6 }}>Balance: {getBalanceText("ETH")}</div>
+                <div style={{ ...INPUT_STYLE, background: "#050506", fontWeight: 700 }}>ETH - {ethBalance ? parseFloat(ethBalance).toFixed(4) : "0"}</div>
+                <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 6 }}>Balance: {getBalanceText("ETH")}</div>
                 {renderAmount(action, "Amount")}
               </>
             )}
@@ -1680,8 +1680,8 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
             {action.kind === "UNWRAP" && (
               <>
                 <label style={LABEL_STYLE}>Token</label>
-                <div style={{ ...INPUT_STYLE, background: "#FDFBF6", fontWeight: 700 }}>WETH - {[...tokens, ...spamTokens].find((t) => t.address.toLowerCase() === WETH.toLowerCase()) ? parseFloat([...tokens, ...spamTokens].find((t) => t.address.toLowerCase() === WETH.toLowerCase())!.balance).toFixed(4) : "0"}</div>
-                <div style={{ fontSize: 12, color: "#687487", marginTop: 6 }}>Balance: {getBalanceText(WETH)}</div>
+                <div style={{ ...INPUT_STYLE, background: "#050506", fontWeight: 700 }}>WETH - {[...tokens, ...spamTokens].find((t) => t.address.toLowerCase() === WETH.toLowerCase()) ? parseFloat([...tokens, ...spamTokens].find((t) => t.address.toLowerCase() === WETH.toLowerCase())!.balance).toFixed(4) : "0"}</div>
+                <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 6 }}>Balance: {getBalanceText(WETH)}</div>
                 {renderAmount(action, "Amount")}
               </>
             )}
@@ -1697,65 +1697,65 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
 
             {action.kind === "SWAP" && (
               <>
-                <div style={{ border: "1px solid #E2E4E8", borderRadius: 16, padding: 16, background: "#FDFBF6", marginTop: 16 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", color: "#687487" }}>FROM</span>
+                <div style={{ border: "1px solid #1E2023", borderRadius: 16, padding: 16, background: "#050506", marginTop: 16 }}>
+                  <div onClick={() => setOpenActionId((openActionId === action.id || (openActionId === null && idx === actions.length - 1)) ? -1 : action.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
+                    <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", color: "#9BA3AF" }}>FROM</span>
                     <div style={{ display: "flex", gap: 6 }}>
                       {[25, 50, 75, 100].map((p) => (
-                        <button key={p} onClick={() => setPercent(action, p)} style={{ padding: "4px 10px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#FFFFFF", color: "#0F2340", cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: FONT }}>{p === 100 ? "MAX" : `${p}%`}</button>
+                        <button key={p} onClick={() => setPercent(action, p)} style={{ padding: "4px 10px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: FONT }}>{p === 100 ? "MAX" : `${p}%`}</button>
                       ))}
                     </div>
                   </div>
                   {renderTokenPicker(action, "token", true, !wallet ? "Connect wallet first" : "Select token")}
                   {customFor?.id === action.id && customFor?.field === "token" && (<div style={{ display: "flex", gap: 8, marginTop: 8 }}><input value={customToken} onChange={(e) => setCustomToken(e.target.value)} placeholder="Token address 0x..." style={{ ...INPUT_STYLE, marginTop: 0, flex: 1 }} /><button onClick={() => importToken({ id: action.id, field: "token" })} style={BUTTON_OUTLINE}>Import</button></div>)}<input value={action.amount} inputMode="decimal" onChange={(e) => updateAction(action.id, { amount: sanitizeAmount(e.target.value) })} placeholder="0.0" style={{ ...INPUT_STYLE, fontSize: 22, fontWeight: 800, padding: 14 }} />
-                  <div style={{ fontSize: 12, color: "#687487", marginTop: 6 }}>Balance: {action.token ? getBalanceText(action.token) : "-"}</div>
-                  <div style={{ textAlign: "center", margin: "12px 0 4px" }}><button type="button" title="Swap direction" onClick={() => updateAction(action.id, { token: action.tokenTo, tokenTo: action.token })} style={{ width: 36, height: 36, borderRadius: 999, border: "1px solid #E2E4E8", background: "#FFFFFF", color: "#0F2340", cursor: "pointer", fontSize: 18, fontWeight: 800, fontFamily: FONT }}>{String.fromCharCode(8645)}</button></div>
-                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", color: "#687487" }}>TO</div>
+                  <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 6 }}>Balance: {action.token ? getBalanceText(action.token) : "-"}</div>
+                  <div style={{ textAlign: "center", margin: "12px 0 4px" }}><button type="button" title="Swap direction" onClick={() => updateAction(action.id, { token: action.tokenTo, tokenTo: action.token })} style={{ width: 36, height: 36, borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", cursor: "pointer", fontSize: 18, fontWeight: 800, fontFamily: FONT }}>{String.fromCharCode(8645)}</button></div>
+                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", color: "#9BA3AF" }}>TO</div>
                   {renderTokenPicker(action, "tokenTo", true, "Select destination token", action.token)}
                   {customFor?.id === action.id && customFor?.field === "tokenTo" && (<div style={{ display: "flex", gap: 8, marginTop: 8 }}><input value={customToken} onChange={(e) => setCustomToken(e.target.value)} placeholder="Token address 0x..." style={{ ...INPUT_STYLE, marginTop: 0, flex: 1 }} /><button onClick={() => importToken({ id: action.id, field: "tokenTo" })} style={BUTTON_OUTLINE}>Import</button></div>)}
                 </div>
                 <label style={LABEL_STYLE}>Route</label>
                 <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-                  <button type="button" onClick={() => updateAction(action.id, { dex: "AUTO" })} style={{ flex: 1, padding: "11px 14px", borderRadius: 999, border: action.dex === "AUTO" ? "1px solid #2561E5" : "1px solid #E2E4E8", background: action.dex === "AUTO" ? "#2561E5" : "#FFFFFF", color: action.dex === "AUTO" ? "#FFFFFF" : "#0F2340", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT }}>Auto (Best Route)</button>
-                  <button type="button" onClick={() => { updateAction(action.id, { dex: action.dex === "AUTO" ? "UniswapV3" : action.dex }); setManualOpen((o) => ({ ...o, [action.id]: true })); }} style={{ flex: 1, padding: "11px 14px", borderRadius: 999, border: action.dex !== "AUTO" ? "1px solid #2561E5" : "1px solid #E2E4E8", background: action.dex !== "AUTO" ? "#2561E5" : "#FFFFFF", color: action.dex !== "AUTO" ? "#FFFFFF" : "#0F2340", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT }}>Manual</button>
+                  <button type="button" onClick={() => updateAction(action.id, { dex: "AUTO" })} style={{ flex: 1, padding: "11px 14px", borderRadius: 999, border: action.dex === "AUTO" ? "1px solid #2EA8FF" : "1px solid #1E2023", background: action.dex === "AUTO" ? "#2EA8FF" : "#050506", color: action.dex === "AUTO" ? "#FFFFFF" : "#F5F7FA", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT }}>Auto (Best Route)</button>
+                  <button type="button" onClick={() => { updateAction(action.id, { dex: action.dex === "AUTO" ? "UniswapV3" : action.dex }); setManualOpen((o) => ({ ...o, [action.id]: true })); }} style={{ flex: 1, padding: "11px 14px", borderRadius: 999, border: action.dex !== "AUTO" ? "1px solid #2EA8FF" : "1px solid #1E2023", background: action.dex !== "AUTO" ? "#2EA8FF" : "#050506", color: action.dex !== "AUTO" ? "#FFFFFF" : "#F5F7FA", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT }}>Manual</button>
                 </div>
                 {action.dex !== "AUTO" && !manualOpen[action.id] && (
-                  <button type="button" onClick={() => setManualOpen((o) => ({ ...o, [action.id]: true }))} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", marginTop: 10, padding: "12px 14px", border: "1px solid #2561E5", borderRadius: 14, background: "#DBE7FD", cursor: "pointer", fontFamily: FONT }}>
-                    <span style={{ fontSize: 13, fontWeight: 800, color: "#2561E5" }}>{DEX_OPTIONS.find((d) => d.key === action.dex)?.label} fee {action.fee}</span>
-                    <span style={{ fontSize: 13, textAlign: "right" }}>{quotes[action.id]?.quote ? (<><span style={{ fontWeight: 800 }}>{quotes[action.id].quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "#687487" }}>Min {quotes[action.id].minOut}</span></>) : "Select DEX"} <span style={{ color: "#687487" }}>{String.fromCharCode(9662)}</span></span>
+                  <button type="button" onClick={() => setManualOpen((o) => ({ ...o, [action.id]: true }))} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", marginTop: 10, padding: "12px 14px", border: "1px solid #2EA8FF", borderRadius: 14, background: "rgba(46,168,255,0.12)", cursor: "pointer", fontFamily: FONT }}>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: "#2EA8FF" }}>{DEX_OPTIONS.find((d) => d.key === action.dex)?.label} fee {action.fee}</span>
+                    <span style={{ fontSize: 13, textAlign: "right" }}>{quotes[action.id]?.quote ? (<><span style={{ fontWeight: 800 }}>{quotes[action.id].quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "#9BA3AF" }}>Min {quotes[action.id].minOut}</span></>) : "Select DEX"} <span style={{ color: "#9BA3AF" }}>{String.fromCharCode(9662)}</span></span>
                   </button>
                 )}
                 {action.dex !== "AUTO" && manualOpen[action.id] && (
-                  <div style={{ marginTop: 10, border: "1px solid #E2E4E8", borderRadius: 14, overflow: "hidden" }}>
+                  <div style={{ marginTop: 10, border: "1px solid #1E2023", borderRadius: 14, overflow: "hidden" }}>
                     {DEX_OPTIONS.filter((d) => d.key !== "AUTO").map((d) => {
                       const r = (routeQuotes[action.id] || []).find((x) => x.dex === d.key);
                       const active = action.dex === d.key;
                       return (
-                        <button type="button" key={d.label} onClick={() => { updateAction(action.id, { dex: d.key as DexKey, fee: r ? String(r.fee) : action.fee }); setManualOpen((o) => ({ ...o, [action.id]: false })); }} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", padding: "10px 12px", border: "none", borderBottom: "1px solid #E2E4E8", boxShadow: active ? "inset 4px 0 0 #2561E5" : "none", background: active ? "#DBE7FD" : "#FFFFFF", cursor: "pointer", fontFamily: FONT }}>
-                          <span style={{ fontSize: 13, fontWeight: active ? 800 : 600, color: active ? "#2561E5" : "#0F2340" }}>{active ? "Selected - " : ""}{d.label}{r && r.fee > 0 ? ` fee ${r.fee}` : ""}</span>
+                        <button type="button" key={d.label} onClick={() => { updateAction(action.id, { dex: d.key as DexKey, fee: r ? String(r.fee) : action.fee }); setManualOpen((o) => ({ ...o, [action.id]: false })); }} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", padding: "10px 12px", border: "none", borderBottom: "1px solid #1E2023", boxShadow: active ? "inset 4px 0 0 #2EA8FF" : "none", background: active ? "rgba(46,168,255,0.12)" : "transparent", cursor: "pointer", fontFamily: FONT }}>
+                          <span style={{ fontSize: 13, fontWeight: active ? 800 : 600, color: active ? "#2EA8FF" : "#F5F7FA" }}>{active ? "Selected - " : ""}{d.label}{r && r.fee > 0 ? ` fee ${r.fee}` : ""}</span>
                           <span style={{ fontSize: 13, textAlign: "right" }}>
-                            {r ? (<><span style={{ fontWeight: 800 }}>{r.quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "#687487" }}>Min {r.minOut} - {action.slippage === "AUTO" ? `Auto Slippage ${r.autoSlippage}%` : `Max Slippage ${action.slippage}%`}</span></>) : (<span style={{ color: "#687487" }}>{routeLoading[action.id] ? "Scanning..." : "No pool"}</span>)}
+                            {r ? (<><span style={{ fontWeight: 800 }}>{r.quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "#9BA3AF" }}>Min {r.minOut} - {action.slippage === "AUTO" ? `Auto Slippage ${r.autoSlippage}%` : `Max Slippage ${action.slippage}%`}</span></>) : (<span style={{ color: "#9BA3AF" }}>{routeLoading[action.id] ? "Scanning..." : "No pool"}</span>)}
                           </span>
                         </button>
                       );
                     })}
                   </div>
                 )}
-                {action.dex !== "AUTO" && quotes[action.id]?.loading && <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Fetching quote...</div>}
+                {action.dex !== "AUTO" && quotes[action.id]?.loading && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>Fetching quote...</div>}
                 {action.dex !== "AUTO" && !quotes[action.id]?.loading && quotes[action.id]?.error && <div style={{ fontSize: 12, color: "#B42318", marginTop: 8 }}>{quotes[action.id].error}</div>}
                 {action.dex !== "AUTO" && !quotes[action.id]?.loading && quotes[action.id]?.quote && (
-                  <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>
+                  <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>
                     Estimated: {quotes[action.id].quote} {getTokenToLabel(action)} - Min {quotes[action.id].minOut} {getTokenToLabel(action)} - {action.slippage === "AUTO" ? `Auto Slippage ${autoSlippageForFee(parseInt(action.fee || "3000", 10)).label}% (from DEX fee)` : `Max Slippage ${action.slippage}%`}
                   </div>
                 )}
                 {action.dex === "AUTO" && (routeQuotes[action.id] || []).length > 0 && (
-                  <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>
+                  <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>
                     Best route: {(routeQuotes[action.id] || [])[0].dex} fee {(routeQuotes[action.id] || [])[0].fee} - Min {(routeQuotes[action.id] || [])[0].minOut} {getTokenToLabel(action)} - {action.slippage === "AUTO" ? `Auto Slippage ${(routeQuotes[action.id] || [])[0].autoSlippage}% (from DEX fee)` : `Max Slippage ${action.slippage}%`}
                   </div>
                 )}
-                {(() => { const list = routeQuotes[action.id] || []; const sel = action.dex === "AUTO" ? list[0] : list.find((r) => r.dex === action.dex && r.fee === parseInt(action.fee || "3000", 10)) || list.find((r) => r.dex === action.dex); if (!sel || sel.impact < 1) return null; const high = sel.impact >= 5; return (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: high ? "#FEF3F2" : "#FFFAEB", border: high ? "1px solid #FECDCA" : "1px solid #FEDF89", color: high ? "#B42318" : "#B54708", fontSize: 13, fontWeight: 700, lineHeight: 1.6 }}>{high ? "High price impact: " : "Price impact: "}{sel.impact.toFixed(2)}%. Liquidity is low for this size, you receive much less than the pool price. Consider a smaller amount.</div>); })()} {action.dex === "AUTO" && routeLoading[action.id] && <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Scanning all pools...</div>}
+                {(() => { const list = routeQuotes[action.id] || []; const sel = action.dex === "AUTO" ? list[0] : list.find((r) => r.dex === action.dex && r.fee === parseInt(action.fee || "3000", 10)) || list.find((r) => r.dex === action.dex); if (!sel || sel.impact < 1) return null; const high = sel.impact >= 5; return (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: high ? "#FEF3F2" : "#FFFAEB", border: high ? "1px solid #FECDCA" : "1px solid #FEDF89", color: high ? "#B42318" : "#B54708", fontSize: 13, fontWeight: 700, lineHeight: 1.6 }}>{high ? "High price impact: " : "Price impact: "}{sel.impact.toFixed(2)}%. Liquidity is low for this size, you receive much less than the pool price. Consider a smaller amount.</div>); })()} {action.dex === "AUTO" && routeLoading[action.id] && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>Scanning all pools...</div>}
                 {renderMaxSlippage(action)}
-                <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Swap output returns to your wallet. No recipient needed.</div>
+                <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>Swap output returns to your wallet. No recipient needed.</div>
               </>
             )}
 
@@ -1773,9 +1773,9 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                   <option value="">{!wallet ? "Connect wallet first" : lpLoading[action.id] ? "Scanning positions..." : (lpPositions[action.id] || []).length === 0 ? "No LP position found, click to rescan" : "Select position"}</option>
                   {(lpPositions[action.id] || []).map((pos) => (<option key={pos.tokenId} value={pos.tokenId}>{pos.label}</option>))}
                 </select>
-                {(() => { const sel = (lpPositions[action.id] || []).find((x) => x.tokenId === action.positionId); return sel && sel.amount0 ? <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#FDFBF6", border: "1px solid #E2E4E8", fontSize: 14, color: "#0F2340" }}>You receive approx. <b>{sel.amount0} {sel.symbol0}</b> + <b>{sel.amount1} {sel.symbol1}</b></div> : null; })()}
+                {(() => { const sel = (lpPositions[action.id] || []).find((x) => x.tokenId === action.positionId); return sel && sel.amount0 ? <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#050506", border: "1px solid #1E2023", fontSize: 14, color: "#F5F7FA" }}>You receive approx. <b>{sel.amount0} {sel.symbol0}</b> + <b>{sel.amount1} {sel.symbol1}</b></div> : null; })()}
                 <button onClick={() => loadLpPositions(action.id, (action.dex || "UniswapV3") as DexKey)} style={{ ...BUTTON_OUTLINE, marginTop: 10 }}>Rescan Positions</button>
-                <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Full liquidity removal. Tokens return to your wallet, the LP NFT is returned after removal.</div>
+                <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>Full liquidity removal. Tokens return to your wallet, the LP NFT is returned after removal.</div>
               </>
             )}
 
@@ -1798,7 +1798,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                     <select value={action.fee} onChange={(e) => updateAction(action.id, { fee: e.target.value })} style={INPUT_STYLE}>
                       {FEE_TIERS.map((f) => (<option key={f} value={f}>{f / 10000}%</option>))}
                     </select>
-                    <div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>{lpPoolInfo[action.id] || "Pick Token A, Token B, and DEX. The pool, fee tier, and Amount B are detected automatically."} Full-range position, LP NFT minted to your wallet.</div>
+                    <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>{lpPoolInfo[action.id] || "Pick Token A, Token B, and DEX. The pool, fee tier, and Amount B are detected automatically."} Full-range position, LP NFT minted to your wallet.</div>
                   </>
                 )}
 
@@ -1809,7 +1809,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
               <>
                 {renderTokenSelect(action, "token", "Token A", false)}
                 <div style={{ display: "flex", justifyContent: "center", margin: "10px 0 2px" }}>
-                  <button type="button" title="Swap Token A and Token B" onClick={() => { const p = parseFloat(action.amount); updateAction(action.id, { token: action.tokenTo, tokenTo: action.token, amount: p > 0 ? (1 / p).toPrecision(10).replace(/\.?0+$/, "") : action.amount, poolAmountA: action.poolAmountB || "", poolAmountB: action.poolAmountA || "" }); }} style={{ width: 38, height: 38, borderRadius: 999, border: "1px solid #E2E4E8", background: "#FDFBF6", color: "#0F2340", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
+                  <button type="button" title="Swap Token A and Token B" onClick={() => { const p = parseFloat(action.amount); updateAction(action.id, { token: action.tokenTo, tokenTo: action.token, amount: p > 0 ? (1 / p).toPrecision(10).replace(/\.?0+$/, "") : action.amount, poolAmountA: action.poolAmountB || "", poolAmountB: action.poolAmountA || "" }); }} style={{ width: 38, height: 38, borderRadius: 999, border: "1px solid #1E2023", background: "#050506", color: "#F5F7FA", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4v13" /><path d="m4 14 3 3 3-3" /><path d="M17 20V7" /><path d="m14 10 3-3 3 3" /></svg>
                   </button>
                 </div>
@@ -1828,19 +1828,19 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                 {poolCheck[action.id] ? (<div style={{ marginTop: 12, padding: "12px 14px", borderRadius: 14, background: "#FFFBEB", border: "1px solid #FDE68A", fontSize: 13, color: "#92400E", lineHeight: 1.5 }}>This pool already exists at <b>{poolCheck[action.id]!.pool.slice(0, 6)}...{poolCheck[action.id]!.pool.slice(-4)}</b> with a current price of <b>1 {getActionTokenLabel(action)} = {poolCheck[action.id]!.price.toLocaleString("en-US", { maximumFractionDigits: 6 })} {getTokenToLabel(action)}</b>. The initial price below will be ignored, and initial liquidity follows the pool price. Pick another fee tier to create a separate pool.</div>) : null}
                 <label style={LABEL_STYLE}>Initial Price ({getTokenToLabel(action)} per 1 {getActionTokenLabel(action)})</label>
                 {customFor?.id === action.id && customFor?.field === "token" && (<div style={{ display: "flex", gap: 8, marginTop: 8 }}><input value={customToken} onChange={(e) => setCustomToken(e.target.value)} placeholder="Token address 0x..." style={{ ...INPUT_STYLE, marginTop: 0, flex: 1 }} /><button onClick={() => importToken({ id: action.id, field: "token" })} style={BUTTON_OUTLINE}>Import</button></div>)}<input value={action.amount} inputMode="decimal" onChange={(e) => updateAction(action.id, { amount: sanitizeAmount(e.target.value) })} placeholder="0.0" style={INPUT_STYLE} />
-                {action.amount && parseFloat(action.amount) > 0 ? (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#FDFBF6", border: "1px solid #E2E4E8", fontSize: 14, color: "#0F2340" }}>Pool starts at <b>1 {getActionTokenLabel(action)} = {action.amount} {getTokenToLabel(action)}</b>. Add Liquidity follows this ratio, for example 10 {getActionTokenLabel(action)} pairs with {(parseFloat(action.amount) * 10).toLocaleString("en-US", { maximumFractionDigits: 6 })} {getTokenToLabel(action)}.</div>) : (<div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Creates and initializes the pool at this price. Add Liquidity separately to fund it.</div>)}
+                {action.amount && parseFloat(action.amount) > 0 ? (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#050506", border: "1px solid #1E2023", fontSize: 14, color: "#F5F7FA" }}>Pool starts at <b>1 {getActionTokenLabel(action)} = {action.amount} {getTokenToLabel(action)}</b>. Add Liquidity follows this ratio, for example 10 {getActionTokenLabel(action)} pairs with {(parseFloat(action.amount) * 10).toLocaleString("en-US", { maximumFractionDigits: 6 })} {getTokenToLabel(action)}.</div>) : (<div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>Creates and initializes the pool at this price. Add Liquidity separately to fund it.</div>)}
                 <label style={LABEL_STYLE}>Initial Liquidity (optional)</label>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                   <div>
-                    <div style={{ fontSize: 12, color: "#687487", marginBottom: 6 }}>{getActionTokenLabel(action)} amount</div>
+                    <div style={{ fontSize: 12, color: "#9BA3AF", marginBottom: 6 }}>{getActionTokenLabel(action)} amount</div>
                     <input value={formatAmountInput(action.poolAmountA || "")} inputMode="decimal" placeholder="0.0" style={{ ...INPUT_STYLE, marginTop: 0 }} onChange={(e) => { const v = sanitizeAmount(e.target.value); const p = parseFloat(action.amount); const b = v && p > 0 ? (parseFloat(v) * p).toPrecision(10).replace(/\.?0+$/, "") : ""; updateAction(action.id, { poolAmountA: v, poolAmountB: b }); }} />
                   </div>
                   <div>
-                    <div style={{ fontSize: 12, color: "#687487", marginBottom: 6 }}>{getTokenToLabel(action)} amount</div>
+                    <div style={{ fontSize: 12, color: "#9BA3AF", marginBottom: 6 }}>{getTokenToLabel(action)} amount</div>
                     <input value={formatAmountInput(action.poolAmountB || "")} inputMode="decimal" placeholder="0.0" style={{ ...INPUT_STYLE, marginTop: 0 }} onChange={(e) => { const v = sanitizeAmount(e.target.value); const p = parseFloat(action.amount); const a2 = v && p > 0 ? (parseFloat(v) / p).toPrecision(10).replace(/\.?0+$/, "") : ""; updateAction(action.id, { poolAmountB: v, poolAmountA: a2 }); }} />
                   </div>
                 </div>
-                {action.poolAmountA && action.poolAmountB ? (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#EFF6FF", border: "1px solid #BFDBFE", fontSize: 14, color: "#0F2340" }}>You deposit <b>{action.poolAmountA} {getActionTokenLabel(action)} + {action.poolAmountB} {getTokenToLabel(action)}</b> into the new pool and receive an LP NFT. Leave both empty to create the pool without funding it.</div>) : (<div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>Fill one side and the pair amount is calculated from the initial price.</div>)}
+                {action.poolAmountA && action.poolAmountB ? (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#EFF6FF", border: "1px solid #BFDBFE", fontSize: 14, color: "#F5F7FA" }}>You deposit <b>{action.poolAmountA} {getActionTokenLabel(action)} + {action.poolAmountB} {getTokenToLabel(action)}</b> into the new pool and receive an LP NFT. Leave both empty to create the pool without funding it.</div>) : (<div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>Fill one side and the pair amount is calculated from the initial price.</div>)}
               </>
             )}
 
@@ -1853,18 +1853,18 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                   {vaultPositions.filter((v) => action.kind === "WITHDRAW_VAULT" || !VAULT_CATALOG.some((c) => c.address.toLowerCase() === v.address.toLowerCase())).map((v) => <option key={v.address} value={v.address}>{v.symbol} - {v.shares} shares ({v.address.slice(0, 6)}...{v.address.slice(-4)})</option>)}
                 </select>
                 {action.vault && (() => { const cat = VAULT_CATALOG.find((c) => c.address.toLowerCase() === action.vault.toLowerCase()); const meta = vaultMeta[action.id]; return (
-                  <div style={{ marginTop: 12, padding: "14px 16px", borderRadius: 16, background: "#FDFBF6", border: "1px solid #E2E4E8" }}>
+                  <div style={{ marginTop: 12, padding: "14px 16px", borderRadius: 16, background: "#050506", border: "1px solid #1E2023" }}>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#687487", fontWeight: 700 }}>APR</div><div style={{ fontSize: 18, fontWeight: 800, color: "#0F2340" }}>{cat ? (cat.apr || "0.00%") : "-"}</div></div>
-                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#687487", fontWeight: 700 }}>TVL</div><div style={{ fontSize: 18, fontWeight: 800, color: "#0F2340" }}>{meta ? Number(meta.tvl).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + meta.assetSym : "..."}</div></div>
-                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#687487", fontWeight: 700 }}>YOUR POSITION</div><div style={{ fontSize: 14, fontWeight: 700, color: "#0F2340" }}>{meta ? meta.yourShares + " shares" + (meta.yourWorth ? " (" + meta.yourWorth + ")" : "") : "..."}</div></div>
-                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#687487", fontWeight: 700 }}>SHARE PRICE</div><div style={{ fontSize: 14, fontWeight: 700, color: "#0F2340" }}>{meta ? "1 share = " + Number(meta.sharePrice).toLocaleString("en-US", { maximumFractionDigits: 6 }) + " " + meta.assetSym : "..."}</div></div>
+                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#9BA3AF", fontWeight: 700 }}>APR</div><div style={{ fontSize: 18, fontWeight: 800, color: "#F5F7FA" }}>{cat ? (cat.apr || "0.00%") : "-"}</div></div>
+                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#9BA3AF", fontWeight: 700 }}>TVL</div><div style={{ fontSize: 18, fontWeight: 800, color: "#F5F7FA" }}>{meta ? Number(meta.tvl).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + meta.assetSym : "..."}</div></div>
+                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#9BA3AF", fontWeight: 700 }}>YOUR POSITION</div><div style={{ fontSize: 14, fontWeight: 700, color: "#F5F7FA" }}>{meta ? meta.yourShares + " shares" + (meta.yourWorth ? " (" + meta.yourWorth + ")" : "") : "..."}</div></div>
+                      <div><div style={{ fontSize: 11, letterSpacing: 1, color: "#9BA3AF", fontWeight: 700 }}>SHARE PRICE</div><div style={{ fontSize: 14, fontWeight: 700, color: "#F5F7FA" }}>{meta ? "1 share = " + Number(meta.sharePrice).toLocaleString("en-US", { maximumFractionDigits: 6 }) + " " + meta.assetSym : "..."}</div></div>
                     </div>
-                    {cat && !cat.apr && <div style={{ fontSize: 12, color: "#687487", marginTop: 10 }}>Testnet vault. No real yield, APR appears on mainnet vaults.</div>}
+                    {cat && !cat.apr && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 10 }}>Testnet vault. No real yield, APR appears on mainnet vaults.</div>}
                   </div>
                 ); })()}
                 {renderAmount(action, action.kind === "DEPOSIT_VAULT" ? "Deposit Amount" + (vaultMeta[action.id] ? " (" + vaultMeta[action.id].assetSym + ")" : "") : "Withdraw Amount" + (vaultMeta[action.id] ? " (" + vaultMeta[action.id].assetSym + ")" : ""), "amount", true)}
-                {vaultMeta[action.id]?.estShares ? (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#EFF6FF", border: "1px solid #BFDBFE", fontSize: 14, color: "#0F2340" }}>{action.kind === "DEPOSIT_VAULT" ? <>You deposit <b>{action.amount} {vaultMeta[action.id].assetSym}</b> and receive about <b>{Number(vaultMeta[action.id].estShares).toLocaleString("en-US", { maximumFractionDigits: 6 })} shares</b>.</> : <>You withdraw <b>{action.amount} {vaultMeta[action.id].assetSym}</b> to your wallet, burning about <b>{Number(vaultMeta[action.id].estShares).toLocaleString("en-US", { maximumFractionDigits: 6 })} shares</b>.</>}</div>) : (<div style={{ fontSize: 12, color: "#687487", marginTop: 8 }}>{action.kind === "DEPOSIT_VAULT" ? "Shares are minted to your wallet." : "Assets return to your wallet."}</div>)}
+                {vaultMeta[action.id]?.estShares ? (<div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#EFF6FF", border: "1px solid #BFDBFE", fontSize: 14, color: "#F5F7FA" }}>{action.kind === "DEPOSIT_VAULT" ? <>You deposit <b>{action.amount} {vaultMeta[action.id].assetSym}</b> and receive about <b>{Number(vaultMeta[action.id].estShares).toLocaleString("en-US", { maximumFractionDigits: 6 })} shares</b>.</> : <>You withdraw <b>{action.amount} {vaultMeta[action.id].assetSym}</b> to your wallet, burning about <b>{Number(vaultMeta[action.id].estShares).toLocaleString("en-US", { maximumFractionDigits: 6 })} shares</b>.</>}</div>) : (<div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>{action.kind === "DEPOSIT_VAULT" ? "Shares are minted to your wallet." : "Assets return to your wallet."}</div>)}
               </>
             )}
 
@@ -1877,26 +1877,26 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                 <label style={LABEL_STYLE}>Total Supply</label>
                 <div style={{ position: "relative" }}>
                   <input value={formatAmountInput(action.amount)} inputMode="numeric" onChange={(e) => updateAction(action.id, { amount: e.target.value.replace(/[^0-9]/g, "") })} placeholder="1000000" style={{ ...INPUT_STYLE, paddingRight: 76 }} />
-                  {compactAmount(action.amount) && <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 800, color: "#2561E5", pointerEvents: "none" }}>{compactAmount(action.amount).slice(2)}</span>}
+                  {compactAmount(action.amount) && <span style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", fontSize: 13, fontWeight: 800, color: "#2EA8FF", pointerEvents: "none" }}>{compactAmount(action.amount).slice(2)}</span>}
                 </div>
                 <label style={LABEL_STYLE}>Decimals</label>
                 <input value={action.tokenDecimals ?? "18"} inputMode="numeric" onChange={(e) => updateAction(action.id, { tokenDecimals: e.target.value.replace(/[^0-9]/g, "").slice(0, 2) })} placeholder="18" style={INPUT_STYLE} />
                 <label style={LABEL_STYLE}>Logo (optional)</label>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                  <button onClick={() => document.getElementById("logo-file-" + action.id)?.click()} style={{ padding: "12px 18px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#FFFFFF", color: "#0F2340", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT, whiteSpace: "nowrap" }}>Choose Image</button>
+                  <button onClick={() => document.getElementById("logo-file-" + action.id)?.click()} style={{ padding: "12px 18px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT, whiteSpace: "nowrap" }}>Choose Image</button>
                   <input id={"logo-file-" + action.id} type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; setStatus("Uploading logo..."); const form = new FormData(); form.append("file", file); try { const res = await fetch("/api/upload-logo", { method: "POST", body: form }); const data = await res.json(); if (!res.ok) { setStatus(data.error || "Logo upload failed"); return; } updateAction(action.id, { logoURI: data.url }); setStatus("Logo uploaded."); } catch { setStatus("Logo upload failed"); } }} />
                   <input value={action.logoURI && action.logoURI.includes("gateway.pinata.cloud") ? "Logo uploaded to IPFS" : (action.logoURI || "")} onChange={(e) => updateAction(action.id, { logoURI: e.target.value })} placeholder="or paste image URL" style={{ ...INPUT_STYLE, flex: 1 }} />
-                  {action.logoURI ? <img src={action.logoURI} alt="" width={96} height={96} style={{ borderRadius: 999, objectFit: "cover", border: "1px solid #E2E4E8", flexShrink: 0 }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : null}
+                  {action.logoURI ? <img src={action.logoURI} alt="" width={96} height={96} style={{ borderRadius: 999, objectFit: "cover", border: "1px solid #1E2023", flexShrink: 0 }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : null}
                 </div>
-                <label style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", fontSize: 14, fontWeight: 700, color: "#0F2340" }}>
-                  <input type="checkbox" checked={!!action.mintable} onChange={(e) => updateAction(action.id, { mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Mintable (owner can create more supply later)
+                <label style={{ display: "flex", gap: 8, marginTop: 14, alignItems: "center", fontSize: 14, fontWeight: 700, color: "#F5F7FA" }}>
+                  <input type="checkbox" checked={!!action.mintable} onChange={(e) => updateAction(action.id, { mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2EA8FF" }} /> Mintable (owner can create more supply later)
                 </label>
                 {action.mintable && <div style={{ fontSize: 12, color: "#B45309", marginTop: 6, lineHeight: 1.55 }}>Buyers can see this on-chain. Mintable tokens are usually trusted less than fixed supply.</div>}
-                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid #E2E4E8", background: "#F8F9FB", color: "#0F2340", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "â–´" : "â–¾"}</span></button>
+                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid #1E2023", background: "#F8F9FB", color: "#F5F7FA", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "â–´" : "â–¾"}</span></button>
                 {action.advOpen && (
-                  <div style={{ marginTop: 12, padding: 18, borderRadius: 16, border: "1px solid #E2E4E8", background: "#F8F9FB" }}>
-                    <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "#0F2340" }}>
-                      <input type="checkbox" checked={!!action.launchPool} onChange={(e) => updateAction(action.id, { launchPool: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Launch Pool (create pool + add liquidity in the same bundle)
+                  <div style={{ marginTop: 12, padding: 18, borderRadius: 16, border: "1px solid #1E2023", background: "#F8F9FB" }}>
+                    <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "#F5F7FA" }}>
+                      <input type="checkbox" checked={!!action.launchPool} onChange={(e) => updateAction(action.id, { launchPool: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2EA8FF" }} /> Launch Pool (create pool + add liquidity in the same bundle)
                     </label>
                     {action.launchPool && (<>
                       <label style={LABEL_STYLE}>Pair With</label>
@@ -1907,59 +1907,60 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                       <input value={action.launchAmount || ""} inputMode="decimal" onChange={(e) => updateAction(action.id, { launchAmount: e.target.value.replace(/[^0-9.]/g, "") })} placeholder={action.launchPair === "USDC" ? "1000" : "0.1"} style={INPUT_STYLE} />
                       <label style={LABEL_STYLE}>Pool Fee</label>
                       <select value={action.launchFee || "10000"} onChange={(e) => updateAction(action.id, { launchFee: e.target.value })} style={INPUT_STYLE}><option value="500">0.05%</option><option value="3000">0.3%</option><option value="10000">1%</option></select>
-                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "#687487", marginTop: 10, lineHeight: 1.6 }}>Initial market cap ≈ <span style={{ fontWeight: 800, color: "#0F2340" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
+                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 10, lineHeight: 1.6 }}>Initial market cap ≈ <span style={{ fontWeight: 800, color: "#F5F7FA" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
                     </>)}
                   </div>
                 )}
-                <div style={{ fontSize: 12, color: "#687487", marginTop: 8, lineHeight: 1.6 }}>{action.tokenDecimals || "18"} decimals, {action.mintable ? "mintable" : "fixed"} supply, minted to your wallet.{action.amount && Number(action.amount) > 0 ? ` Supply: ${Number(action.amount).toLocaleString("en-US")}${compactAmount(action.amount) ? " (" + compactAmount(action.amount).slice(2) + ")" : ""} ${action.tokenSymbol || "tokens"}.` : ""}<br /><span style={{ fontWeight: 800, color: "#0F2340" }}>Factory fee: 0.01 ETH</span> per token created, paid with the bundle.</div>
+                <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8, lineHeight: 1.6 }}>{action.tokenDecimals || "18"} decimals, {action.mintable ? "mintable" : "fixed"} supply, minted to your wallet.{action.amount && Number(action.amount) > 0 ? ` Supply: ${Number(action.amount).toLocaleString("en-US")}${compactAmount(action.amount) ? " (" + compactAmount(action.amount).slice(2) + ")" : ""} ${action.tokenSymbol || "tokens"}.` : ""}<br /><span style={{ fontWeight: 800, color: "#F5F7FA" }}>Factory fee: 0.01 ETH</span> per token created, paid with the bundle.</div>
               </>
             )}
           </div>
         ))}
 
-        {actions.length === 0 && !txHash && status && (<div style={{ marginTop: 24, padding: "14px 18px", borderRadius: 16, background: "#F8FAFD", border: "1px solid #E4E7ED", color: "#43536B", fontSize: 13.5, fontWeight: 600, wordBreak: "break-all" }}>{status}</div>)}{"\n        "}{(actions.length > 0 || txHash) && (<div style={{ maxWidth: 860, margin: "24px auto 0", padding: 28, borderRadius: 28, background: "#0F2340", color: "#fff", boxShadow: "0 24px 48px rgba(15,35,64,0.28)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><div style={{ fontWeight: 800, fontSize: 20 }}>Bundle Preview</div><span style={{ padding: "6px 12px", borderRadius: 999, background: "rgba(255,255,255,0.1)", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em" }}>{actions.length}/5 ACTIONS</span></div>
-          {actions.length === 0 && <div style={{ fontSize: 14, color: "#A9BAD1", marginTop: 10 }}>No actions yet. Add an action above to start building your bundle.</div>}
+        </div><div>{actions.length === 0 && !txHash && status && (<div style={{ marginTop: 24, padding: "14px 18px", borderRadius: 16, background: "#0D0E10", border: "1px solid #1E2023", color: "#C7CDD6", fontSize: 13.5, fontWeight: 600, wordBreak: "break-all" }}>{status}</div>)}{"\n        "}{(actions.length > 0 || txHash) && (<div style={{ position: "sticky", top: 24, marginTop: 24, padding: 20, borderRadius: 16, background: "#0D0E10", color: "#F5F7FA", border: "1px solid #26282C", boxShadow: "none" }}>
+          <div onClick={() => setOpenActionId((openActionId === action.id || (openActionId === null && idx === actions.length - 1)) ? -1 : action.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}><div style={{ fontWeight: 800, fontSize: 20 }}>Bundle Preview</div><span style={{ padding: "6px 12px", borderRadius: 999, background: "rgba(255,255,255,0.1)", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em" }}>{actions.length}/5 ACTIONS</span></div>
+          {actions.length === 0 && <div style={{ fontSize: 14, color: "#9BA3AF", marginTop: 10 }}>No actions yet. Add an action above to start building your bundle.</div>}
           {actions.map((a, i) => (
-            <div key={a.id} style={{ fontSize: 14, marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)" }}>{previewLine(a, i)}</div>
+            <div key={a.id} style={{ fontSize: 14, padding: "10px 2px", borderTop: "1px solid #1E2023" }}>{previewLine(a, i)}</div>
           ))}
           <label style={{ display: "flex", gap: 8, marginTop: 16, alignItems: "center", fontSize: 14, fontWeight: 600 }}>
-            <input type="checkbox" checked={atomic} onChange={(e) => setAtomic(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Atomic (all or nothing)
+            <input type="checkbox" checked={atomic} onChange={(e) => setAtomic(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#2EA8FF" }} /> Atomic (all or nothing)
           </label>
-          {wallet && accountMode !== "EOA" && delegatedImpl && delegatedImpl.toLowerCase() === "0xbb6be4ecf4deb3f37462a89088d67aa2073499f1" && (<label style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center", fontSize: 14, fontWeight: 600 }}><input type="checkbox" checked={paymasterOn} onChange={(e) => setPaymasterOn(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> Pay gas in USDC (paymaster)</label>)}
+          {wallet && accountMode !== "EOA" && delegatedImpl && delegatedImpl.toLowerCase() === "0xbb6be4ecf4deb3f37462a89088d67aa2073499f1" && (<label style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center", fontSize: 14, fontWeight: 600 }}><input type="checkbox" checked={paymasterOn} onChange={(e) => setPaymasterOn(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#2EA8FF" }} /> Pay gas in USDC (paymaster)</label>)}
           {actions.length > 0 && (<div style={{ marginTop: 18 }}>
-            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "#fff", cursor: "pointer" }}><input type="checkbox" checked={priorityEnabled} onChange={(e) => { setPriorityEnabled(e.target.checked); setPriorityTier(e.target.checked ? "fast" : "standard"); }} style={{ width: 16, height: 16, accentColor: "#2561E5" }} /> High priority</label>
+            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "#fff", cursor: "pointer" }}><input type="checkbox" checked={priorityEnabled} onChange={(e) => { setPriorityEnabled(e.target.checked); setPriorityTier(e.target.checked ? "fast" : "standard"); }} style={{ width: 16, height: 16, accentColor: "#2EA8FF" }} /> High priority</label>
             {priorityEnabled && (<><div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               {([["fast", "Fast", "0.01 gwei - " + priorityEstLabel(BigInt(10000000))], ["priority", "Priority", "0.05 gwei - " + priorityEstLabel(BigInt(50000000))], ["sniper", "Sniper", "0.5 gwei - " + priorityEstLabel(BigInt(500000000))], ["custom", "Custom", "Set your own"]] as const).map(([tier, label, sub]) => (
-                <button key={tier} type="button" onClick={() => setPriorityTier(tier)} style={{ flex: 1, padding: "12px 8px", borderRadius: 14, border: priorityTier === tier ? "1px solid #2561E5" : "1px solid rgba(255,255,255,0.18)", background: priorityTier === tier ? "rgba(37,97,229,0.25)" : "rgba(255,255,255,0.04)", color: "#fff", cursor: "pointer", fontFamily: FONT }}>
+                <button key={tier} type="button" onClick={() => setPriorityTier(tier)} style={{ flex: 1, padding: "12px 8px", borderRadius: 14, border: priorityTier === tier ? "1px solid #2EA8FF" : "1px solid rgba(255,255,255,0.18)", background: priorityTier === tier ? "rgba(46,168,255,0.25)" : "rgba(255,255,255,0.04)", color: "#fff", cursor: "pointer", fontFamily: FONT }}>
                   <div style={{ fontWeight: 800, fontSize: 14 }}>{label}</div>
-                  <div style={{ fontSize: 11, color: "#A9BAD1", marginTop: 3 }}>{sub}</div>
+                  <div style={{ fontSize: 11, color: "#9BA3AF", marginTop: 3 }}>{sub}</div>
                 </button>
               ))}
             </div>
-            {priorityTier === "custom" && (<div style={{ marginTop: 10 }}><input value={customPriorityInput} onChange={(e) => setCustomPriorityInput(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="Priority fee in gwei, max 0.5" style={{ width: "100%", padding: "12px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.04)", color: "#fff", fontSize: 14, outline: "none", fontFamily: FONT, boxSizing: "border-box" }} /></div>)}<div style={{ fontSize: 12, color: "#A9BAD1", marginTop: 8, lineHeight: 1.6 }}>Higher priority bids for earlier ordering in the sequencer round. {"The estimate uses about " + estBundleGas.toLocaleString() + " gas for this bundle; you only pay for gas actually used."} A 10% protocol fee on the estimated priority cost is added to your tip.</div></>)}
-            <div style={{ marginTop: 14 }}><div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.06em", color: "#A9BAD1" }}>CUSTOM TIP (ETH, OPTIONAL)</div><input value={tipInput} onChange={(e) => setTipInput(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="Leave empty for the minimum tip" style={{ width: "100%", marginTop: 10, padding: "12px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.04)", color: "#fff", fontSize: 14, outline: "none", fontFamily: FONT, boxSizing: "border-box" }} /><div style={{ fontSize: 12, color: "#A9BAD1", marginTop: 8, lineHeight: 1.6 }}>Tips go to the MerkleFi treasury and support the protocol. Priority above is separate and pays for earlier ordering.</div></div>
+            {priorityTier === "custom" && (<div style={{ marginTop: 10 }}><input value={customPriorityInput} onChange={(e) => setCustomPriorityInput(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="Priority fee in gwei, max 0.5" style={{ width: "100%", padding: "12px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.04)", color: "#fff", fontSize: 14, outline: "none", fontFamily: FONT, boxSizing: "border-box" }} /></div>)}<div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8, lineHeight: 1.6 }}>Higher priority bids for earlier ordering in the sequencer round. {"The estimate uses about " + estBundleGas.toLocaleString() + " gas for this bundle; you only pay for gas actually used."} A 10% protocol fee on the estimated priority cost is added to your tip.</div></>)}
+            <div style={{ marginTop: 14 }}><div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.06em", color: "#9BA3AF" }}>CUSTOM TIP (ETH, OPTIONAL)</div><input value={tipInput} onChange={(e) => setTipInput(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="Leave empty for the minimum tip" style={{ width: "100%", marginTop: 10, padding: "12px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.04)", color: "#fff", fontSize: 14, outline: "none", fontFamily: FONT, boxSizing: "border-box" }} /><div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8, lineHeight: 1.6 }}>Tips go to the MerkleFi treasury and support the protocol. Priority above is separate and pays for earlier ordering.</div></div>
           </div>)}
           <label style={{ display: "none" }}>
           </label>
-{accountMode === "LOCAL" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(37,97,229,0.12)", border: "1px solid rgba(37,97,229,0.35)", color: "#D7E3F5", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Upgrade to Smart Wallet</div><div>This wallet is not upgraded yet. Your first bundle upgrades it to EIP-7702 in the same transaction, so add at least one action above, then execute. Gas is paid in USDC, no ETH needed.</div><button onClick={() => executeBundle(false)} style={{ marginTop: 10, background: "#2561E5", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Enable USDC gas payment</button></div>}
-          {accountMode === "LOCAL" && wallet && delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", color: "#A9BAD1", lineHeight: 1.6 }}><span style={{ fontWeight: 800, color: "#D7E3F5" }}>Upgraded - Smart Wallet</span> Gas is paid in USDC through the paymaster.</div>}
+{accountMode === "LOCAL" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(46,168,255,0.12)", border: "1px solid rgba(46,168,255,0.35)", color: "#E6ECF5", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Upgrade to Smart Wallet</div><div>This wallet is not upgraded yet. Your first bundle upgrades it to EIP-7702 in the same transaction, so add at least one action above, then execute. Gas is paid in USDC, no ETH needed.</div><button onClick={() => executeBundle(false)} style={{ marginTop: 10, background: "#2EA8FF", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Enable USDC gas payment</button></div>}
+          {accountMode === "LOCAL" && wallet && delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", color: "#9BA3AF", lineHeight: 1.6 }}><span style={{ fontWeight: 800, color: "#E6ECF5" }}>Upgraded - Smart Wallet</span> Gas is paid in USDC through the paymaster.</div>}
           <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
             <button onClick={() => executeBundle(true)} style={{ flex: 1, background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.35)", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 15 }}>Simulate</button>
-            <button onClick={() => executeBundle(false)} style={{ flex: 2, background: "#2561E5", color: "#fff", border: "none", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 16, boxShadow: "0 12px 28px rgba(37,97,229,0.45)" }}>Execute Bundle</button>
+            <button onClick={() => executeBundle(false)} style={{ flex: 2, background: "#050506", color: "#050506", border: "none", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 16, boxShadow: "0 12px 28px rgba(46,168,255,0.45)" }}>Execute Bundle</button>
           </div>
-          {accountMode === "SMART" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(37,97,229,0.12)", border: "1px solid rgba(37,97,229,0.35)", color: "#D7E3F5", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Pay gas in USDC with a Merkle local wallet</div><div>External wallets cannot delegate to MerkleFi yet, so USDC gas is available through the Merkle local wallet. With this wallet, use EOA mode and pay gas in ETH.</div><button onClick={async () => { const rpcProvider = makeProvider(); const code = await rpcProvider.getCode(wallet); const impl = code.startsWith("0xef0100") ? "0x" + code.slice(8) : ""; setDelegatedImpl(impl); setStatus(impl ? "This wallet is delegated, but not to MerkleFi. USDC gas needs a Merkle local wallet." : "This wallet is not delegated. Use EOA mode here, or switch to a Merkle local wallet for USDC gas."); }} style={{ marginTop: 10, background: "#2561E5", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Check again</button></div>}
-          {status && <div style={{ marginTop: 16, fontSize: 13, wordBreak: "break-all", padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", color: "#D7E3F5", lineHeight: 1.55 }}>{status}</div>}
-                    {txHash && <div style={{ marginTop: 6, fontSize: 13, wordBreak: "break-all" }}>Tx: <a href={`${EXPLORER}/tx/${txHash}`} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700 }}>{txHash}</a></div>}
+          {accountMode === "SMART" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(46,168,255,0.12)", border: "1px solid rgba(46,168,255,0.35)", color: "#E6ECF5", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Pay gas in USDC with a Merkle local wallet</div><div>External wallets cannot delegate to MerkleFi yet, so USDC gas is available through the Merkle local wallet. With this wallet, use EOA mode and pay gas in ETH.</div><button onClick={async () => { const rpcProvider = makeProvider(); const code = await rpcProvider.getCode(wallet); const impl = code.startsWith("0xef0100") ? "0x" + code.slice(8) : ""; setDelegatedImpl(impl); setStatus(impl ? "This wallet is delegated, but not to MerkleFi. USDC gas needs a Merkle local wallet." : "This wallet is not delegated. Use EOA mode here, or switch to a Merkle local wallet for USDC gas."); }} style={{ marginTop: 10, background: "#2EA8FF", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Check again</button></div>}
+          {status && <div style={{ marginTop: 16, fontSize: 13, wordBreak: "break-all", padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", color: "#E6ECF5", lineHeight: 1.55 }}>{status}</div>}
+                    {txHash && <div style={{ marginTop: 6, fontSize: 13, wordBreak: "break-all" }}>Tx: <a href={`${EXPLORER}/tx/${txHash}`} target="_blank" rel="noreferrer" style={{ color: "#2EA8FF", fontWeight: 700 }}>{txHash}</a></div>}
           {(result.token || result.pool || result.lpId) && (
-            <div style={{ marginTop: 14, padding: "14px 16px", borderRadius: 14, background: "rgba(37,97,229,0.14)", border: "1px solid rgba(37,97,229,0.4)", fontSize: 13, lineHeight: 1.9 }}>
+            <div style={{ marginTop: 14, padding: "14px 16px", borderRadius: 14, background: "rgba(46,168,255,0.14)", border: "1px solid rgba(46,168,255,0.4)", fontSize: 13, lineHeight: 1.9 }}>
               <div style={{ fontWeight: 800, marginBottom: 4 }}>Bundle Result</div>
-              {result.token && <div>Token: <a href={EXPLORER + "/token/" + result.token} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700, wordBreak: "break-all" }}>{result.token}</a> <button onClick={() => navigator.clipboard.writeText(result.token || "")} style={{ marginLeft: 6, padding: "2px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>}
-              {result.pool && <div>Pool: <a href={EXPLORER + "/address/" + result.pool} target="_blank" rel="noreferrer" style={{ color: "#7FA8F5", fontWeight: 700, wordBreak: "break-all" }}>{result.pool}</a> <button onClick={() => navigator.clipboard.writeText(result.pool || "")} style={{ marginLeft: 6, padding: "2px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>}
+              {result.token && <div>Token: <a href={EXPLORER + "/token/" + result.token} target="_blank" rel="noreferrer" style={{ color: "#2EA8FF", fontWeight: 700, wordBreak: "break-all" }}>{result.token}</a> <button onClick={() => navigator.clipboard.writeText(result.token || "")} style={{ marginLeft: 6, padding: "2px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>}
+              {result.pool && <div>Pool: <a href={EXPLORER + "/address/" + result.pool} target="_blank" rel="noreferrer" style={{ color: "#2EA8FF", fontWeight: 700, wordBreak: "break-all" }}>{result.pool}</a> <button onClick={() => navigator.clipboard.writeText(result.pool || "")} style={{ marginLeft: 6, padding: "2px 10px", borderRadius: 999, border: "1px solid rgba(255,255,255,0.35)", background: "transparent", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 800, fontFamily: FONT }}>Copy</button></div>}
               {result.lpId && <div>LP Position ID: <span style={{ fontWeight: 800 }}>#{result.lpId}</span></div>}
             </div>
           )}
         </div>)}
+          </div></div>
           </>
         )}
       </div>

@@ -1,4 +1,4 @@
-* { box-sizing: border-box; }
+﻿* { box-sizing: border-box; }
 html, body {
   margin: 0; padding: 0;
   background: #FDFBF6; color: #0F2340;
@@ -143,3 +143,18 @@ body, input, select, textarea, button { font-variant-numeric: slashed-zero tabul
   .mf-docs-nav{position:static !important}
   .mf-docs-card{padding:24px !important}
 }
+
+/* mf-bundler-layout */
+.mf-bundler-layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start;margin-top:24px}
+@media (max-width:980px){.mf-bundler-layout{grid-template-columns:1fr}}
+.mf-bundler-single{grid-template-columns:minmax(0,1fr);max-width:calc(100% - 396px);margin-left:auto;margin-right:auto}
+@media (max-width:980px){.mf-bundler-single{max-width:100%}}
+
+/* mf-dark-hover-fix */
+.mf-card::before,.mf-action-card::before,.mf-docs-card::before{display:none}
+.mf-card:hover{transform:none;box-shadow:none;border-color:#2A2D31}
+
+/* mf-wormhole-bg */
+.mf-wormhole-bg{background-image:radial-gradient(700px 460px at 50% 300px,rgba(46,168,255,0.08),transparent 65%),url(/tunnel.svg);background-repeat:no-repeat;background-position:0 0,center -170px;background-size:auto,1900px auto}
+@media (max-width:980px){.mf-wormhole-bg{background-image:radial-gradient(700px 460px at 50% 300px,rgba(46,168,255,0.08),transparent 65%),url(/tunnel.svg);background-repeat:no-repeat;background-position:0 0,center -170px;background-size:auto,1900px auto}}
+

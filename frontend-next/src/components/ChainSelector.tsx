@@ -12,7 +12,7 @@ const CHAINS = [
 function ChainLogo({ id, size = 22 }: { id: number; size?: number }) {
   if (id === 46630 || id === 4663) {
     return (
-      <span style={{ width: size, height: size, borderRadius: "50%", background: "#00C805", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.58, fontWeight: 900, lineHeight: 1, flexShrink: 0 }}>R</span>
+      <span style={{ width: size, height: size, borderRadius: "50%", background: "#00C805", color: "#0D0E10", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.58, fontWeight: 900, lineHeight: 1, flexShrink: 0 }}>R</span>
     );
   }
   return (
@@ -75,28 +75,28 @@ export function ChainSelector() {
         onClick={() => setOpen(!open)}
         title={isUnknown ? `Chain ${chainId}` : active.name}
         aria-label={isUnknown ? `Chain ${chainId}` : active.name}
-        style={{ padding: "7px 10px", borderRadius: 999, border: "1px solid #E2E4E8", background: "#fff", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+        style={{ padding: "7px 10px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
       >
         {isUnknown ? (
           <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#FEECEC", color: "#D92D20", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 900 }}>!</span>
         ) : (
           <ChainLogo id={active.id} />
         )}
-        <span style={{ display: "inline-block", width: 7, height: 7, borderRight: "2px solid #687487", borderBottom: "2px solid #687487", transform: open ? "rotate(225deg)" : "rotate(45deg)", transition: "transform .25s ease" }} />
+        <span style={{ display: "inline-block", width: 7, height: 7, borderRight: "2px solid #9BA3AF", borderBottom: "2px solid #9BA3AF", transform: open ? "rotate(225deg)" : "rotate(45deg)", transition: "transform .25s ease" }} />
       </button>
 
       {open && (
-        <div style={{ position: "absolute", right: 0, top: 46, width: 232, background: "#fff", border: "1px solid #E2E4E8", borderRadius: 14, boxShadow: "0 16px 40px rgba(15,35,64,0.14)", overflow: "hidden", zIndex: 50, padding: 6 }}>
+        <div style={{ position: "absolute", right: 0, top: 46, width: 232, background: "#0D0E10", border: "1px solid #1E2023", borderRadius: 14, boxShadow: "0 16px 40px rgba(15,35,64,0.14)", overflow: "hidden", zIndex: 50, padding: 6 }}>
           {CHAINS.filter((c) => c.live).map((c) => (
             <button
               key={c.id}
               onClick={() => switchChain(c.id)}
               className="mf-tools-item"
-              style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "10px 12px", border: "none", borderRadius: 10, background: "transparent", cursor: "pointer", fontWeight: c.id === chainId ? 800 : 600, textAlign: "left", color: "#0F2340", fontSize: 14, fontFamily: "inherit" }}
+              style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "10px 12px", border: "none", borderRadius: 10, background: "transparent", cursor: "pointer", fontWeight: c.id === chainId ? 800 : 600, textAlign: "left", color: "#F5F7FA", fontSize: 14, fontFamily: "inherit" }}
             >
               <ChainLogo id={c.id} size={20} />
               <span style={{ flex: 1 }}>{c.name}</span>
-              {c.id === chainId && <span style={{ color: "#2561E5", fontWeight: 900 }}>{"\u2713"}</span>}
+              {c.id === chainId && <span style={{ color: "#2EA8FF", fontWeight: 900 }}>{"\u2713"}</span>}
             </button>
           ))}
         </div>

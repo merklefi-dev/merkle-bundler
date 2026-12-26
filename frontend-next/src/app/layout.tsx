@@ -27,9 +27,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         style={{
           margin: 0,
           padding: 0,
-          background: "#FDFBF6",
+          background: "#050506",
           fontFamily: "'Manrope', system-ui, -apple-system, sans-serif",
-          color: "#0F2340",
+          color: "#F5F7FA",
           display: "flex",
           flexDirection: "column",
           minHeight: "100vh",
@@ -38,8 +38,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ScrollReveal />
         <header
           style={{
-            borderBottom: "1px solid #E2E4E8",
-            background: "rgba(253,251,246,0.95)",
+            borderBottom: "1px solid #1E2023",
+            background: "rgba(5,5,6,0.92)",
             position: "sticky",
             top: 0,
             zIndex: 50,
@@ -49,8 +49,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Link href="/" style={{ textDecoration: "none", flexShrink: 0, display: "flex", alignItems: "center", gap: 8 }}>
             <img src="/merklefi-mark.png" alt="" style={{ height: 24, width: "auto", display: "block" }} />
             <span className="mf-logo-text" style={{ fontWeight: 800, fontSize: 24, letterSpacing: "0.06em" }}>
-              <span style={{ color: "#0F2340" }}>MERKLE</span>
-              <span style={{ color: "#2561E5" }}>FI</span>
+              <span style={{ color: "#F5F7FA" }}>MERKLE</span>
+              <span style={{ color: "#2EA8FF" }}>FI</span>
             </span>
           </Link>
 

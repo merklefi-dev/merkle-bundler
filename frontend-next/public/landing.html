@@ -23,7 +23,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{ --ivory:#FDFBF6; --navy:#0F2340; --muted:#687487; --blue:#2561E5; --border:#E2E4E8; --white:#FFFFFF; }
+:root{ --ivory:#050506; --navy:#F5F7FA; --muted:#9BA3AF; --blue:#2EA8FF; --border:#1E2023; --white:#FFFFFF; }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--ivory);color:var(--navy);font-family:'Manrope',system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
@@ -31,7 +31,7 @@ a{color:inherit;text-decoration:none}
 button{font:inherit}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
 section[id]{scroll-margin-top:96px}
-.dot-grid{background-image:radial-gradient(#0f23401a 1px, transparent 1px);background-size:22px 22px}
+.dot-grid{background-image:radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);background-size:22px 22px}
 .hero-fade,.cascade-child,.fade-card,.hero-anim,.hero-line{opacity:1;transform:none}
 html.js-loaded .hero-fade,html.js-loaded .cascade-child,html.js-loaded .fade-card,html.js-loaded .hero-anim,html.js-loaded .hero-line{opacity:0;transform:translateY(14px)}
 html.js-loaded .is-visible{opacity:1 !important;transform:none !important}
@@ -48,7 +48,7 @@ html.js-loaded .is-visible{opacity:1 !important;transform:none !important}
 .btn:hover{transform:translateY(-2px)}
 .card{transition:transform .28s ease,background-color .28s ease,box-shadow .28s ease,border-color .28s ease;position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;left:0;top:0;height:3px;width:0;background:var(--blue);transition:width .35s ease}
-.card:hover{transform:translateY(-5px);box-shadow:0 18px 34px rgba(15,35,64,.09);border-color:#cbd6ec}
+.card:hover{transform:translateY(-5px);box-shadow:0 18px 34px rgba(0,0,0,.09);border-color:#1E3A4D}
 .card:hover::before{width:100%}
 .card:hover .card-icon{transform:rotate(-8deg) scale(1.04)}
 .card-icon{transition:transform .28s ease;display:inline-flex}
@@ -59,13 +59,13 @@ html.js-loaded .is-visible{opacity:1 !important;transform:none !important}
 .sheen:hover::after{transform:translateX(120%)}
 .pulse{width:9px;height:9px;border-radius:999px;background:#16a34a;box-shadow:0 0 0 0 rgba(22,163,74,.45);animation:pulse 1.8s ease infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
-.hero-line mark{background:transparent;color:#2561E5;text-decoration:none}
-.icon{width:24px;height:24px;fill:none;stroke:#2561E5;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.hero-line mark{background:transparent;color:#2EA8FF;text-decoration:none}
+.icon{width:24px;height:24px;fill:none;stroke:#2EA8FF;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
 .faq-item{transition:border-color .25s ease, box-shadow .25s ease}
-.faq-item[open]{border-color:#cbd6ec; box-shadow:0 10px 24px rgba(15,35,64,.06)}
+.faq-item[open]{border-color:#1E3A4D; box-shadow:0 10px 24px rgba(0,0,0,.06)}
 .faq-item summary{list-style:none; cursor:pointer}
 .faq-item summary::-webkit-details-marker{display:none}
-.faq-item summary::after{content:"+"; color:#2561E5; font-size:20px; font-weight:800; line-height:1; flex-shrink:0}
+.faq-item summary::after{content:"+"; color:#2EA8FF; font-size:20px; font-weight:800; line-height:1; flex-shrink:0}
 .faq-item[open] summary::after{content:"−"}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
@@ -79,10 +79,10 @@ html.js-loaded .cascade-child:nth-child(even){transform:translateX(56px)}
 html.js-loaded .is-visible{opacity:1 !important;transform:none !important}
 /* faq-blue-only */
 .faq-item::before{display:none}
-html.js-loaded .faq-item.is-visible:hover{transform:none !important;background:#DBE7FF;border-color:#BFD3FF;box-shadow:none;transition:background-color .25s ease,border-color .25s ease !important;transition-delay:0s !important}
-.faq-item[open]{background:#EAF0FE}
+html.js-loaded .faq-item.is-visible:hover{transform:none !important;background:#12314A;border-color:#1E3A4D;box-shadow:none;transition:background-color .25s ease,border-color .25s ease !important;transition-delay:0s !important}
+.faq-item[open]{background:#0E2233}
 /* faq-merkle-blue */
-html.js-loaded .faq-item.is-visible:hover{transform:translateY(-3px) !important;background:#2561E5;border-color:#2561E5;box-shadow:0 14px 28px rgba(37,97,229,.35);transition:transform .25s ease,background-color .25s ease,border-color .25s ease,box-shadow .25s ease !important;transition-delay:0s !important}
+html.js-loaded .faq-item.is-visible:hover{transform:translateY(-3px) !important;background:#2EA8FF;border-color:#2EA8FF;box-shadow:0 14px 28px rgba(37,97,229,.35);transition:transform .25s ease,background-color .25s ease,border-color .25s ease,box-shadow .25s ease !important;transition-delay:0s !important}
 .faq-item:hover summary{color:#fff}
 .faq-item:hover summary::after{color:#fff}
 .faq-item:hover p{color:rgba(255,255,255,.85)}
@@ -93,25 +93,25 @@ html.js-loaded .faq-item.is-visible:hover{transform:translateY(-3px) !important;
 /* faq-no-slide */
 html.js-loaded .faq-item:not(:hover){opacity:1 !important;transform:none !important;transition-delay:0s !important}
 </style>
-<style>.mf-tool-item{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;text-decoration:none}.mf-tool-item:hover{background:#EEF3FE}.mf-tool-icon{width:42px;height:42px;flex-shrink:0;border-radius:12px;background:#EEF3FE;display:flex;align-items:center;justify-content:center}.mf-tool-item:hover .mf-tool-icon{background:#fff}</style></head>
+<style>.mf-tool-item{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;text-decoration:none}.mf-tool-item:hover{background:#0E2233}.mf-tool-icon{width:42px;height:42px;flex-shrink:0;border-radius:12px;background:#0E2233;display:flex;align-items:center;justify-content:center}.mf-tool-item:hover .mf-tool-icon{background:#fff}</style><style>/* mf-dark-landing */ .bg-white{background-color:#0D0E10 !important} .card::before{display:none} .dot-grid{background-image:radial-gradient(rgba(255,255,255,0.05) 1px,transparent 1px)}</style></head>
 <body>
 <noscript><style>.hero-fade,.cascade-child,.fade-card,.hero-anim,.hero-line{opacity:1 !important;transform:none !important}</style></noscript>
-<div id="progress" class="fixed left-0 top-0 z-[60] h- bg-[#2561E5]" style="width:0%"></div>
-<header id="header" class="sticky top-0 z-50 border-b bg-[#FDFBF6]/95 border-[#E2E4E8]">
+<div id="progress" class="fixed left-0 top-0 z-[60] h- bg-[#2EA8FF]" style="width:0%"></div>
+<header id="header" class="sticky top-0 z-50 border-b bg-[#050506]/95 border-[#1E2023]">
   <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-    <a href="#top" class="flex items-center text-xl font-extrabold tracking-[0.06em] sm:text-2xl"><img src="/merklefi-mark.png" alt="" class="mr-2 h-6 w-auto" />MERKLE<span class="text-[#2561E5]">FI</span></a>
-    <nav class="hidden items-center gap-7 text-sm font-semibold text-[#687487] lg:flex">
-      <a href="#what" class="hover:text-[#0F2340]">What is MerkleFi</a><a href="#how" class="hover:text-[#0F2340]">How It Works</a><a href="#features" class="hover:text-[#0F2340]">Features</a><a href="#faq" class="hover:text-[#0F2340]">FAQ</a><div class="group relative"><button type="button" class="flex items-center gap-1.5 font-semibold text-[#687487] hover:text-[#2561E5]">Tools<span style="display:inline-block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)"></span></button><div style="position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);width:440px;background:#fff;border:1px solid #E2E4E8;border-radius:20px;box-shadow:0 32px 64px rgba(15,35,64,0.16);padding:10px;z-index:60" class="invisible opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100"><a href="/bundler" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2561E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#0F2340">Bundler</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#687487;font-weight:500">5 actions, 1 signature</span></span></a><a href="/batch-sender" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2561E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#0F2340">Batch Sender</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#687487;font-weight:500">Send to 1,000 wallets at once</span></span></a><a href="/coin-manager" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2561E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 5v10m2.5-8.5c-.7-1-1.5-1.5-2.5-1.5-1.4 0-2.5 1-2.5 2.2 0 3 5 1.6 5 4.3 0 1.2-1.1 2.2-2.5 2.2-1 0-1.9-.6-2.5-1.7"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#0F2340">Coin Manager</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#687487;font-weight:500">Create token, pool, and liquidity</span></span></a><a href="/vanity-generator" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2561E5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2m0 20v-2m5-15l1.5-1.5M3.5 20.5L5 19m14 0l1.5 1.5M3.5 3.5L5 5m10 4l5 5-9 9H6v-5l9-9z"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#0F2340">Smart Wallet</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#687487;font-weight:500">Custom wallet address</span></span></a></div></div><a href="/docs" class="hover:text-[#0F2340]">Docs</a>
+    <a href="#top" class="flex items-center text-xl font-extrabold tracking-[0.06em] sm:text-2xl"><img src="/merklefi-mark.png" alt="" class="mr-2 h-6 w-auto" />MERKLE<span class="text-[#2EA8FF]">FI</span></a>
+    <nav class="hidden items-center gap-7 text-sm font-semibold text-[#9BA3AF] lg:flex">
+      <a href="#what" class="hover:text-[#F5F7FA]">What is MerkleFi</a><a href="#how" class="hover:text-[#F5F7FA]">How It Works</a><a href="#features" class="hover:text-[#F5F7FA]">Features</a><a href="#faq" class="hover:text-[#F5F7FA]">FAQ</a><div class="group relative"><button type="button" class="flex items-center gap-1.5 font-semibold text-[#9BA3AF] hover:text-[#2EA8FF]">Tools<span style="display:inline-block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)"></span></button><div style="position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);width:440px;background:#fff;border:1px solid #1E2023;border-radius:20px;box-shadow:0 32px 64px rgba(0,0,0,0.16);padding:10px;z-index:60" class="invisible opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100"><a href="/bundler" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Bundler</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">5 actions, 1 signature</span></span></a><a href="/batch-sender" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Batch Sender</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Send to 1,000 wallets at once</span></span></a><a href="/coin-manager" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 5v10m2.5-8.5c-.7-1-1.5-1.5-2.5-1.5-1.4 0-2.5 1-2.5 2.2 0 3 5 1.6 5 4.3 0 1.2-1.1 2.2-2.5 2.2-1 0-1.9-.6-2.5-1.7"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Coin Manager</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Create token, pool, and liquidity</span></span></a><a href="/vanity-generator" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2m0 20v-2m5-15l1.5-1.5M3.5 20.5L5 19m14 0l1.5 1.5M3.5 3.5L5 5m10 4l5 5-9 9H6v-5l9-9z"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Smart Wallet</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Custom wallet address</span></span></a></div></div><a href="/docs" class="hover:text-[#F5F7FA]">Docs</a>
     </nav>
     <div class="flex items-center gap-3">
-      <a href="/bundler" class="btn sheen hidden rounded-full bg-[#2561E5] px-5 py-2.5 text-sm font-bold text-white sm:inline-flex">Launch App</a>
-      <button id="menuBtn" type="button" aria-label="Open menu" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E2E4E8] bg-white text-[#2561E5] lg:hidden"><svg class="icon" viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="18" x2="20" y2="18" /></svg></button>
+      <a href="/bundler" class="btn sheen hidden rounded-full bg-[#2EA8FF] px-5 py-2.5 text-sm font-bold text-white sm:inline-flex">Launch App</a>
+      <button id="menuBtn" type="button" aria-label="Open menu" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#1E2023] bg-white text-[#2EA8FF] lg:hidden"><svg class="icon" viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="18" x2="20" y2="18" /></svg></button>
     </div>
   </div>
-  <div id="mobile-menu" class="hidden border-t border-[#E2E4E8] bg-[#FDFBF6] px-4 pb-5 pt-3 lg:hidden">
+  <div id="mobile-menu" class="hidden border-t border-[#1E2023] bg-[#050506] px-4 pb-5 pt-3 lg:hidden">
     <nav class="grid gap-1">
       <a href="#what" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">What is MerkleFi</a><a href="#how" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">How It Works</a><a href="#features" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Features</a><a href="#faq" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">FAQ</a><a href="/bundler" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Bundler</a><a href="/batch-sender" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Batch Sender</a><a href="/coin-manager" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Coin Manager</a><a href="/docs" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Docs</a>
-      <a href="/bundler" class="mt-2 rounded-full bg-[#2561E5] px-5 py-3 text-center font-bold text-white">Launch App</a>
+      <a href="/bundler" class="mt-2 rounded-full bg-[#2EA8FF] px-5 py-3 text-center font-bold text-white">Launch App</a>
     </nav>
   </div>
 </header>
@@ -119,106 +119,106 @@ html.js-loaded .faq-item:not(:hover){opacity:1 !important;transform:none !import
   <section class="relative overflow-visible" aria-labelledby="hero-heading">
     <div class="relative z-10 mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16 lg:px-8 lg:pb-24">
       <div class="max-w-3xl">
-        <h1 id="hero-heading" class="hero-line text-[#0F2340] text-[clamp(2.35rem,7vw,4.5rem)] font-extrabold leading-[1.02] tracking-[-0.04em]">The <mark>execution layer</mark> for every transaction.</h1>
-        <p class="hero-fade mt-6 max-w-2xl text-base leading-7 text-[#687487] sm:text-lg sm:leading-8">You bring the intent. MerkleFi finds the route, bundles up to 5 actions, and executes it in one transaction, atomically if you want it — crypto to tokenized stocks.</p>
+        <h1 id="hero-heading" class="hero-line text-[#F5F7FA] text-[clamp(2.35rem,7vw,4.5rem)] font-extrabold leading-[1.02] tracking-[-0.04em]">The <mark>execution layer</mark> for every transaction.</h1>
+        <p class="hero-fade mt-6 max-w-2xl text-base leading-7 text-[#9BA3AF] sm:text-lg sm:leading-8">You bring the intent. MerkleFi finds the route, bundles up to 5 actions, and executes it in one transaction, atomically if you want it — crypto to tokenized stocks.</p>
         <p class="hero-fade mt-3 max-w-2xl font-semibold">No code needed. Save on gas, and pay for gas with ETH or stablecoins.</p>
         <div class="hero-fade mt-8 flex flex-wrap gap-3">
-          <a href="/bundler" class="btn sheen inline-flex items-center justify-center rounded-full bg-[#2561E5] px-6 py-3.5 font-bold text-white">Launch App <span class="ml-2">→</span></a>
-          <a href="#how" class="btn inline-flex items-center justify-center rounded-full border border-[#E2E4E8] bg-white px-6 py-3.5 font-bold">How It Works</a>
+          <a href="/bundler" class="btn sheen inline-flex items-center justify-center rounded-full bg-[#2EA8FF] px-6 py-3.5 font-bold text-white">Launch App <span class="ml-2">→</span></a>
+          <a href="#how" class="btn inline-flex items-center justify-center rounded-full border border-[#1E2023] bg-white px-6 py-3.5 font-bold">How It Works</a>
         </div>
-        <p class="hero-fade mt-6 text-sm text-[#687487]">Live on Arbitrum Sepolia testnet. Built for Arbitrum One + Robinhood Chain.</p>
+        <p class="hero-fade mt-6 text-sm text-[#9BA3AF]">Live on Arbitrum Sepolia testnet. Built for Arbitrum One + Robinhood Chain.</p>
       </div>
     </div>
-    <div class="relative mx-auto flex max-w-7xl justify-center px-4 pb-4"><a href="#how" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white text-[#2561E5]"><svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></a></div>
+    <div class="relative mx-auto flex max-w-7xl justify-center px-4 pb-4"><a href="#how" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white text-[#2EA8FF]"><svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></a></div>
   </section>
   <section aria-label="Live stats" class="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <article class="card cascade-child rounded-2xl border border-[#E2E4E8] bg-white p-4 sm:p-5"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 17.5v-11" /></svg></span><p class="mt-3 text-xs font-bold uppercase tracking-wider text-[#687487]">TRANSACTIONS</p><p id="stat-tx" class="num mt-3 text-2xl font-extrabold sm:text-3xl">—</p></article>
-      <article class="card cascade-child rounded-2xl border border-[#E2E4E8] bg-white p-4 sm:p-5"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" /></svg></span><p class="mt-3 text-xs font-bold uppercase tracking-wider text-[#687487]">Tokens Created</p><p id="stat-tokens" class="num mt-3 text-2xl font-extrabold sm:text-3xl">—</p></article>
-      <article class="card cascade-child rounded-2xl border border-[#E2E4E8] bg-white p-4 sm:p-5"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg></span><p class="mt-3 text-xs font-bold uppercase tracking-wider text-[#687487]">Total Actions</p><p id="stat-actions" class="num mt-3 text-2xl font-extrabold sm:text-3xl">—</p></article>
-      <article class="card cascade-child rounded-2xl border border-[#E2E4E8] bg-white p-4 sm:p-5"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6" /><path d="M18.09 10.37A6 6 0 1 1 10.34 18" /><path d="M7 6h1v4" /><path d="m16.71 13.88.7.71-2.82 2.82" /></svg></span><p class="mt-3 text-xs font-bold uppercase tracking-wider text-[#687487]">Protocol Revenue</p><p id="stat-tip" class="num mt-3 text-2xl font-extrabold sm:text-3xl">—</p></article>
+      <article class="card cascade-child rounded-2xl border border-[#1E2023] bg-white p-4 sm:p-5"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 17.5v-11" /></svg></span><p class="mt-3 text-xs font-bold uppercase tracking-wider text-[#9BA3AF]">TRANSACTIONS</p><p id="stat-tx" class="num mt-3 text-2xl font-extrabold sm:text-3xl">—</p></article>
+      <article class="card cascade-child rounded-2xl border border-[#1E2023] bg-white p-4 sm:p-5"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" /></svg></span><p class="mt-3 text-xs font-bold uppercase tracking-wider text-[#9BA3AF]">Tokens Created</p><p id="stat-tokens" class="num mt-3 text-2xl font-extrabold sm:text-3xl">—</p></article>
+      <article class="card cascade-child rounded-2xl border border-[#1E2023] bg-white p-4 sm:p-5"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg></span><p class="mt-3 text-xs font-bold uppercase tracking-wider text-[#9BA3AF]">Total Actions</p><p id="stat-actions" class="num mt-3 text-2xl font-extrabold sm:text-3xl">—</p></article>
+      <article class="card cascade-child rounded-2xl border border-[#1E2023] bg-white p-4 sm:p-5"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6" /><path d="M18.09 10.37A6 6 0 1 1 10.34 18" /><path d="M7 6h1v4" /><path d="m16.71 13.88.7.71-2.82 2.82" /></svg></span><p class="mt-3 text-xs font-bold uppercase tracking-wider text-[#9BA3AF]">Protocol Revenue</p><p id="stat-tip" class="num mt-3 text-2xl font-extrabold sm:text-3xl">—</p></article>
     </div>
   </section>
   <section id="what" class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
     <p class="eyebrow">What is MerkleFi</p>
     <h2 class="mt-4 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-4xl">A full DeFi execution platform.</h2>
-    <div class="mt-6 grid max-w-4xl gap-5 text-[15.5px] leading-[1.8] text-[#687487]">
+    <div class="mt-6 grid max-w-4xl gap-5 text-[15.5px] leading-[1.8] text-[#9BA3AF]">
       <p>MerkleFi is a platform that makes complex DeFi workflows simple. Most DeFi tools only do one thing: swap, or send, or launch a token. MerkleFi connects all of them into one place, so you can execute, launch, and distribute without jumping between 5 different apps.</p>
-      <p>The Bundler is the core, but it is only one part. MerkleFi covers the full lifecycle of a token and a user in one flow: you <strong class="text-[#0F2340]">create</strong> a token, <strong class="text-[#0F2340]">provide liquidity</strong> by creating its pool and adding funds, <strong class="text-[#0F2340]">distribute</strong> it to hundreds of wallets, let users <strong class="text-[#0F2340]">trade</strong> it alongside crypto and tokenized stocks, and <strong class="text-[#0F2340]">earn</strong> yield on it through external vaults.</p>
+      <p>The Bundler is the core, but it is only one part. MerkleFi covers the full lifecycle of a token and a user in one flow: you <strong class="text-[#F5F7FA]">create</strong> a token, <strong class="text-[#F5F7FA]">provide liquidity</strong> by creating its pool and adding funds, <strong class="text-[#F5F7FA]">distribute</strong> it to hundreds of wallets, let users <strong class="text-[#F5F7FA]">trade</strong> it alongside crypto and tokenized stocks, and <strong class="text-[#F5F7FA]">earn</strong> yield on it through external vaults.</p>
       <p>That is what one platform, one flow means in practice. For example, you can create a token, create its pool, add liquidity, and send it to 1,000 wallets in one session. In a normal DeFi workflow that is 10+ separate transactions across different apps. In MerkleFi, it is a few bundles, with one interface and gas you can even pay in stablecoins instead of ETH.</p>
     </div>
   </section>
   <section id="how" class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
     <p class="eyebrow">How It Works</p>
     <h2 class="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">One bundle. Every step, executed together.</h2>
-    <p class="mt-4 max-w-2xl leading-7 text-[#687487]">Build the route, preview the outcome, and execute it as one transaction.</p>
+    <p class="mt-4 max-w-2xl leading-7 text-[#9BA3AF]">Build the route, preview the outcome, and execute it as one transaction.</p>
     <div class="mt-10 grid gap-4 md:grid-cols-3">
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.5" /><circle cx="4.5" cy="12" r="2.5" /><circle cx="19.5" cy="12" r="2.5" /><circle cx="12" cy="19.5" r="2.5" /><path d="m10.2 6.3-3.9 3.9" /><path d="M7 12h10" /><path d="m13.8 17.7 3.9-3.9" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Find Best Route</h3><p class="mt-2 leading-6 text-[#687487]">Compare routes across pools and venues, then choose the path that fits your trade and your gas budget.</p></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Bundle Builder</h3><p class="mt-2 leading-6 text-[#687487]">Create Coin, Create Pool, Add Liq, and Swap — composed into one bundle of up to 5 actions. No code needed.</p></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Atomic Bundle</h3><p class="mt-2 leading-6 text-[#687487]">With Atomic on, every action succeeds together or nothing executes. Turn it off and successful actions still land.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.5" /><circle cx="4.5" cy="12" r="2.5" /><circle cx="19.5" cy="12" r="2.5" /><circle cx="12" cy="19.5" r="2.5" /><path d="m10.2 6.3-3.9 3.9" /><path d="M7 12h10" /><path d="m13.8 17.7 3.9-3.9" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Find Best Route</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Compare routes across pools and venues, then choose the path that fits your trade and your gas budget.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Bundle Builder</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Create Coin, Create Pool, Add Liq, and Swap — composed into one bundle of up to 5 actions. No code needed.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Atomic Bundle</h3><p class="mt-2 leading-6 text-[#9BA3AF]">With Atomic on, every action succeeds together or nothing executes. Turn it off and successful actions still land.</p></article>
     </div>
   </section>
   <section id="features" class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
     <p class="eyebrow">Features</p>
     <h2 class="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Everything you need to move fast.</h2>
-    <p class="mt-4 max-w-2xl leading-7 text-[#687487]">MerkleFi is not just a swap UI. It is a full execution toolkit for traders, builders, and token creators.</p>
+    <p class="mt-4 max-w-2xl leading-7 text-[#9BA3AF]">MerkleFi is not just a swap UI. It is a full execution toolkit for traders, builders, and token creators.</p>
     <div class="mt-10 grid gap-4 md:grid-cols-3">
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></svg></span><h3 class="mt-5 text-xl font-extrabold">MerkleBundler</h3><p class="mt-2 leading-6 text-[#687487]">Combine up to 5 actions into one transaction. Send, swap, wrap, unwrap, liquidity, pool, vault, and token creation.</p><a href="/bundler" class="card-link">Open Bundle Builder <span>→</span></a></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Multi-DEX Routing</h3><p class="mt-2 leading-6 text-[#687487]">Auto-scans Uniswap V3, Camelot, PancakeSwap, and SushiSwap. Sorted by best output, with slippage from each pool fee.</p></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Atomic Execution</h3><p class="mt-2 leading-6 text-[#687487]">Turn on Atomic mode and the whole bundle either succeeds together or reverts together. No half-finished state.</p></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Paymaster</h3><p class="mt-2 leading-6 text-[#687487]">Upgrade your wallet once with EIP-7702, keep the same address, then pay gas with USDC instead of ETH. You can revoke the upgrade anytime. The paymaster fronts ETH for gas and you repay in USDC plus a 7% markup.</p><a href="/vanity-generator" class="card-link">Open Smart Wallet <span>&#8594;</span></a></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Batch Sender</h3><p class="mt-2 leading-6 text-[#687487]">Send tokens to many addresses in chunks. Built for airdrops, payroll, and distributions without manual transfers.</p><a href="/batch-sender" class="card-link">Open Batch Sender <span>→</span></a></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Coin Creator & Manager</h3><p class="mt-2 leading-6 text-[#687487]">Create a token, create its pool, and add liquidity in one bundle. Manage your token after launch from one place.</p><div class="flex flex-wrap gap-x-5"><a href="/bundler?action=create-token" class="card-link">Coin Creator <span>→</span></a><a href="/coin-manager" class="card-link">Coin Manager <span>→</span></a></div></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Vault Finder</h3><p class="mt-2 leading-6 text-[#687487]">Find external DEX vaults and deposit in one bundle. No need to hunt pools and vaults manually across protocols.</p></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg></span><h3 class="mt-5 text-xl font-extrabold">MerkleFi SDK</h3><p class="mt-2 leading-6 text-[#687487]">Build on top of MerkleFi. Bundling, routing, and vault functions available for searchers and builders.</p><div class="flex flex-wrap gap-x-5"><a href="https://www.npmjs.com/package/@merklefi/sdk" target="_blank" rel="noopener noreferrer" class="card-link">View on npm <span>→</span></a><a href="https://github.com/merklefi-dev" target="_blank" rel="noopener noreferrer" class="card-link">GitHub <span>→</span></a></div></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Tokenized Stocks</h3><p class="mt-2 leading-6 text-[#687487]">Trade NVDAx, SPYx, TSLAx and other tokenized stocks alongside crypto, in the same bundles, with the same tools.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></svg></span><h3 class="mt-5 text-xl font-extrabold">MerkleBundler</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Combine up to 5 actions into one transaction. Send, swap, wrap, unwrap, liquidity, pool, vault, and token creation.</p><a href="/bundler" class="card-link">Open Bundle Builder <span>→</span></a></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Multi-DEX Routing</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Auto-scans Uniswap V3, Camelot, PancakeSwap, and SushiSwap. Sorted by best output, with slippage from each pool fee.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Atomic Execution</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Turn on Atomic mode and the whole bundle either succeeds together or reverts together. No half-finished state.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Paymaster</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Upgrade your wallet once with EIP-7702, keep the same address, then pay gas with USDC instead of ETH. You can revoke the upgrade anytime. The paymaster fronts ETH for gas and you repay in USDC plus a 7% markup.</p><a href="/vanity-generator" class="card-link">Open Smart Wallet <span>&#8594;</span></a></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Batch Sender</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Send tokens to many addresses in chunks. Built for airdrops, payroll, and distributions without manual transfers.</p><a href="/batch-sender" class="card-link">Open Batch Sender <span>→</span></a></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Coin Creator & Manager</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Create a token, create its pool, and add liquidity in one bundle. Manage your token after launch from one place.</p><div class="flex flex-wrap gap-x-5"><a href="/bundler?action=create-token" class="card-link">Coin Creator <span>→</span></a><a href="/coin-manager" class="card-link">Coin Manager <span>→</span></a></div></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Vault Finder</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Find external DEX vaults and deposit in one bundle. No need to hunt pools and vaults manually across protocols.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg></span><h3 class="mt-5 text-xl font-extrabold">MerkleFi SDK</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Build on top of MerkleFi. Bundling, routing, and vault functions available for searchers and builders.</p><div class="flex flex-wrap gap-x-5"><a href="https://www.npmjs.com/package/@merklefi/sdk" target="_blank" rel="noopener noreferrer" class="card-link">View on npm <span>→</span></a><a href="https://github.com/merklefi-dev" target="_blank" rel="noopener noreferrer" class="card-link">GitHub <span>→</span></a></div></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Tokenized Stocks</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Trade NVDAx, SPYx, TSLAx and other tokenized stocks alongside crypto, in the same bundles, with the same tools.</p></article>
     </div>
   </section>
   <section id="save" class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
     <p class="eyebrow">What You Save</p>
     <h2 class="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Keep more of every transaction.</h2>
-    <p class="mt-4 max-w-2xl leading-7 text-[#687487]">Bundling removes repeated overhead and makes the cost of execution clearer before you confirm.</p>
+    <p class="mt-4 max-w-2xl leading-7 text-[#9BA3AF]">Bundling removes repeated overhead and makes the cost of execution clearer before you confirm.</p>
     <div class="mt-10 grid gap-4 md:grid-cols-3">
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="15" y2="22" /><line x1="4" y1="9" x2="14" y2="9" /><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18" /><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Saved Gas</h3><p class="mt-2 leading-6 text-[#687487]">Combine actions into one transaction and save gas compared with executing each step separately.</p></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2.1c-.7-1-2.3-.9-2.6.3-.3 1 .6 1.9 2.6 3.1 2-1.2 2.9-2.1 2.6-3.1-.3-1.2-1.9-1.3-2.6-.3Z" /><circle cx="12" cy="9" r="2.3" /><path d="M11.2 9h1.6" /><path d="M4.2 13.8c1.4 2 4.2 3 7.8 3s6.4-1 7.8-3" /><path d="M4.2 13.8c-.2-.8.3-1.5 1-1.6" /><path d="M19.8 13.8c.2-.8-.3-1.5-1-1.6" /><path d="M7.2 18.1h9.6v1.9c0 .9-.6 1.5-1.4 1.5H8.6c-.8 0-1.4-.6-1.4-1.5v-1.9Z" /><path d="M6.4 18.1h11.2" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Pay Only If It Works</h3><p class="mt-2 leading-6 text-[#687487]">TIP starts at 0.000005 ETH per bundle, plus 0.0000005 ETH per action. If the bundle fails, TIP is zero. All tips go to treasury — 80% for protocol growth, 20% for team + infra.</p></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Pay Gas Without ETH</h3><p class="mt-2 leading-6 text-[#687487]">No ETH for gas? No problem. Our paymaster covers your gas, and you pay back with stablecoins. Built for traders who know stocks, but don't want to deal with gas.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="15" y2="22" /><line x1="4" y1="9" x2="14" y2="9" /><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18" /><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Saved Gas</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Combine actions into one transaction and save gas compared with executing each step separately.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M12 2.1c-.7-1-2.3-.9-2.6.3-.3 1 .6 1.9 2.6 3.1 2-1.2 2.9-2.1 2.6-3.1-.3-1.2-1.9-1.3-2.6-.3Z" /><circle cx="12" cy="9" r="2.3" /><path d="M11.2 9h1.6" /><path d="M4.2 13.8c1.4 2 4.2 3 7.8 3s6.4-1 7.8-3" /><path d="M4.2 13.8c-.2-.8.3-1.5 1-1.6" /><path d="M19.8 13.8c.2-.8-.3-1.5-1-1.6" /><path d="M7.2 18.1h9.6v1.9c0 .9-.6 1.5-1.4 1.5H8.6c-.8 0-1.4-.6-1.4-1.5v-1.9Z" /><path d="M6.4 18.1h11.2" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Pay Only If It Works</h3><p class="mt-2 leading-6 text-[#9BA3AF]">TIP starts at 0.000005 ETH per bundle, plus 0.0000005 ETH per action. If the bundle fails, TIP is zero. All tips go to treasury — 80% for protocol growth, 20% for team + infra.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Pay Gas Without ETH</h3><p class="mt-2 leading-6 text-[#9BA3AF]">No ETH for gas? No problem. Our paymaster covers your gas, and you pay back with stablecoins. Built for traders who know stocks, but don't want to deal with gas.</p></article>
     </div>
   </section>
   <section id="runs" class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
     <p class="eyebrow">Where It Runs</p>
     <h2 class="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Built for speed, priced in real time.</h2>
-    <p class="mt-4 max-w-2xl leading-7 text-[#687487]">Fast execution and live pricing help you act on the route you see — not the one that existed a block ago.</p>
+    <p class="mt-4 max-w-2xl leading-7 text-[#9BA3AF]">Fast execution and live pricing help you act on the route you see — not the one that existed a block ago.</p>
     <div class="mt-10 grid gap-4 md:grid-cols-3">
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Low-Latency</h3><p class="mt-2 leading-6 text-[#687487]">A responsive bundle flow designed to move quickly from route discovery to execution.</p></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Real-Time Pricing</h3><p class="mt-2 leading-6 text-[#687487]">See current pricing as you build. Simulate the whole bundle before you sign, so a failing bundle is caught before it costs you gas.</p></article>
-      <article class="card rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2" /><path d="M15 7h2a5 5 0 1 1 0 10h-2" /><line x1="8" y1="12" x2="16" y2="12" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Dual Chain</h3><p class="mt-2 leading-6 text-[#687487]">Live on Arbitrum Sepolia today, built for Arbitrum One + Robinhood Chain, with one bundle experience across every supported chain.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Low-Latency</h3><p class="mt-2 leading-6 text-[#9BA3AF]">A responsive bundle flow designed to move quickly from route discovery to execution.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Real-Time Pricing</h3><p class="mt-2 leading-6 text-[#9BA3AF]">See current pricing as you build. Simulate the whole bundle before you sign, so a failing bundle is caught before it costs you gas.</p></article>
+      <article class="card rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2" /><path d="M15 7h2a5 5 0 1 1 0 10h-2" /><line x1="8" y1="12" x2="16" y2="12" /></svg></span><h3 class="mt-5 text-xl font-extrabold">Dual Chain</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Live on Arbitrum Sepolia today, built for Arbitrum One + Robinhood Chain, with one bundle experience across every supported chain.</p></article>
     </div>
   </section>
   <section id="architecture" class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
     <p class="eyebrow">Open architecture</p>
     <h2 class="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">One execution layer, many ways to build on it.</h2>
-    <p class="mt-4 max-w-2xl leading-7 text-[#687487]">MerkleFi is open by design — for people exploring bundles, builders shipping products, and teams operating at scale.</p>
+    <p class="mt-4 max-w-2xl leading-7 text-[#9BA3AF]">MerkleFi is open by design — for people exploring bundles, builders shipping products, and teams operating at scale.</p>
     <div class="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <article class="card cascade-child rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg></span><h3 class="mt-6 text-xl font-extrabold">Retail</h3><p class="mt-2 leading-6 text-[#687487]">Explore bundles without code. Build a route, preview the result, and execute in one click.</p></article>
-      <article class="card cascade-child rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg></span><h3 class="mt-6 text-xl font-extrabold">Builders</h3><p class="mt-2 leading-6 text-[#687487]">Use the bundle primitives to ship swaps, liquidity flows, coin creation, and pool creation.</p></article>
-      <article class="card cascade-child rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22" /><line x1="6" y1="18" x2="6" y2="11" /><line x1="10" y1="18" x2="10" y2="11" /><line x1="14" y1="18" x2="14" y2="11" /><line x1="18" y1="18" x2="18" y2="11" /><polygon points="12 2 20 7 4 7" /></svg></span><h3 class="mt-6 text-xl font-extrabold">Institutions</h3><p class="mt-2 leading-6 text-[#687487]">Bring structured execution to multi-step workflows with atomic settlement and clear previews.</p></article>
-      <article class="card cascade-child rounded-3xl border border-[#E2E4E8] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3" /><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" /><path d="m21 3 1 11h-2" /><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" /><path d="M3 4h8" /></svg></span><h3 class="mt-6 text-xl font-extrabold">DeFi Partner</h3><p class="mt-2 leading-6 text-[#687487]">Integrate bundles into your product and offer users a faster path from intent to execution.</p></article>
+      <article class="card cascade-child rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg></span><h3 class="mt-6 text-xl font-extrabold">Retail</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Explore bundles without code. Build a route, preview the result, and execute in one click.</p></article>
+      <article class="card cascade-child rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg></span><h3 class="mt-6 text-xl font-extrabold">Builders</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Use the bundle primitives to ship swaps, liquidity flows, coin creation, and pool creation.</p></article>
+      <article class="card cascade-child rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22" /><line x1="6" y1="18" x2="6" y2="11" /><line x1="10" y1="18" x2="10" y2="11" /><line x1="14" y1="18" x2="14" y2="11" /><line x1="18" y1="18" x2="18" y2="11" /><polygon points="12 2 20 7 4 7" /></svg></span><h3 class="mt-6 text-xl font-extrabold">Institutions</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Bring structured execution to multi-step workflows with atomic settlement and clear previews.</p></article>
+      <article class="card cascade-child rounded-3xl border border-[#1E2023] bg-white p-6"><span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3" /><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" /><path d="m21 3 1 11h-2" /><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" /><path d="M3 4h8" /></svg></span><h3 class="mt-6 text-xl font-extrabold">DeFi Partner</h3><p class="mt-2 leading-6 text-[#9BA3AF]">Integrate bundles into your product and offer users a faster path from intent to execution.</p></article>
     </div>
   </section>
   <section id="ecosystem" class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
     <div class="relative grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
       <div>
-        <span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg></span>
+        <span class="card-icon inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg></span>
         <p class="eyebrow mt-5">Ecosystem Solution</p>
         <h2 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">We sit in the middle — as the execution layer.</h2>
-        <p class="mt-5 leading-7 text-[#687487]">MerkleFi is not another DEX, wallet, or vault. We are the layer that connects them all.</p>
-        <p class="mt-6 font-semibold">Users <span class="text-[#2561E5]">→</span> <strong>MerkleFi</strong> <span class="text-[#2561E5]">→</span> Protocols</p>
+        <p class="mt-5 leading-7 text-[#9BA3AF]">MerkleFi is not another DEX, wallet, or vault. We are the layer that connects them all.</p>
+        <p class="mt-6 font-semibold">Users <span class="text-[#2EA8FF]">→</span> <strong>MerkleFi</strong> <span class="text-[#2EA8FF]">→</span> Protocols</p>
 
       </div>
       <div class="space-y-5">
-        <p class="text-[15.5px] leading-[1.8] text-[#687487]">MerkleFi sits in the middle of the ecosystem — not as another DEX, wallet, or vault, but as the execution layer that connects them all. Users come with intent, DEXes provide liquidity, vaults provide yield, protocols provide tokens, and MerkleFi bundles it all into one transaction. We don't compete with protocols, we make them usable in one click.</p>
-        <p class="text-[15.5px] leading-[1.8] text-[#687487]">Here is how the stack works: on top are users, builders, and institutions — retail who know NVDAx but don't know gas, builders who want to embed bundling via @merklefi/sdk, and institutions who need verifiable, auditable execution. In the middle is MerkleFi — Route Finder finds the best route across 5 DEXes, Bundle Builder composes up to 5 actions, Paymaster covers gas so users can pay with USDC, and MerkleBundler executes the bundle in one transaction, atomically when Atomic mode is on. At the bottom are the protocols we connect — UniswapV3, CamelotV3, CamelotV2, PancakeV3, SushiV3 for swaps and liquidity, external DEX vaults for yield, TokenFactory for Creator Launchpad, all on Arbitrum One + Robinhood Chain.</p>
-        <p class="text-[15.5px] leading-[1.8] text-[#687487]">That position matters for everyone. For users, it means simplicity: one interface, one bundle, one gas payment, no ETH needed. For DeFi partners, it means distribution: once your pool or vault is integrated, you become one click away for retail — without building your own bundler, paymaster, or onboarding flow. For the ecosystem, it means less fragmentation: liquidity stops being locked in separate UIs and starts being reachable from one execution standard. MerkleFi is non-custodial, contracts are public on-chain, and every bundle is previewed with live on-chain quotes before it is executed — so the middle layer stays transparent, not a black box.</p>
+        <p class="text-[15.5px] leading-[1.8] text-[#9BA3AF]">MerkleFi sits in the middle of the ecosystem — not as another DEX, wallet, or vault, but as the execution layer that connects them all. Users come with intent, DEXes provide liquidity, vaults provide yield, protocols provide tokens, and MerkleFi bundles it all into one transaction. We don't compete with protocols, we make them usable in one click.</p>
+        <p class="text-[15.5px] leading-[1.8] text-[#9BA3AF]">Here is how the stack works: on top are users, builders, and institutions — retail who know NVDAx but don't know gas, builders who want to embed bundling via @merklefi/sdk, and institutions who need verifiable, auditable execution. In the middle is MerkleFi — Route Finder finds the best route across 5 DEXes, Bundle Builder composes up to 5 actions, Paymaster covers gas so users can pay with USDC, and MerkleBundler executes the bundle in one transaction, atomically when Atomic mode is on. At the bottom are the protocols we connect — UniswapV3, CamelotV3, CamelotV2, PancakeV3, SushiV3 for swaps and liquidity, external DEX vaults for yield, TokenFactory for Creator Launchpad, all on Arbitrum One + Robinhood Chain.</p>
+        <p class="text-[15.5px] leading-[1.8] text-[#9BA3AF]">That position matters for everyone. For users, it means simplicity: one interface, one bundle, one gas payment, no ETH needed. For DeFi partners, it means distribution: once your pool or vault is integrated, you become one click away for retail — without building your own bundler, paymaster, or onboarding flow. For the ecosystem, it means less fragmentation: liquidity stops being locked in separate UIs and starts being reachable from one execution standard. MerkleFi is non-custodial, contracts are public on-chain, and every bundle is previewed with live on-chain quotes before it is executed — so the middle layer stays transparent, not a black box.</p>
       </div>
     </div>
   </section>
@@ -226,55 +226,55 @@ html.js-loaded .faq-item:not(:hover){opacity:1 !important;transform:none !import
     <p class="eyebrow">About Us</p>
     <h2 class="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Built by a builder, for builders and traders.</h2>
     <div class="mt-10 max-w-3xl">
-      <p class="leading-7 text-[#687487]">MerkleFi started from a simple frustration: doing DeFi takes too many transactions, too many signatures, and too many chances to make a mistake.</p>
-      <p class="mt-4 leading-7 text-[#687487]">So we built the tool we wanted to use ourselves. A bundler that treats a whole workflow as one transaction, not five separate ones. Then we kept going: token launch, distribution, stablecoin gas payments, and vaults. No VC, no hype. Just a protocol focused on making execution faster, cheaper, and safer.</p>
+      <p class="leading-7 text-[#9BA3AF]">MerkleFi started from a simple frustration: doing DeFi takes too many transactions, too many signatures, and too many chances to make a mistake.</p>
+      <p class="mt-4 leading-7 text-[#9BA3AF]">So we built the tool we wanted to use ourselves. A bundler that treats a whole workflow as one transaction, not five separate ones. Then we kept going: token launch, distribution, stablecoin gas payments, and vaults. No VC, no hype. Just a protocol focused on making execution faster, cheaper, and safer.</p>
       <ul class="mt-6 grid gap-3 text-sm font-semibold">
-        <li class="flex items-start gap-2"><span class="text-[#2561E5]">✓</span> Bootstrapped and independent</li>
-        <li class="flex items-start gap-2"><span class="text-[#2561E5]">✓</span> Built on Arbitrum, for Arbitrum users first</li>
-        <li class="flex items-start gap-2"><span class="text-[#2561E5]">✓</span> Real on-chain execution, no dummy data</li>
-        <li class="flex items-start gap-2"><span class="text-[#2561E5]">✓</span> Designed for both crypto and tokenized stocks</li>
+        <li class="flex items-start gap-2"><span class="text-[#2EA8FF]">✓</span> Bootstrapped and independent</li>
+        <li class="flex items-start gap-2"><span class="text-[#2EA8FF]">✓</span> Built on Arbitrum, for Arbitrum users first</li>
+        <li class="flex items-start gap-2"><span class="text-[#2EA8FF]">✓</span> Real on-chain execution, no dummy data</li>
+        <li class="flex items-start gap-2"><span class="text-[#2EA8FF]">✓</span> Designed for both crypto and tokenized stocks</li>
       </ul>
     </div>
   </section>
   <section id="faq" class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
     <p class="eyebrow">FAQ</p>
     <h2 class="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Frequently asked questions</h2>
-    <p class="mt-4 max-w-2xl leading-7 text-[#687487]">Everything you need to know before your first bundle.</p>
+    <p class="mt-4 max-w-2xl leading-7 text-[#9BA3AF]">Everything you need to know before your first bundle.</p>
     <div class="mt-10 grid max-w-3xl gap-3">
-      <details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Is MerkleFi just a bundler?</summary><p class="mt-3 leading-6 text-[#687487]">No. Bundler is the core, but MerkleFi also has Create Token inside the bundler, Coin Manager, Batch Sender, Paymaster, Vault Finder, and an SDK. It is a full execution platform, not a single tool.</p></details>
-      <details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What is a bundle?</summary><p class="mt-3 leading-6 text-[#687487]">A bundle is a group of up to 5 actions executed in one transaction. For example: swap WETH to USDC, then USDC to NVDAx, then send NVDAx to a friend. One transaction for the whole bundle. First-time wallet delegation or token approvals, when needed, are separate.</p></details>
-      <details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What does Atomic mean?</summary><p class="mt-3 leading-6 text-[#687487]">Atomic means all-or-nothing. If one action fails, the whole bundle reverts and nothing executes. If Atomic is off, the actions that succeed will still execute even if one fails.</p></details>
-      <details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Do I need ETH for gas?</summary><p class="mt-3 leading-6 text-[#687487]">Normally yes. But after upgrading your wallet once with EIP-7702, Paymaster lets you pay gas in USDC instead. You keep the same address and can revoke the upgrade anytime. The paymaster fronts ETH for gas and charges a 7% markup in USDC.</p></details>
-      <details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Which tokens can I swap?</summary><p class="mt-3 leading-6 text-[#687487]">Any token with a pool on supported DEXes. Tokens outside the default list can be imported by contract address. That includes ETH, WETH, USDC, and tokenized stocks like NVDAx, SPYx, and TSLAx.</p></details>
-      <details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What is Create Pool? Does it need an amount?</summary><p class="mt-3 leading-6 text-[#687487]">No. Create Pool only creates an empty pool with a fee tier and an initial price. To add funds, add an Add Liquidity action right after it in the same bundle.</p></details>
-      <details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What fees does MerkleFi charge?</summary><p class="mt-3 leading-6 text-[#687487]">A small TIP per bundle. Token creation has a fixed factory fee to prevent spam, and Paymaster adds a 7% markup on gas when you use it. All costs are shown in Bundle Preview before you execute.</p></details>
-      <details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Which network is supported?</summary><p class="mt-3 leading-6 text-[#687487]">Arbitrum Sepolia for testing today. Arbitrum One and Robinhood Chain are next.</p></details>
-      <details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Is MerkleFi audited?</summary><p class="mt-3 leading-6 text-[#687487]">Not yet. MerkleFi is in active development on testnet. Always test with small amounts first and never use funds you cannot afford to lose.</p></details>
-<details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Is MerkleFi custodial?</summary><p class="mt-3 leading-6 text-[#687487]">No. MerkleFi never holds your funds or your private key. If you create a local wallet, the key is generated and stored in your own browser, so back it up: clearing your browser data without a backup means losing access to that wallet. If you connect an external wallet, it stays in control of every signature.</p></details>
-<details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What does wallet delegation do?</summary><p class="mt-3 leading-6 text-[#687487]">Delegation lets your existing wallet use MerkleFi smart account logic through EIP-7702, so Paymaster can front your gas and collect repayment in USDC. It does not transfer ownership of your wallet or your funds to MerkleFi, and it can be revoked by clearing the delegation from a wallet that supports it.</p></details>
-<details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Are the tokens on Arbitrum Sepolia real?</summary><p class="mt-3 leading-6 text-[#687487]">No. MerkleFi is live on Arbitrum Sepolia testnet today, so the ETH, USDC, and tokenized stocks you see there are test tokens with no monetary value. Never send mainnet assets to a testnet address expecting to use them here.</p></details>
-<details class="faq-item rounded-2xl border border-[#E2E4E8] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What happens to fees if my bundle fails?</summary><p class="mt-3 leading-6 text-[#687487]">TIP is only charged when a bundle executes. The factory fee only applies if token creation actually executes, so with Atomic on, a reverted bundle does not charge it. With Atomic off, successful actions still execute and carry their applicable fees. Network gas for a transaction that lands on-chain may still be paid, and Paymaster markup applies when Paymaster pays that gas.</p></details>
+      <details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Is MerkleFi just a bundler?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">No. Bundler is the core, but MerkleFi also has Create Token inside the bundler, Coin Manager, Batch Sender, Paymaster, Vault Finder, and an SDK. It is a full execution platform, not a single tool.</p></details>
+      <details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What is a bundle?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">A bundle is a group of up to 5 actions executed in one transaction. For example: swap WETH to USDC, then USDC to NVDAx, then send NVDAx to a friend. One transaction for the whole bundle. First-time wallet delegation or token approvals, when needed, are separate.</p></details>
+      <details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What does Atomic mean?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">Atomic means all-or-nothing. If one action fails, the whole bundle reverts and nothing executes. If Atomic is off, the actions that succeed will still execute even if one fails.</p></details>
+      <details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Do I need ETH for gas?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">Normally yes. But after upgrading your wallet once with EIP-7702, Paymaster lets you pay gas in USDC instead. You keep the same address and can revoke the upgrade anytime. The paymaster fronts ETH for gas and charges a 7% markup in USDC.</p></details>
+      <details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Which tokens can I swap?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">Any token with a pool on supported DEXes. Tokens outside the default list can be imported by contract address. That includes ETH, WETH, USDC, and tokenized stocks like NVDAx, SPYx, and TSLAx.</p></details>
+      <details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What is Create Pool? Does it need an amount?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">No. Create Pool only creates an empty pool with a fee tier and an initial price. To add funds, add an Add Liquidity action right after it in the same bundle.</p></details>
+      <details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What fees does MerkleFi charge?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">A small TIP per bundle. Token creation has a fixed factory fee to prevent spam, and Paymaster adds a 7% markup on gas when you use it. All costs are shown in Bundle Preview before you execute.</p></details>
+      <details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Which network is supported?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">Arbitrum Sepolia for testing today. Arbitrum One and Robinhood Chain are next.</p></details>
+      <details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Is MerkleFi audited?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">Not yet. MerkleFi is in active development on testnet. Always test with small amounts first and never use funds you cannot afford to lose.</p></details>
+<details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Is MerkleFi custodial?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">No. MerkleFi never holds your funds or your private key. If you create a local wallet, the key is generated and stored in your own browser, so back it up: clearing your browser data without a backup means losing access to that wallet. If you connect an external wallet, it stays in control of every signature.</p></details>
+<details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What does wallet delegation do?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">Delegation lets your existing wallet use MerkleFi smart account logic through EIP-7702, so Paymaster can front your gas and collect repayment in USDC. It does not transfer ownership of your wallet or your funds to MerkleFi, and it can be revoked by clearing the delegation from a wallet that supports it.</p></details>
+<details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">Are the tokens on Arbitrum Sepolia real?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">No. MerkleFi is live on Arbitrum Sepolia testnet today, so the ETH, USDC, and tokenized stocks you see there are test tokens with no monetary value. Never send mainnet assets to a testnet address expecting to use them here.</p></details>
+<details class="faq-item rounded-2xl border border-[#1E2023] bg-white px-5 py-4"><summary class="flex items-center justify-between gap-4 font-extrabold">What happens to fees if my bundle fails?</summary><p class="mt-3 leading-6 text-[#9BA3AF]">TIP is only charged when a bundle executes. The factory fee only applies if token creation actually executes, so with Atomic on, a reverted bundle does not charge it. With Atomic off, successful actions still execute and carry their applicable fees. Network gas for a transaction that lands on-chain may still be paid, and Paymaster markup applies when Paymaster pays that gas.</p></details>
     </div>
   </section>
   <section id="cta" class="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-    <div class="relative overflow-hidden rounded- bg-[#0F2340] px-6 py-12 text-white sm:px-10 sm:py-16">
+    <div class="relative overflow-hidden rounded- bg-[#F5F7FA] px-6 py-12 text-white sm:px-10 sm:py-16">
       <div class="pointer-events-none absolute right-8 top-8 text-5xl text-white/20">+</div>
       <p class="text-sm font-bold uppercase tracking-[.18em] text-[#8fb0ff]">Get started</p>
       <h2 class="mt-4 max-w-2xl text-[clamp(2rem,5vw,3.5rem)] font-extrabold leading-[1.05]">Build on MerkleFi.<br>Execute with confidence.</h2>
       <p class="mt-5 max-w-xl leading-7 text-white/70">Live on Arbitrum Sepolia testnet. Built for Arbitrum One + Robinhood Chain.</p>
       <p class="mt-2 max-w-xl text-sm font-bold leading-6 text-white/80">Preview — Simulate — Execute.</p>
       <p class="mt-2 max-w-xl text-sm leading-6 text-white/60">Always verify official links before connecting a wallet.</p>
-      <a href="/bundler" class="btn sheen mt-8 inline-flex rounded-full bg-[#2561E5] px-6 py-3.5 font-bold text-white">Launch App <span class="ml-2">→</span></a>
+      <a href="/bundler" class="btn sheen mt-8 inline-flex rounded-full bg-[#2EA8FF] px-6 py-3.5 font-bold text-white">Launch App <span class="ml-2">→</span></a>
     </div>
   </section>
 </main>
-<footer class="border-t border-[#E2E4E8] bg-white">
+<footer class="border-t border-[#1E2023] bg-white">
   <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-    <div><p class="text-lg font-extrabold tracking-[0.18em]">MERKLE<span class="text-[#2561E5]">FI</span></p><p class="mt-2 text-sm text-[#687487]">© MERKLEFI. All rights reserved.</p></div>
-    <div class="text-sm"><p class="text-xs font-bold uppercase tracking-wider text-[#687487]">Contracts · Arbitrum Sepolia</p><div class="mt-2 flex flex-col gap-1"><a href="https://sepolia.arbiscan.io/address/0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#0F2340] hover:text-[#2561E5]">MerkleBundler <span class="font-normal text-[#687487]">0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565</span></a><a href="https://sepolia.arbiscan.io/address/0xC2F679445aa4d950959455B36a490872A4Dbd0d7#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#0F2340] hover:text-[#2561E5]">TokenFactory <span class="font-normal text-[#687487]">0xC2F679445aa4d950959455B36a490872A4Dbd0d7</span></a><a href="https://sepolia.arbiscan.io/address/0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#0F2340] hover:text-[#2561E5]">Paymaster <span class="font-normal text-[#687487]">0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735</span></a><a href="https://sepolia.arbiscan.io/address/0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#0F2340] hover:text-[#2561E5]">Treasury <span class="font-normal text-[#687487]">0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426</span></a></div></div><div class="flex flex-wrap items-center gap-2">
-      <a href="https://x.com/MerkleFI" target="_blank" rel="noopener noreferrer" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" /></svg></a>
-      <a href="https://github.com/merklefi-dev" target="_blank" rel="noopener noreferrer" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#E2E4E8] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /><path d="M7 9.5c-1 0.5-1.5 1-1.5 2" /></svg></a>
-      <span title="Discord link coming soon" class="inline-flex h-11 w-11 cursor-not-allowed items-center justify-center rounded-full border border-[#E2E4E8] bg-white opacity-60"><svg class="icon" viewBox="0 0 24 24"><line x1="6" y1="11" x2="10" y2="11" /><line x1="8" y1="9" x2="8" y2="13" /><line x1="15" y1="12" x2="15.01" y2="12" /><line x1="18" y1="10" x2="18.01" y2="10" /><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" /></svg></span>
+    <div><p class="text-lg font-extrabold tracking-[0.18em]">MERKLE<span class="text-[#2EA8FF]">FI</span></p><p class="mt-2 text-sm text-[#9BA3AF]">© MERKLEFI. All rights reserved.</p></div>
+    <div class="text-sm"><p class="text-xs font-bold uppercase tracking-wider text-[#9BA3AF]">Contracts · Arbitrum Sepolia</p><div class="mt-2 flex flex-col gap-1"><a href="https://sepolia.arbiscan.io/address/0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#2EA8FF]">MerkleBundler <span class="font-normal text-[#9BA3AF]">0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565</span></a><a href="https://sepolia.arbiscan.io/address/0xC2F679445aa4d950959455B36a490872A4Dbd0d7#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#2EA8FF]">TokenFactory <span class="font-normal text-[#9BA3AF]">0xC2F679445aa4d950959455B36a490872A4Dbd0d7</span></a><a href="https://sepolia.arbiscan.io/address/0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#2EA8FF]">Paymaster <span class="font-normal text-[#9BA3AF]">0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735</span></a><a href="https://sepolia.arbiscan.io/address/0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#2EA8FF]">Treasury <span class="font-normal text-[#9BA3AF]">0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426</span></a></div></div><div class="flex flex-wrap items-center gap-2">
+      <a href="https://x.com/MerkleFI" target="_blank" rel="noopener noreferrer" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" /></svg></a>
+      <a href="https://github.com/merklefi-dev" target="_blank" rel="noopener noreferrer" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /><path d="M7 9.5c-1 0.5-1.5 1-1.5 2" /></svg></a>
+      <span title="Discord link coming soon" class="inline-flex h-11 w-11 cursor-not-allowed items-center justify-center rounded-full border border-[#1E2023] bg-white opacity-60"><svg class="icon" viewBox="0 0 24 24"><line x1="6" y1="11" x2="10" y2="11" /><line x1="8" y1="9" x2="8" y2="13" /><line x1="15" y1="12" x2="15.01" y2="12" /><line x1="18" y1="10" x2="18.01" y2="10" /><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" /></svg></span>
     </div>
   </div>
 </footer>
@@ -292,7 +292,7 @@ window.addEventListener("scroll", () => {
     raf = 0;
     const max = document.documentElement.scrollHeight - window.innerHeight;
     document.getElementById("progress").style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0) + "%";
-    document.getElementById("header").style.boxShadow = window.scrollY > 12 ? "0 8px 24px rgba(15,35,64,.06)" : "none";
+    document.getElementById("header").style.boxShadow = window.scrollY > 12 ? "0 8px 24px rgba(0,0,0,.06)" : "none";
   });
 }, { passive: true });
 document.querySelectorAll('main section article, main section details, main section h2, main section .eyebrow').forEach(function(el){ if(!el.classList.contains('hero-fade') && !el.classList.contains('cascade-child') && !el.classList.contains('fade-card')) el.classList.add('cascade-child'); });
@@ -373,12 +373,12 @@ document.querySelectorAll('footer a[href*="sepolia.arbiscan.io/address/"]').forE
   btn.type = 'button';
   btn.title = 'Copy address';
   btn.innerHTML = copyIcon;
-  btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;padding:4px;color:#687487;cursor:pointer;flex-shrink:0';
+  btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;padding:4px;color:#9BA3AF;cursor:pointer;flex-shrink:0';
   btn.addEventListener('click', function () {
     navigator.clipboard.writeText(m[1]).then(function () {
       btn.innerHTML = checkIcon;
-      btn.style.color = '#2561E5';
-      setTimeout(function () { btn.innerHTML = copyIcon; btn.style.color = '#687487'; }, 1200);
+      btn.style.color = '#2EA8FF';
+      setTimeout(function () { btn.innerHTML = copyIcon; btn.style.color = '#9BA3AF'; }, 1200);
     });
   });
   var row = document.createElement('span');
@@ -436,8 +436,130 @@ document.addEventListener("click", function (e) {
 });
 if (location.hash) history.replaceState(null, "", location.pathname);
 </script>
-</body>
+<style>/* mf-topo */
+
+#mf-topo{position:fixed;inset:0;z-index:-1;pointer-events:none;width:100%;height:100%}
+</style>
+<canvas id="mf-topo"></canvas>
+<script>
+(function(){
+  var cv=document.getElementById('mf-topo');
+  var gl=cv.getContext('webgl');
+  if(!gl)return;
+  var vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  var fs=[
+  'precision highp float;',
+  'uniform vec2 uRes;uniform float uTime;uniform float uScroll;uniform vec2 uMouse;',
+  'float hash(vec2 v){vec3 q=fract(vec3(v.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}',
+  'float noise(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.0-2.0*f);',
+  ' return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}',
+  'float fbm(vec2 v){float s=0.0,a=0.5;for(int i=0;i<3;i++){s+=a*noise(v);v*=2.03;a*=0.5;}return s;}',
+  'void main(){',
+  ' vec2 uv=gl_FragCoord.xy/uRes.y;',
+  ' vec2 m=uMouse; m.x*=uRes.x/uRes.y;',
+  ' vec2 p=uv*1.6+vec2(uTime*0.045,uScroll*1.4-uTime*0.028);',
+  ' float h=fbm(p);',
+  ' float d=distance(uv,m);',
+  ' h+=exp(-d*d*5.0)*0.30;',
+  ' h+=smoothstep(0.4,1.5,uv.x)*0.18;',
+  ' float lv=h*16.0;',
+  ' float fr=fract(lv);',
+  ' float dd=min(fr,1.0-fr);',
+  ' float line=1.0-smoothstep(0.008,0.095,dd);',
+  ' float major=1.0-smoothstep(0.01,0.05,min(fract(lv/4.0),1.0-fract(lv/4.0)));',
+  ' vec3 col=vec3(0.012,0.02,0.035);',
+  ' float g=fract(h*0.85+uv.x*0.10+uTime*0.008);vec3 lineCol=mix(vec3(0.12,0.34,1.00),vec3(0.10,0.78,0.95),smoothstep(0.0,0.38,g));lineCol=mix(lineCol,vec3(0.22,0.95,0.72),smoothstep(0.38,0.68,g));lineCol=mix(lineCol,vec3(0.55,0.36,1.00),smoothstep(0.68,1.0,g));lineCol=mix(vec3(0.55,0.62,0.72),lineCol,0.72);',
+  ' col+=lineCol*line*(0.16+0.30*h);',
+  ' col+=vec3(0.18,0.66,1.0)*major*0.10;',
+  ' col+=vec3(0.10,0.45,1.0)*exp(-d*d*4.0)*0.06;',
+  ' float shade=smoothstep(0.02,0.65,gl_FragCoord.x/uRes.x);',
+  ' col*=0.35+0.65*shade;col*=1.0-0.42*smoothstep(0.0,0.18,uScroll);',
+  ' gl_FragColor=vec4(col,1.0);',
+  '}'].join('\n');
+  function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}
+  var pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(pr);gl.useProgram(pr);
+  var buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  var loc=gl.getAttribLocation(pr,'p');
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  var uRes=gl.getUniformLocation(pr,'uRes'),uTime=gl.getUniformLocation(pr,'uTime'),
+      uScroll=gl.getUniformLocation(pr,'uScroll'),uMouse=gl.getUniformLocation(pr,'uMouse');
+  var mx=0.75,my=0.65,tmx=0.75,tmy=0.65;
+  
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function draw(t){
+    var dpr=Math.min(1,window.devicePixelRatio||1);
+    var w=Math.floor(window.innerWidth*dpr),h=Math.floor(window.innerHeight*dpr);
+    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}
+    mx+=(tmx-mx)*0.05;my+=(tmy-my)*0.05;
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    var p=max>0?Math.min(1,window.scrollY/max):0;
+    gl.uniform2f(uRes,w,h);
+    gl.uniform1f(uTime,reduced?0:t*0.001);
+    gl.uniform1f(uScroll,p);
+    gl.uniform2f(uMouse,mx,my);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    if(!reduced)requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script><style>/* mf-glass */
+.mf-tool-item{background:rgba(8,12,18,.58)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+section p,section li{text-shadow:0 1px 14px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.9)}
+</style><style>/* mf-glass-all */
+div[class*="card"],div[class*="box"],div[class*="panel"],div[class*="item"],div[class*="stat"],div[class*="feature"],div[class*="tool"]{
+background:rgba(8,12,18,.58)!important;
+backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+</style><style>/* mf-glass2 */
+.card,article[class*="card"],section div.bg-white{
+background:rgba(8,12,18,.58)!important;
+backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card-icon{background:rgba(20,28,40,.65)!important}
+</style><style>/* mf-topo-opacity */
+#mf-topo{opacity:.65}
+</style><style>/* mf-glass3 */
+section div[class*="bg-"]{
+background:rgba(8,12,18,.58)!important;
+backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+</style><style>/* mf-hover */
+.card,.mf-tool-item{transition:transform .25s ease,background .25s ease,border-color .25s ease,box-shadow .25s ease}
+.card:hover,.mf-tool-item:hover{
+background:rgba(18,30,48,.74)!important;
+border-color:rgba(46,168,255,.55)!important;
+transform:translateY(-3px);
+box-shadow:0 12px 34px rgba(0,0,0,.45),0 0 0 1px rgba(46,168,255,.18),0 8px 28px rgba(46,168,255,.12)}
+.card:hover .card-icon{border-color:rgba(46,168,255,.6)!important;background:rgba(24,44,72,.8)!important}
+</style><style>/* mf-faq-glass */
+details,[class*="faq"]{
+background:rgba(8,12,18,.58)!important;
+backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+transition:background .25s ease,border-color .25s ease}
+details:hover,[class*="faq"]:hover{
+background:rgba(18,30,48,.74)!important;
+border-color:rgba(46,168,255,.45)!important}
+</style><style>/* mf-dropdown */
+header div[class*="bg-"],header [class*="menu"],header [class*="dropdown"],nav div[class*="bg-"]{
+background:rgba(8,12,18,.86)!important;
+backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+border:1px solid rgba(255,255,255,.09)!important}
+header .mf-tool-item,nav .mf-tool-item{
+background:transparent!important;backdrop-filter:none;box-shadow:none;transform:none}
+header .mf-tool-item:hover,nav .mf-tool-item:hover{
+background:rgba(46,168,255,.10)!important;box-shadow:none;transform:none}
+</style><style>/* mf-inline-white */
+div[style*="background:#fff"],div[style*="background: #fff"],div[style*="background:#ffffff"],div[style*="background:white"]{
+background:rgba(8,12,18,.88)!important;
+backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+border:1px solid rgba(255,255,255,.09)!important;
+box-shadow:0 32px 64px rgba(0,0,0,.55)!important}
+</style></body>
 </html>
+
+
 
 
 

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 "use client";
 
 declare global {
@@ -1509,7 +1509,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
               <div style={{ padding: "16px 14px", textAlign: "center" }}>
                 <div style={{ color: "#9BA3AF", fontSize: 13, marginBottom: 10 }}>Coin not found in your wallet.</div>
                 {ethers.isAddress(pickerQuery.trim()) ? (
-                  <button type="button" onClick={() => { const q = pickerQuery.trim(); setOpenPicker(null); setPickerQuery(""); importToken({ id: action.id, field }, q); }} style={{ padding: "10px 18px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "transparent", cursor: "pointer", fontFamily: FONT, fontWeight: 800, fontSize: 14 }}>Import {pickerQuery.trim().slice(0, 6)}...{pickerQuery.trim().slice(-4)}</button>
+                  <button type="button" onClick={() => { const q = pickerQuery.trim(); setOpenPicker(null); setPickerQuery(""); importToken({ id: action.id, field }, q); }} style={{ padding: "10px 18px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#FFFFFF", cursor: "pointer", fontFamily: FONT, fontWeight: 800, fontSize: 14 }}>Import {pickerQuery.trim().slice(0, 6)}...{pickerQuery.trim().slice(-4)}</button>
                 ) : (
                   <button type="button" onClick={() => pick("__CUSTOM__")} style={{ padding: "10px 18px", borderRadius: 999, border: "1px solid #2EA8FF", background: "#0D0E10", color: "#2EA8FF", cursor: "pointer", fontFamily: FONT, fontWeight: 800, fontSize: 14 }}>+ Import by address</button>
                 )}
@@ -1603,7 +1603,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
 
 {wallet && showPortfolio && (
           <div style={{ ...CARD_STYLE, marginTop: 8, padding: 20 }}>
-            <div onClick={() => setOpenActionId((openActionId === action.id || (openActionId === null && idx === actions.length - 1)) ? -1 : action.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
               <div>
                 <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.1em", color: "#9BA3AF" }}>PORTFOLIO</div>
                 <div style={{ fontSize: 13, color: "#9BA3AF", marginTop: 3, fontWeight: 600 }}>{wallet.slice(0, 6)}...{wallet.slice(-4)}</div>
@@ -1892,7 +1892,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                   <input type="checkbox" checked={!!action.mintable} onChange={(e) => updateAction(action.id, { mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2EA8FF" }} /> Mintable (owner can create more supply later)
                 </label>
                 {action.mintable && <div style={{ fontSize: 12, color: "#B45309", marginTop: 6, lineHeight: 1.55 }}>Buyers can see this on-chain. Mintable tokens are usually trusted less than fixed supply.</div>}
-                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid #1E2023", background: "#F8F9FB", color: "#F5F7FA", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "â–´" : "â–¾"}</span></button>
+                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid #1E2023", background: "#F8F9FB", color: "#F5F7FA", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "Ã¢â€“Â´" : "Ã¢â€“Â¾"}</span></button>
                 {action.advOpen && (
                   <div style={{ marginTop: 12, padding: 18, borderRadius: 16, border: "1px solid #1E2023", background: "#F8F9FB" }}>
                     <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "#F5F7FA" }}>
@@ -1907,7 +1907,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                       <input value={action.launchAmount || ""} inputMode="decimal" onChange={(e) => updateAction(action.id, { launchAmount: e.target.value.replace(/[^0-9.]/g, "") })} placeholder={action.launchPair === "USDC" ? "1000" : "0.1"} style={INPUT_STYLE} />
                       <label style={LABEL_STYLE}>Pool Fee</label>
                       <select value={action.launchFee || "10000"} onChange={(e) => updateAction(action.id, { launchFee: e.target.value })} style={INPUT_STYLE}><option value="500">0.05%</option><option value="3000">0.3%</option><option value="10000">1%</option></select>
-                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 10, lineHeight: 1.6 }}>Initial market cap ≈ <span style={{ fontWeight: 800, color: "#F5F7FA" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
+                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 10, lineHeight: 1.6 }}>Initial market cap â‰ˆ <span style={{ fontWeight: 800, color: "#F5F7FA" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
                     </>)}
                   </div>
                 )}
@@ -1918,7 +1918,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
         ))}
 
         </div><div>{actions.length === 0 && !txHash && status && (<div style={{ marginTop: 24, padding: "14px 18px", borderRadius: 16, background: "#0D0E10", border: "1px solid #1E2023", color: "#C7CDD6", fontSize: 13.5, fontWeight: 600, wordBreak: "break-all" }}>{status}</div>)}{"\n        "}{(actions.length > 0 || txHash) && (<div style={{ position: "sticky", top: 24, marginTop: 24, padding: 20, borderRadius: 16, background: "#0D0E10", color: "#F5F7FA", border: "1px solid #26282C", boxShadow: "none" }}>
-          <div onClick={() => setOpenActionId((openActionId === action.id || (openActionId === null && idx === actions.length - 1)) ? -1 : action.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}><div style={{ fontWeight: 800, fontSize: 20 }}>Bundle Preview</div><span style={{ padding: "6px 12px", borderRadius: 999, background: "rgba(255,255,255,0.1)", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em" }}>{actions.length}/5 ACTIONS</span></div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}><div style={{ fontWeight: 800, fontSize: 20 }}>Bundle Preview</div><span style={{ padding: "6px 12px", borderRadius: 999, background: "rgba(255,255,255,0.1)", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em" }}>{actions.length}/5 ACTIONS</span></div>
           {actions.length === 0 && <div style={{ fontSize: 14, color: "#9BA3AF", marginTop: 10 }}>No actions yet. Add an action above to start building your bundle.</div>}
           {actions.map((a, i) => (
             <div key={a.id} style={{ fontSize: 14, padding: "10px 2px", borderTop: "1px solid #1E2023" }}>{previewLine(a, i)}</div>
@@ -1946,7 +1946,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
           {accountMode === "LOCAL" && wallet && delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", color: "#9BA3AF", lineHeight: 1.6 }}><span style={{ fontWeight: 800, color: "#E6ECF5" }}>Upgraded - Smart Wallet</span> Gas is paid in USDC through the paymaster.</div>}
           <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
             <button onClick={() => executeBundle(true)} style={{ flex: 1, background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.35)", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 15 }}>Simulate</button>
-            <button onClick={() => executeBundle(false)} style={{ flex: 2, background: "#050506", color: "#050506", border: "none", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 16, boxShadow: "0 12px 28px rgba(46,168,255,0.45)" }}>Execute Bundle</button>
+            <button onClick={() => executeBundle(false)} style={{ flex: 2, background: "#2EA8FF", color: "#FFFFFF", border: "none", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 16, boxShadow: "0 12px 28px rgba(46,168,255,0.45)" }}>Execute Bundle</button>
           </div>
           {accountMode === "SMART" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(46,168,255,0.12)", border: "1px solid rgba(46,168,255,0.35)", color: "#E6ECF5", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Pay gas in USDC with a Merkle local wallet</div><div>External wallets cannot delegate to MerkleFi yet, so USDC gas is available through the Merkle local wallet. With this wallet, use EOA mode and pay gas in ETH.</div><button onClick={async () => { const rpcProvider = makeProvider(); const code = await rpcProvider.getCode(wallet); const impl = code.startsWith("0xef0100") ? "0x" + code.slice(8) : ""; setDelegatedImpl(impl); setStatus(impl ? "This wallet is delegated, but not to MerkleFi. USDC gas needs a Merkle local wallet." : "This wallet is not delegated. Use EOA mode here, or switch to a Merkle local wallet for USDC gas."); }} style={{ marginTop: 10, background: "#2EA8FF", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Check again</button></div>}
           {status && <div style={{ marginTop: 16, fontSize: 13, wordBreak: "break-all", padding: "12px 14px", borderRadius: 14, background: "rgba(255,255,255,0.06)", color: "#E6ECF5", lineHeight: 1.55 }}>{status}</div>}

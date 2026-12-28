@@ -64,7 +64,7 @@ const SECTIONS: Section[] = [
     ]},
     { p: "Chunking keeps each transaction inside block gas limits, so a distribution to thousands of wallets becomes a handful of transactions instead of thousands. Each chunk is confirmed before the next, so you always know exactly how far the distribution got." },
     { h: "Pricing", p: "Batch Sender charges a protocol fee of 0.000005 ETH per recipient, with no free tier. Sending to 50 addresses costs 0.00025 ETH in protocol fee, sending to 1,000 costs 0.005 ETH, plus network gas per chunk. The fee is paid in ETH even when you are sending a token, and the full estimate, gas plus protocol fee, is shown before you confirm." },
-    { p: "Batch Sender lives outside the bundle contract on purpose: distributions are their own flow, separate from the 5-action bundle limit." },
+    { p: "Batch Sender lives outside the bundle contract on purpose: distributions are their own flow, separate from the 7-action bundle limit." },
   ]},
   { id: "coin-creator", group: "Coin Creator & Manager", title: "Coin Creator", blocks: [
     { p: "Coin Creator is the Create Token action inside the bundler, so a launch is one bundle: Create Token is required, Create Pool and Add Liquidity are optional actions in the same transaction." },
@@ -229,7 +229,7 @@ const SECTIONS: Section[] = [
     { h: "Is MerkleFi custodial?", p: "No. Assets stay in your wallet and every bundle is signed by you. The paymaster only fronts gas for bundles you signed." },
     { h: "What happens if a bundle fails?", p: "Simulation catches failing bundles before sending. If a bundle still fails on-chain, TIP is zero. With Atomic on, nothing executes; with Atomic off, successful actions still land." },
     { h: "Do I need ETH for gas?", p: "Not with a Merkle local wallet: gas is paid in USDC through the paymaster, plus a 7% markup on the gas only, never on your bundle value. With an external wallet, gas is paid in ETH in EOA mode." },
-    { h: "How many actions per bundle?", p: "Up to 5. For distributions to many wallets, use Batch Sender, which chunks up to 1,000 recipients per transaction." },
+    { h: "How many actions per bundle?", p: "Up to 7. For distributions to many wallets, use Batch Sender, which chunks up to 1,000 recipients per transaction." },
     { h: "Which DEXes are supported?", p: "Uniswap V3, Camelot V3, Camelot V2, PancakeSwap V3, and SushiSwap V3, across all fee tiers." },
     { h: "Does MerkleFi see my vanity wallet private key?", p: "No. Vanity generation runs entirely in your browser, and the private key is created on your device. Back it up as soon as your address is found. If you lose it, nobody can recover the wallet, including us." },
     { h: "Can I reuse a vanity credit?", p: "No. A credit covers one wallet at one pattern length. It is reserved when grinding starts and consumed when your address is found. Patterns up to 4 characters are always free." },
@@ -317,6 +317,7 @@ export default function DocsPage() {
     </div>
   );
 }
+
 
 
 

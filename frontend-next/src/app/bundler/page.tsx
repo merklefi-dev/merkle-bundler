@@ -1672,7 +1672,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
       <div style={CONTAINER}>
         <div style={{ padding: "36px 0 8px" }}>
           <h1 style={HERO_TITLE}>Build Your Bundle.<br />Execute in <span style={{ color: "#2EA8FF" }}>One Transaction.</span></h1>
-          <p style={HERO_DESC}>Compose up to five on-chain actions into a single bundled transaction. Configure atomic execution and settle gas fees in native ETH or stablecoins via paymaster.</p>
+          <p style={HERO_DESC}>Compose up to seven on-chain actions into a single bundled transaction. Configure atomic execution and settle gas fees in native ETH or stablecoins via paymaster.</p>
 
         </div>
 
@@ -1725,7 +1725,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
           <>
         <div className={(actions.length > 0 || txHash) ? "mf-bundler-layout" : "mf-bundler-layout mf-bundler-single"}><div><div style={{ marginTop: 0 }}>
           <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 4, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span>Add Action ({actions.length}/5)</span>
+            <span>Add Action ({actions.length}/7)</span>
             {actions.length > 0 && <button onClick={clearActions} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#FF5C5C", fontWeight: 700, fontSize: 14, fontFamily: FONT }}>Clear All</button>}
           </div>
           <p style={{ color: "#9BA3AF", fontSize: 14, margin: "0 0 12px" }}>Pick an action to add it to your bundle.</p>
@@ -2043,6 +2043,8 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
     </div>
   );
 }
+
+
 
 
 

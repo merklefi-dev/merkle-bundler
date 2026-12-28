@@ -7,7 +7,7 @@ type Section = { id: string; group: string; title: string; blocks: Block[] };
 
 const SECTIONS: Section[] = [
   { id: "what-is-merklefi", group: "Getting Started", title: "What is MerkleFi", blocks: [
-    { p: "MerkleFi is an execution layer for on-chain transactions. Instead of sending one transaction per step, approving, swapping, sending, wrapping, each with its own signature and gas fee, you compose up to 5 actions into a single bundle and execute them in one transaction with one signature." },
+    { p: "MerkleFi is an execution layer for on-chain transactions. Instead of sending one transaction per step, approving, swapping, sending, wrapping, each with its own signature and gas fee, you compose up to 7 actions into a single bundle and execute them in one transaction with one signature." },
     { p: "It covers the full lifecycle of a token and a user in one flow: create a token, provide liquidity by creating its pool and adding funds, distribute it to hundreds of wallets, let users trade it alongside crypto and tokenized stocks, and earn yield on it through external vaults." },
     { p: "MerkleFi is non-custodial. Your assets stay in your wallet, every bundle is signed by you, and the contracts only execute exactly the actions you approved in that bundle." },
     { h: "Who it is for", list: [
@@ -27,12 +27,12 @@ const SECTIONS: Section[] = [
     { h: "Approvals", p: "When an action spends an ERC-20 token, the bundler needs an allowance. MerkleFi checks your existing allowance first and only asks for approval when it is missing, so repeat bundles usually need just the one execution signature." },
   ]},
   { id: "bundler", group: "Bundler", title: "Bundle Builder", blocks: [
-    { p: "The Bundle Builder is the core of MerkleFi. Pick actions from the Add Action grid, configure each action card, arrange the order, then Preview, Simulate, and Execute. A bundle holds a maximum of 5 actions; for more, split into two bundles." },
+    { p: "The Bundle Builder is the core of MerkleFi. Pick actions from the Add Action grid, configure each action card, arrange the order, then Preview, Simulate, and Execute. A bundle holds a maximum of 7 actions; for more, split into two bundles." },
     { h: "Building a bundle, step by step", list: [
       "Connect your wallet. Balances load automatically.",
       "Click an action in the Add Action grid to add its card to the bundle.",
       "Fill in the card: token, amount, recipient, route. Use the percentage buttons for 25%, 50%, 75%, or MAX of your balance.",
-      "Repeat until your bundle is complete, up to 5 actions.",
+      "Repeat until your bundle is complete, up to 7 actions.",
       "Choose Atomic on or off, check the preview and estimated cost.",
       "Simulate to validate, then Execute and sign once.",
     ]},
@@ -156,7 +156,7 @@ const SECTIONS: Section[] = [
   ]},
   { id: "contracts", group: "Fees & Contracts", title: "Contract Addresses", blocks: [
     { p: "Arbitrum Sepolia (chain ID 421614):", list: [
-      "MerkleBundler: 0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565",
+      "MerkleBundler: 0x505ecdb9cbF078BD9C98cc13eEA7f67d67090220",
       "TokenFactory: 0xC2F679445aa4d950959455B36a490872A4Dbd0d7",
       "Paymaster: 0x785a222CB3Afb00b3B888D83aAe40F51768b8A98",
       "BatchSender: 0xf36C746870e188a6F2CEB4F2eed0c4d9f1bF57b8",
@@ -188,7 +188,7 @@ const SECTIONS: Section[] = [
     { p: "amountB is your minimum acceptable output. The example allows 1% slippage below the quoted route output; tighten or loosen it to your strategy." },
   ]},
   { id: "sdk-bundle", group: "SDK for Builders", title: "SDK: Multi-Action Bundles", blocks: [
-    { p: "Pass up to 5 actions in one call. This wraps ETH, swaps part of it, and sends USDC, atomically:" },
+    { p: "Pass up to 7 actions in one call. This wraps ETH, swaps part of it, and sends USDC, atomically:" },
     { code: 'const result = await executeBundle(\n  signer,\n  [\n    { actionType: ACTIONS.WRAP, amountA: ethers.parseEther("0.2"), to: me },\n    {\n      actionType: ACTIONS.SWAP,\n      tokenA: WETH,\n      tokenB: USDC,\n      to: me,\n      amountA: ethers.parseEther("0.1"),\n      amountB: 0n,\n    },\n    {\n      actionType: ACTIONS.SEND,\n      tokenA: USDC,\n      to: "0xRecipientAddress",\n      amountA: ethers.parseUnits("50", 18),\n    },\n  ],\n  { atomic: true }\n);' },
     { h: "Options", list: [
       "atomic: true for all-or-nothing, false to let successful actions land. Default false.",
@@ -317,4 +317,6 @@ export default function DocsPage() {
     </div>
   );
 }
+
+
 

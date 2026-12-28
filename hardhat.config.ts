@@ -1,4 +1,4 @@
-﻿import { configVariable, defineConfig } from "hardhat/config";
+import { configVariable, defineConfig } from "hardhat/config";
 import hardhatEthers from "@nomicfoundation/hardhat-ethers";
 import hardhatMocha from "@nomicfoundation/hardhat-mocha";
 import hardhatVerify from "@nomicfoundation/hardhat-verify";
@@ -21,6 +21,16 @@ export default defineConfig({
           viaIR: true,
         },
       },
+      {
+        version: "0.8.19",
+        settings: {
+          optimizer: {
+            enabled: true,
+            runs: 200,
+          },
+          viaIR: true,
+        },
+      },
     ],
     overrides: {
       "contracts/MerkleTokenFactory.sol": {
@@ -35,8 +45,19 @@ export default defineConfig({
       },
     },
   },
+  chainDescriptors: {
+    421614: {
+      name: "Arbitrum Sepolia",
+      chainType: "l1",
+      hardforkHistory: { shanghai: { blockNumber: 0 } },
+    },
+  },
   networks: {
     hardhat: {
+      type: "edr-simulated",
+      chainType: "l1",
+    },
+    node: {
       type: "edr-simulated",
       chainType: "l1",
     },
@@ -49,3 +70,10 @@ export default defineConfig({
     },
   },
 });
+
+
+
+
+
+
+

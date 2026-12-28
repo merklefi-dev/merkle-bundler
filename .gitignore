@@ -37,3 +37,4 @@ recipients.txt
 
 .vercel
 .env*
+_archive/

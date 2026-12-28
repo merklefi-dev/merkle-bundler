@@ -8,6 +8,7 @@ import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/utils/math/Math.sol";
 import "./adapters/ISwapAdapter.sol";
 import "./adapters/ILiquidityAdapter.sol";
+import "./adapters/ILendingAdapter.sol";
 
 interface IWETH {
     function deposit() external payable;
@@ -73,10 +74,16 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
     uint8 public constant ACTION_DEPOSIT_VAULT = 8;
     uint8 public constant ACTION_WITHDRAW_VAULT = 9;
     uint8 public constant ACTION_CREATE_TOKEN = 10;
+    uint8 public constant ACTION_SUPPLY = 11;
+    uint8 public constant ACTION_SUPPLY_COLLATERAL = 12;
+    uint8 public constant ACTION_BORROW = 13;
+    uint8 public constant ACTION_REPAY = 14;
+    uint8 public constant ACTION_WITHDRAW_LENDING = 15;
+    uint8 public constant ACTION_WITHDRAW_COLLATERAL = 16;
 
     uint256 public constant ALL = type(uint256).max;
     uint256 public constant LAST_TOKEN = 0;
-    uint256 public constant MAX_USER_ACTIONS = 5;
+    uint256 public constant MAX_USER_ACTIONS = 7;
     uint256 public constant BPS_DENOMINATOR = 10000;
 
     address public constant NEW_TOKEN = address(0x0000000000000000000000000000000000000001);
@@ -471,6 +478,8 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
             return _doWithdrawVault(a);
         } else if (a.actionType == ACTION_CREATE_TOKEN) {
             return _doCreateToken(a);
+        } else if (a.actionType >= ACTION_SUPPLY && a.actionType <= ACTION_WITHDRAW_COLLATERAL) {
+            return _doLending(a);
         }
         return false;
     }
@@ -598,6 +607,7 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
             return false;
         }
         try INonfungiblePositionManager(pm).approve(a.adapter, tokenId) {} catch {
+            try INonfungiblePositionManager(pm).transferFrom(address(this), msg.sender, tokenId) {} catch {}
             return false;
         }
         bytes memory removeData = abi.encode(tokenId);
@@ -605,8 +615,42 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
             try INonfungiblePositionManager(pm).transferFrom(address(this), msg.sender, tokenId) {} catch {}
             return true;
         } catch {
+            try INonfungiblePositionManager(pm).transferFrom(address(this), msg.sender, tokenId) {} catch {}
             return false;
         }
+    }
+
+        function _doLending(Action calldata a) internal returns (bool) {
+        if (!isAdapter[a.adapter]) {
+            revert AdapterNotRegistered(a.adapter);
+        }
+        address token = _resolveToken(a.tokenA);
+        bool keepMax = a.amountA == ALL && (a.actionType == ACTION_REPAY || a.actionType == ACTION_WITHDRAW_LENDING || a.actionType == ACTION_WITHDRAW_COLLATERAL);
+        uint256 amount = keepMax ? type(uint256).max : _resolveAmount(a.tokenA, a.amountA);
+        if (amount == 0) return false;
+        bool pulls = a.actionType == ACTION_SUPPLY || a.actionType == ACTION_SUPPLY_COLLATERAL || a.actionType == ACTION_REPAY;
+        if (pulls) {
+            if (token == address(0)) return false;
+            IERC20(token).forceApprove(a.adapter, amount);
+        }
+        bool ok = true;
+        if (a.actionType == ACTION_SUPPLY) {
+            try ILendingAdapter(a.adapter).supply(a.data, amount, msg.sender) {} catch { ok = false; }
+        } else if (a.actionType == ACTION_SUPPLY_COLLATERAL) {
+            try ILendingAdapter(a.adapter).supplyCollateral(a.data, amount, msg.sender) {} catch { ok = false; }
+        } else if (a.actionType == ACTION_BORROW) {
+            try ILendingAdapter(a.adapter).borrow(a.data, amount, msg.sender) {} catch { ok = false; }
+        } else if (a.actionType == ACTION_REPAY) {
+            try ILendingAdapter(a.adapter).repay(a.data, amount, msg.sender) {} catch { ok = false; }
+        } else if (a.actionType == ACTION_WITHDRAW_LENDING) {
+            try ILendingAdapter(a.adapter).withdraw(a.data, amount, msg.sender) {} catch { ok = false; }
+        } else {
+            try ILendingAdapter(a.adapter).withdrawCollateral(a.data, amount, msg.sender) {} catch { ok = false; }
+        }
+        if (pulls && token != address(0)) {
+            IERC20(token).forceApprove(a.adapter, 0);
+        }
+        return ok;
     }
 
     function _doCreatePool(Action calldata a) internal returns (bool) {
@@ -685,3 +729,4 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
 
     receive() external payable {}
 }
+

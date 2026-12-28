@@ -1,4 +1,4 @@
-export const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
+export const BUNDLER = "0x505ecdb9cbF078BD9C98cc13eEA7f67d67090220";
 
 export const TOKEN_FACTORY = "0xC2F679445aa4d950959455B36a490872A4Dbd0d7";
 export const PAYMASTER = "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98";
@@ -43,9 +43,11 @@ export const GAS_SHARE_BPS = 0n;
 export const MIN_TIP = 5000000000000n;
 export const TIP = BASE_TIP;
 export const CREATE_TOKEN_FEE = 10000000000000000n;
-export const MAX_ACTIONS_PER_BUNDLE = 5;
+export const MAX_ACTIONS_PER_BUNDLE = 7;
 export const SWAP_FEE = 3000;
 export const LP_FEE = 3000;
 export const LP_TICK_LOWER = -887220;
 export const LP_TICK_UPPER = 887220;
+
+
 

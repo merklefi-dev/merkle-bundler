@@ -1,9 +1,9 @@
-﻿import { IS_MAINNET } from "./chain";
+import { IS_MAINNET } from "./chain";
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 
 const SEPOLIA = {
-  bundler: "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565",
+  bundler: "0x505ecdb9cbF078BD9C98cc13eEA7f67d67090220",
   paymaster: "0x785a222CB3Afb00b3B888D83aAe40F51768b8A98",
   paymasterLegacy: "0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d",
   tokenFactory: "0xC2F679445aa4d950959455B36a490872A4Dbd0d7",
@@ -39,3 +39,4 @@ const MAINNET: typeof SEPOLIA = {
 };
 
 export const CONTRACTS = IS_MAINNET ? MAINNET : SEPOLIA;
+

@@ -116,7 +116,7 @@ const LABEL_STYLE = { ...LABEL, color: "#9BA3AF" };
 type TokenInfo = { address: string; symbol: string; decimals: number; balance: string; raw: bigint };
 type ActionKind = "SEND" | "SWAP" | "ADD_LIQUIDITY" | "REMOVE_LIQUIDITY" | "WRAP" | "UNWRAP" | "CREATE_POOL" | "DEPOSIT_VAULT" | "WITHDRAW_VAULT" | "CREATE_TOKEN";
 type Action = { id: number; kind: ActionKind; token: string; tokenTo: string; amount: string; amountB: string; to: string; dex: DexKey | "AUTO" | ""; slippage: string; fee: string; tokenName: string; tokenSymbol: string; vault: string; positionId: string; poolAmountA?: string; poolAmountB?: string; tokenDecimals?: string; mintable?: boolean; logoURI?: string; advOpen?: boolean; launchPool?: boolean; launchPair?: string; launchPct?: string; launchAmount?: string; launchFee?: string };
-type LpPosition = { tokenId: string; token0: string; token1: string; fee: number; liquidity: string; label: string; symbol0?: string; symbol1?: string; amount0?: string; amount1?: string; valueUsd?: number };
+type LpPosition = { tokenId: string; token0: string; token1: string; fee: number; liquidity: string; label: string; symbol0?: string; symbol1?: string; amount0?: string; amount1?: string; raw0?: string; raw1?: string; valueUsd?: number };
 type SwapQuote = { loading: boolean; quote: string; minOut: string; error: string };
 type RouteQuote = { dex: DexKey; fee: number; quoteRaw: bigint; quote: string; minOut: string; minOutRaw: bigint; autoSlippage: string; autoSlipBps: number; impact: number };
 
@@ -896,7 +896,7 @@ export default function BundlerPage() {
       const found: LpPosition[] = [];
       for (const { tid, pos } of candidates) {
         const [s0, s1] = await Promise.all([symOf(pos[2]), symOf(pos[3])]);
-        let amount0 = ""; let amount1 = "";
+        let amount0 = ""; let amount1 = ""; let raw0 = ""; let raw1 = "";
         for (let attempt = 0; attempt < 2 && !amount0; attempt++) {
           try {
             if (attempt > 0) await new Promise((r) => setTimeout(r, 600));
@@ -906,7 +906,7 @@ export default function BundlerPage() {
               pm.decreaseLiquidity.staticCall({ tokenId: tid, liquidity: pos[7], amount0Min: 0, amount1Min: 0, deadline: Math.floor(Date.now() / 1000) + 600 }, { from: wallet }),
             ]);
             const fmt = (raw: bigint, dec: number) => Number(ethers.formatUnits(raw, dec)).toLocaleString("en-US", { maximumFractionDigits: 6 });
-            amount0 = fmt(BigInt(sim[0].toString()) + BigInt(pos[10].toString()), d0);
+            raw0 = sim[0].toString(); raw1 = sim[1].toString(); amount0 = fmt(BigInt(sim[0].toString()) + BigInt(pos[10].toString()), d0);
             amount1 = fmt(BigInt(sim[1].toString()) + BigInt(pos[11].toString()), d1);
           } catch (e) { if (attempt === 1) console.warn("LP value sim failed", tid.toString(), e); }
         }
@@ -917,7 +917,7 @@ export default function BundlerPage() {
         }
         const usdText = valueUsd > 0 ? " \u2248 $" + valueUsd.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "";
         const valueText = amount0 ? " \u00B7 " + amount0 + " " + s0 + " + " + amount1 + " " + s1 + usdText : "";
-        found.push({ tokenId: tid.toString(), token0: pos[2], token1: pos[3], fee: Number(pos[4]), liquidity: pos[7].toString(), symbol0: s0, symbol1: s1, amount0, amount1, valueUsd, label: "#" + tid.toString() + " " + s0 + "/" + s1 + " fee " + (Number(pos[4]) / 10000) + "%" + valueText });
+        found.push({ tokenId: tid.toString(), token0: pos[2], token1: pos[3], fee: Number(pos[4]), liquidity: pos[7].toString(), symbol0: s0, symbol1: s1, amount0, amount1, raw0, raw1, valueUsd, label: "#" + tid.toString() + " " + s0 + "/" + s1 + " fee " + (Number(pos[4]) / 10000) + "%" + valueText });
       }
       found.sort((a, b) => (b.valueUsd || 0) - (a.valueUsd || 0));
       setLpPositions((st) => ({ ...st, [actionId]: found }));
@@ -1165,7 +1165,12 @@ export default function BundlerPage() {
             const approveTx = await pm.approve(BUNDLER, BigInt(pos.tokenId));
             await approveTx.wait();
           }
-          rawActions.push({ actionType: 3, adapter: ADAPTERS[dex], tokenA: pos.token0, tokenB: pos.token1, to: ZERO_ADDRESS, amountA: BigInt(pos.tokenId), amountB: BigInt(pos.liquidity), deadline, data: "0x" });
+          if (!pos.raw0 && !pos.raw1) { failAction(a, ai, "LP estimate unavailable. Rescan positions."); return; }
+          const slipBps = slipBpsFor(a, { fee: pos.fee });
+          const minA = (BigInt(pos.raw0 || "0") * BigInt(10000 - slipBps)) / BigInt(10000);
+          const minB = (BigInt(pos.raw1 || "0") * BigInt(10000 - slipBps)) / BigInt(10000);
+          const removeData = ethers.AbiCoder.defaultAbiCoder().encode(["uint256", "uint256"], [minA, minB]);
+          rawActions.push({ actionType: 3, adapter: ADAPTERS[dex], tokenA: pos.token0, tokenB: pos.token1, to: ZERO_ADDRESS, amountA: BigInt(pos.tokenId), amountB: BigInt(pos.liquidity), deadline, data: removeData });
         } else if (a.kind === "CREATE_POOL") {
           const dex = (a.dex && a.dex !== "AUTO" ? a.dex : "UniswapV3") as DexKey;
           if (dex === "CamelotV2") { failAction(a, ai, "Create Pool supports V3 DEXes only."); return; }

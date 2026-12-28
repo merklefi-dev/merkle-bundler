@@ -610,8 +610,13 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
             try INonfungiblePositionManager(pm).transferFrom(address(this), msg.sender, tokenId) {} catch {}
             return false;
         }
+        uint256 minA = 0;
+        uint256 minB = 0;
+        if (a.data.length >= 64) {
+            (minA, minB) = abi.decode(a.data, (uint256, uint256));
+        }
         bytes memory removeData = abi.encode(tokenId);
-        try ILiquidityAdapter(a.adapter).removeLiquidity(a.tokenA, a.tokenB, a.amountB, 0, 0, a.deadline, removeData) returns (uint256, uint256) {
+        try ILiquidityAdapter(a.adapter).removeLiquidity(a.tokenA, a.tokenB, a.amountB, minA, minB, a.deadline, removeData) returns (uint256, uint256) {
             try INonfungiblePositionManager(pm).transferFrom(address(this), msg.sender, tokenId) {} catch {}
             return true;
         } catch {

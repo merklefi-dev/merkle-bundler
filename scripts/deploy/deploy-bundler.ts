@@ -30,13 +30,13 @@ async function main() {
     { addr: "0xBe65710Afb2461A63A45749a78b4623F1d0B1918", name: "CamelotV2" },
     { addr: "0xAbcC685Ef8DfadAF296120df56f680C6c6a39062", name: "PancakeV3" },
     { addr: "0x16672cAA148BAf917c8ccF2A403A18049CF87193", name: "SushiV3" },
-    { addr: "0xeeB7197f3DDF12Bb4aD3E8f8400f52d09a584f73", name: "Morpho" },
+    { addr: "0xc2cEE5864d7D4a989ED59c3031E0c1703814132D", name: "Morpho" },
   ];
   for (const a of adapters) {
     console.log("Adding adapter:", a.name);
     await (await bundler.addAdapter(a.addr, a.name)).wait();
   }
-  const morphoAdapter: any = new ethers.Contract("0xeeB7197f3DDF12Bb4aD3E8f8400f52d09a584f73", ["function setAuthorizedCaller(address)"], signer);
+  const morphoAdapter: any = new ethers.Contract("0xc2cEE5864d7D4a989ED59c3031E0c1703814132D", ["function setAuthorizedCaller(address)"], signer);
   await (await morphoAdapter.setAuthorizedCaller(addr)).wait();
   console.log("Morpho authorizedCaller set");
   console.log("DONE");

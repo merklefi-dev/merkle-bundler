@@ -6,7 +6,7 @@ export const RPC_URLS = CHAIN.rpcUrls;
 function rpcUrls(): string[] {
   const envUrl =
     typeof process !== "undefined"
-      ? process.env.ARBITRUM_RPC_URL || process.env.ARBITRUM_SEPOLIA_RPC_URL
+      ? process.env.NEXT_PUBLIC_ARBITRUM_RPC_URL || process.env.NEXT_PUBLIC_ARBITRUM_SEPOLIA_RPC_URL || process.env.ARBITRUM_RPC_URL || process.env.ARBITRUM_SEPOLIA_RPC_URL
       : undefined;
   return envUrl ? [envUrl, ...RPC_URLS.filter((u) => u !== envUrl)] : RPC_URLS;
 }

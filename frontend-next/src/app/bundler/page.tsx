@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 "use client";
 
 declare global {
@@ -1014,7 +1014,7 @@ export default function BundlerPage() {
   }
 
   function failAction(a: Action, idx: number, msg: string, field?: string) { setActionErrors({ [a.id]: msg }); setOpenActionId(a.id); setStatus("Step " + (idx + 1) + " (" + a.kind.replaceAll("_", " ") + "): " + msg); setTimeout(() => { document.getElementById("action-card-" + a.id)?.scrollIntoView({ behavior: "smooth", block: "center" }); if (field) setTimeout(() => { const el = document.getElementById("action-" + a.id + "-" + field); el?.focus(); el?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 350); }, 50); }
-  async function executeBundle(dryRun = false) { setActionErrors({}); setTxHash(""); setResult({});
+  async function executeBundle(dryRun = false) { setActionErrors({}); setTxHash(""); setResult({}); (window as any).__merkleSimApprovals = []; (window as any).__merklePendingApprovals = []; (window as any).__merkleSimNftApprovals = [];
     const rpcProvider = makeProvider();
     if (!wallet || (accountMode !== "LOCAL" && !provider)) { setStatus("Connect wallet first"); return; }
     if (actions.length === 0) { setStatus("Add at least 1 action"); return; }
@@ -1161,9 +1161,14 @@ export default function BundlerPage() {
           const approved: string = await pm.getApproved(BigInt(pos.tokenId));
           const approvedAll: boolean = await pm.isApprovedForAll(actor, BUNDLER);
           if (approved.toLowerCase() !== BUNDLER.toLowerCase() && !approvedAll) {
-            setStatus(`Approving LP NFT #${pos.tokenId} to bundler...`);
-            const approveTx = await pm.approve(BUNDLER, BigInt(pos.tokenId));
-            await approveTx.wait();
+            if (dryRun) {
+              ((window as any).__merkleSimNftApprovals ||= []).push({ pm: pmAddr, tokenId: String(pos.tokenId) });
+              if (accountMode !== "EOA") ((window as any).__merklePendingApprovals ||= []).push({ token: pmAddr, spender: BUNDLER, amount: String(pos.tokenId) });
+            } else {
+              setStatus(`Approving LP NFT #${pos.tokenId} to bundler...`);
+              const approveTx = await pm.approve(BUNDLER, BigInt(pos.tokenId));
+              await approveTx.wait();
+            }
           }
           if (!pos.raw0 && !pos.raw1) { failAction(a, ai, "LP estimate unavailable. Rescan positions."); return; }
           const slipBps = slipBpsFor(a, { fee: pos.fee });
@@ -1262,14 +1267,14 @@ export default function BundlerPage() {
         const token = new ethers.Contract(tokenAddr, ERC20_ABI, signer);
         const allowance: bigint = await new ethers.Contract(tokenAddr, ERC20_ABI, rpcProvider).allowance(actor, BUNDLER);
         if (allowance < ethers.MaxUint256 / BigInt(2)) {
-          if (dryRun && accountMode !== "LOCAL") { setStatus(`Simulation: approval needed for ${tokenAddr.slice(0, 6)}...${tokenAddr.slice(-4)} first. Execute once to approve, or approve manually.`); return; }
+          if (dryRun && accountMode === "EOA") { ((window as any).__merkleSimApprovals ||= []).push(tokenAddr); continue; }
           setStatus(`Approving ${tokenAddr.slice(0, 6)}...`);
           if (accountMode === "SMART" || accountMode === "LOCAL") {
             const data = token.interface.encodeFunctionData("approve", [BUNDLER, ethers.MaxUint256]);
             const ownCode = await rpcProvider.getCode(accountMode === "LOCAL" ? actor : wallet);
             const impl = ownCode.startsWith("0xef0100") ? "0x" + ownCode.slice(8) : "";
             if (!impl && accountMode !== "LOCAL") { setStatus("Upgrade your wallet to a smart account first, then execute in Smart mode."); return; } if (impl && impl.toLowerCase() !== "0x63c0c19a282a1b52b07dd5a65b58948a07dae32b" && impl.toLowerCase() !== "0xbb6be4ecf4deb3f37462a89088d67aa2073499f1" && impl.toLowerCase() !== "0x4a4731990e11e9422ca4fe1b4b1bcec721977b2d") { setStatus("Smart mode is not available for this wallet delegation yet. Switch to EOA mode, or revoke the existing delegation first."); return; }
-            if (accountMode === "LOCAL") { (window as any).__merklePendingApprovals.push({ token: tokenAddr, spender: BUNDLER }); } else { const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) }); await approveTx.wait(); }
+            if (accountMode === "LOCAL" || dryRun) { ((window as any).__merklePendingApprovals ||= []).push({ token: tokenAddr, spender: BUNDLER }); } else { const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) }); await approveTx.wait(); }
           } else {
             const fdA = await rpcProvider.getFeeData(); const mfA = (fdA.maxFeePerGas || fdA.gasPrice || BigInt(100000000)) * BigInt(2); const approveTx = await token.approve(BUNDLER, ethers.MaxUint256, { maxFeePerGas: mfA, maxPriorityFeePerGas: fdA.maxPriorityFeePerGas && fdA.maxPriorityFeePerGas < mfA ? fdA.maxPriorityFeePerGas : BigInt(0) });
             await approveTx.wait();
@@ -1318,10 +1323,10 @@ export default function BundlerPage() {
         if (accountMode === "SMART" || accountMode === "LOCAL") {
           const simData = bundler.interface.encodeFunctionData("executeActionsWithTip", [cleanActions, true, referrer, userTip, estimatedGasFee]);
           const actorBalance = await rpcProvider.getBalance(actor);
-          if (accountMode === "LOCAL") {
+          if (accountMode === "LOCAL" || ((window as any).__merklePendingApprovals || []).length > 0) {
             const pendingSim: any[] = (window as any).__merklePendingApprovals || [];
             const approveSimIface = new ethers.Interface(["function approve(address,uint256) returns (bool)"]);
-            const simCalls = [...pendingSim.map((x) => [x.token, BigInt(0), approveSimIface.encodeFunctionData("approve", [x.spender, ethers.MaxUint256])]), [BUNDLER, finalValue, simData]];
+            const simCalls = [...pendingSim.map((x) => [x.token, BigInt(0), approveSimIface.encodeFunctionData("approve", [x.spender, x.amount ? BigInt(x.amount) : ethers.MaxUint256])]), [BUNDLER, finalValue, simData]];
             const simExecutionData = ethers.AbiCoder.defaultAbiCoder().encode(["tuple(address,uint256,bytes)[]"], [simCalls]);
             const simBatchIface = new ethers.Interface(["function execute(bytes32,bytes) external"]);
             const simCallData = simBatchIface.encodeFunctionData("execute", ["0x01" + "00".repeat(31), simExecutionData]);
@@ -1330,9 +1335,48 @@ export default function BundlerPage() {
             await rpcSend("eth_call", [{ from: actor, to: BUNDLER, data: simData, value: ethers.toQuantity(finalValue) }, "latest", { [actor]: { balance: ethers.toQuantity(actorBalance + finalValue) } }]);
           }
         } else {
-          await bundler.executeActionsWithTip.staticCall(cleanActions, true, referrer, userTip, estimatedGasFee, { value: finalValue, from: actor });
+          const simApprovals: string[] = (window as any).__merkleSimApprovals || [];
+          const simNfts: any[] = (window as any).__merkleSimNftApprovals || [];
+          if (!simApprovals.length && !simNfts.length) {
+            await bundler.executeActionsWithTip.staticCall(cleanActions, true, referrer, userTip, estimatedGasFee, { value: finalValue, from: actor });
+          } else {
+            const simData2 = bundler.interface.encodeFunctionData("executeActionsWithTip", [cleanActions, true, referrer, userTip, estimatedGasFee]);
+            const overrides: any = {};
+            let slotCache: any = {};
+            try { slotCache = JSON.parse(localStorage.getItem("merklefi_sim_slots") || "{}"); } catch { slotCache = {}; }
+            const erc20Iface = new ethers.Interface(["function allowance(address,address) view returns (uint256)"]);
+            for (const t of simApprovals) {
+              const key = "erc20:" + t.toLowerCase();
+              const bases = slotCache[key] !== undefined ? [slotCache[key]] : Array.from({ length: 31 }, (_, i) => i);
+              for (const base of bases) {
+                const inner = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [actor, base]));
+                const slot = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "bytes32"], [BUNDLER, inner]));
+                const ov = { [t]: { stateDiff: { [slot]: ethers.toBeHex(ethers.MaxUint256, 32) } } };
+                try {
+                  const res: string = await rpcSend("eth_call", [{ from: actor, to: t, data: erc20Iface.encodeFunctionData("allowance", [actor, BUNDLER]) }, "latest", ov]);
+                  if (BigInt(res) === ethers.MaxUint256) { overrides[t] = ov[t]; slotCache[key] = base; break; }
+                } catch { }
+              }
+            }
+            const erc721Iface = new ethers.Interface(["function isApprovedForAll(address,address) view returns (bool)"]);
+            for (const n of simNfts) {
+              const key = "erc721all:" + n.pm.toLowerCase();
+              const bases = slotCache[key] !== undefined ? [slotCache[key]] : Array.from({ length: 31 }, (_, i) => i);
+              for (const base of bases) {
+                const inner = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [actor, base]));
+                const slot = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "bytes32"], [BUNDLER, inner]));
+                const ov = { [n.pm]: { stateDiff: { [slot]: ethers.toBeHex(BigInt(1), 32) } } };
+                try {
+                  const res: string = await rpcSend("eth_call", [{ from: actor, to: n.pm, data: erc721Iface.encodeFunctionData("isApprovedForAll", [actor, BUNDLER]) }, "latest", ov]);
+                  if (res && BigInt(res) === BigInt(1)) { overrides[n.pm] = ov[n.pm]; slotCache[key] = base; break; }
+                } catch { }
+              }
+            }
+            try { localStorage.setItem("merklefi_sim_slots", JSON.stringify(slotCache)); } catch { }
+            console.warn("SIM overrides found:", Object.keys(overrides), "simNfts:", simNfts, "simApprovals:", simApprovals);             try {               await rpcSend("eth_call", [{ from: actor, to: BUNDLER, data: simData2, value: ethers.toQuantity(finalValue) }, "latest", overrides]);             } catch (simErr: any) {               const simData3 = bundler.interface.encodeFunctionData("executeActionsWithTip", [cleanActions, false, referrer, userTip, estimatedGasFee]);               try {                 await rpcSend("eth_call", [{ from: actor, to: BUNDLER, data: simData3, value: ethers.toQuantity(finalValue) }, "latest", overrides]);               } catch (innerErr: any) {                 console.warn("SIM inner revert:", innerErr?.info?.error?.data || innerErr?.error?.data || innerErr?.data || innerErr?.message || innerErr);                 throw innerErr;               }               throw simErr;             }
+          }
         }
-        setStatus(`Simulation OK. ${userActionCount} action${userActionCount === 1 ? "" : "s"}. ${paymasterOn && accountMode !== "EOA" ? "ETH value charged in USDC via paymaster" : "Total ETH from wallet"}: ${ethers.formatEther(userTip + factoryFees + ethNeeded)} ETH (TIP ${ethers.formatEther(userTip)} + factory ${ethers.formatEther(factoryFees)}${ethNeeded > 0n ? ` + action ETH ${ethers.formatEther(ethNeeded)}` : ""}). Safe to execute.`);
+        const simApprovalsList = [...[...((window as any).__merkleSimApprovals || []), ...(((window as any).__merklePendingApprovals || []).filter((x: any) => !x.amount).map((x: any) => x.token))].map((addr: string) => tokens.find((t: any) => t.address.toLowerCase() === addr.toLowerCase())?.symbol || addr.slice(0, 6) + "..." + addr.slice(-4)), ...(((window as any).__merkleSimNftApprovals || []).map((x: any) => "LP NFT #" + x.tokenId))];         setStatus([           "Simulation OK",           "Actions: " + userActionCount,           "Approval needed: " + (simApprovalsList.length ? simApprovalsList.join(", ") : "None"),           "TIP: " + ethers.formatEther(userTip) + " ETH",           factoryFees > 0n ? "Factory fee: " + ethers.formatEther(factoryFees) + " ETH" : "",           ethNeeded > 0n ? "Action ETH: " + ethers.formatEther(ethNeeded) + " ETH" : "",           "Total: " + ethers.formatEther(userTip + factoryFees + ethNeeded) + " ETH" + (paymasterOn && accountMode !== "EOA" ? " (charged in USDC via paymaster)" : " (from wallet)"),           "Safe to execute" + (simApprovalsList.length && accountMode === "EOA" ? ". Approval will be step 1 of 2." : "."),         ].filter(Boolean).join("\n"));
         return;
       }
       setStatus(`Sending bundle... TIP ${ethers.formatEther(userTip)} ETH + factory ${ethers.formatEther(factoryFees)} ETH`);
@@ -1547,7 +1591,14 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
       else if (rawErr.includes("fb8f41b2")) friendly = "Insufficient token allowance. Approve the bundler first.";
       else if (/insufficient funds/i.test(rawErr)) friendly = "Insufficient balance to cover gas and fees.";
       else if (/user rejected|denied/i.test(rawErr)) friendly = "Request rejected in wallet.";
-      setStatus((dryRun ? "Simulation failed: " : "Bundle failed: ") + (friendly || String(msg).slice(0, 600)));
+      else if (/429|rate limit|too many requests|capacity/i.test(rawErr)) friendly = "Network is busy right now. Wait a few seconds and try again.";
+      else if (/timeout|timed out|network|fetch failed|failed to fetch|econnreset|socket/i.test(rawErr)) friendly = "Connection problem. Check your internet and try again.";
+      else if (/slippage|too little received|insufficient output|minimum amount/i.test(rawErr)) friendly = "Price moved too much. Increase slippage or reduce the amount.";
+      else if (/expired|deadline/i.test(rawErr)) friendly = "Quote expired. Refresh and try again.";
+      else if (/insufficient liquidity|no liquidity|pool does not exist/i.test(rawErr)) friendly = "Not enough liquidity for this pair.";
+      else if (/nonce/i.test(rawErr)) friendly = "Wallet nonce conflict. Wait for the pending transaction, then retry.";
+      else if (/execution reverted|call exception|revert/i.test(rawErr)) friendly = "This bundle would fail on-chain. Check balances, allowance, and amounts.";
+      setStatus((dryRun ? "Simulation failed: " : "Bundle failed: ") + (friendly || "Something went wrong. Please try again."));
     }
   }
 
@@ -1974,7 +2025,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                   <input type="checkbox" checked={!!action.mintable} onChange={(e) => updateAction(action.id, { mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "#2EA8FF" }} /> Mintable (owner can create more supply later)
                 </label>
                 {action.mintable && <div style={{ fontSize: 12, color: "#B45309", marginTop: 6, lineHeight: 1.55 }}>Buyers can see this on-chain. Mintable tokens are usually trusted less than fixed supply.</div>}
-                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid #1E2023", background: "#F8F9FB", color: "#F5F7FA", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "ÃƒÂ¢Ã¢â‚¬â€œÃ‚Â´" : "ÃƒÂ¢Ã¢â‚¬â€œÃ‚Â¾"}</span></button>
+                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid #1E2023", background: "#F8F9FB", color: "#F5F7FA", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "Ã¢â€“Â´" : "Ã¢â€“Â¾"}</span></button>
                 {action.advOpen && (
                   <div style={{ marginTop: 12, padding: 18, borderRadius: 16, border: "1px solid #1E2023", background: "#F8F9FB" }}>
                     <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "#F5F7FA" }}>
@@ -1989,7 +2040,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                       <input value={action.launchAmount || ""} inputMode="decimal" onChange={(e) => updateAction(action.id, { launchAmount: e.target.value.replace(/[^0-9.]/g, "") })} placeholder={action.launchPair === "USDC" ? "1000" : "0.1"} style={INPUT_STYLE} />
                       <label style={LABEL_STYLE}>Pool Fee</label>
                       <select value={action.launchFee || "10000"} onChange={(e) => updateAction(action.id, { launchFee: e.target.value })} style={INPUT_STYLE}><option value="500">0.05%</option><option value="3000">0.3%</option><option value="10000">1%</option></select>
-                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 10, lineHeight: 1.6 }}>Initial market cap Ã¢â€°Ë† <span style={{ fontWeight: 800, color: "#F5F7FA" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
+                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 10, lineHeight: 1.6 }}>Initial market cap â‰ˆ <span style={{ fontWeight: 800, color: "#F5F7FA" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
                     </>)}
                   </div>
                 )}

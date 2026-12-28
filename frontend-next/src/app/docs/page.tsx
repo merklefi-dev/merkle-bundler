@@ -156,7 +156,7 @@ const SECTIONS: Section[] = [
   ]},
   { id: "contracts", group: "Fees & Contracts", title: "Contract Addresses", blocks: [
     { p: "Arbitrum Sepolia (chain ID 421614):", list: [
-      "MerkleBundler: 0x505ecdb9cbF078BD9C98cc13eEA7f67d67090220",
+      "MerkleBundler: 0xfe0E7ccDf4039d3082253a7Ee513a42db64bacDa",
       "TokenFactory: 0xC2F679445aa4d950959455B36a490872A4Dbd0d7",
       "Paymaster: 0x785a222CB3Afb00b3B888D83aAe40F51768b8A98",
       "BatchSender: 0xf36C746870e188a6F2CEB4F2eed0c4d9f1bF57b8",

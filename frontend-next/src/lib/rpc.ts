@@ -1,14 +1,16 @@
-﻿import { ethers } from "ethers";
+import { ethers } from "ethers";
 import { CHAIN, CHAIN_ID } from "./chain";
 
 export const RPC_URLS = CHAIN.rpcUrls;
 
 function rpcUrls(): string[] {
-  const envUrl =
-    typeof process !== "undefined"
-      ? process.env.NEXT_PUBLIC_ARBITRUM_RPC_URL || process.env.NEXT_PUBLIC_ARBITRUM_SEPOLIA_RPC_URL || process.env.ARBITRUM_RPC_URL || process.env.ARBITRUM_SEPOLIA_RPC_URL
-      : undefined;
-  return envUrl ? [envUrl, ...RPC_URLS.filter((u) => u !== envUrl)] : RPC_URLS;
+  const isServer = typeof window === "undefined";
+  const envUrl = isServer
+    ? process.env.ARBITRUM_RPC_URL || process.env.ARBITRUM_SEPOLIA_RPC_URL
+    : process.env.NEXT_PUBLIC_ARBITRUM_RPC_URL || process.env.NEXT_PUBLIC_ARBITRUM_SEPOLIA_RPC_URL;
+  if (!envUrl) return RPC_URLS;
+  const rest = RPC_URLS.filter((u) => u !== envUrl);
+  return isServer ? [envUrl, ...rest] : [...rest, envUrl];
 }
 
 export function makeProvider(): ethers.FallbackProvider {
@@ -32,7 +34,7 @@ export async function rpcSend(method: string, params: any[]): Promise<any> {
     try {
       return await new ethers.JsonRpcProvider(url, CHAIN_ID, { staticNetwork: true }).send(method, params);
     } catch (e: any) {
-      if (e?.code === "CALL_EXCEPTION" || e?.reason || e?.data) throw e;
+      if (e?.code === "CALL_EXCEPTION") throw e;
       lastError = e;
     }
   }

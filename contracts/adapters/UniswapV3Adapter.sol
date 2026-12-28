@@ -233,6 +233,21 @@ contract UniswapV3Adapter {
         return (c0, c1);
     }
 
+    event FeesClaimed(address tokenA, address tokenB, uint256 tokenId, uint256 amount0, uint256 amount1);
+
+    function claimFees(address tokenA, address tokenB, uint256 deadline, bytes calldata data) external returns (uint256, uint256) {
+        uint256 tokenId = abi.decode(data, (uint256));
+        INonfungiblePositionManager.CollectParams memory colParams = INonfungiblePositionManager.CollectParams({
+            tokenId: tokenId,
+            recipient: msg.sender,
+            amount0Max: type(uint128).max,
+            amount1Max: type(uint128).max
+        });
+        (uint256 c0, uint256 c1) = INonfungiblePositionManager(positionManager).collect(colParams);
+        emit FeesClaimed(tokenA, tokenB, tokenId, c0, c1);
+        return (c0, c1);
+    }
+
     function increaseLiquidity(uint256 tokenId, uint256 amount0Desired, uint256 amount1Desired, uint256 amount0Min, uint256 amount1Min, uint256 deadline) external returns (uint128, uint256, uint256) {
         (, , address token0, address token1, , , , , , , , ) = INonfungiblePositionManager(positionManager).positions(tokenId);
         IERC20(token0).safeTransferFrom(msg.sender, address(this), amount0Desired);

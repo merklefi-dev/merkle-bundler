@@ -29,6 +29,14 @@ interface INonfungiblePositionManager {
     function transferFrom(address from, address to, uint256 tokenId) external;
 }
 
+interface IClaimFeesAdapter {
+    function claimFees(address tokenA, address tokenB, uint256 deadline, bytes calldata data) external returns (uint256 amountA, uint256 amountB);
+}
+
+interface IRewardsAdapter {
+    function claimRewards(address user, bytes calldata data) external returns (address token, uint256 amount);
+}
+
 interface ICreatePoolAdapter {
     function createPool(address tokenA, address tokenB, uint24 fee, uint160 sqrtPriceX96) external returns (address pool);
 }
@@ -80,6 +88,8 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
     uint8 public constant ACTION_REPAY = 14;
     uint8 public constant ACTION_WITHDRAW_LENDING = 15;
     uint8 public constant ACTION_WITHDRAW_COLLATERAL = 16;
+    uint8 public constant ACTION_CLAIM_FEES = 17;
+    uint8 public constant ACTION_CLAIM_REWARDS = 18;
 
     uint256 public constant ALL = type(uint256).max;
     uint256 public constant LAST_TOKEN = 0;
@@ -113,6 +123,7 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
     mapping(address => uint256) private _startBalance;
 
     event BundleExecuted(address indexed user, uint256 actionsCount, bool atomic);
+    event ActionFailed(uint256 indexed index, uint8 actionType);
     event BundleExecutedWithTip(address indexed user, uint256 actionsCount, bool atomic, uint256 tipPaid);
     event MinTipUpdated(uint256 oldMinTip, uint256 newMinTip);
     event BaseTipUpdated(uint256 oldBaseTip, uint256 newBaseTip);
@@ -410,6 +421,9 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
         for (uint256 i = 0; i < actions.length; i++) {
             Action calldata a = actions[i];
             bool ok = _executeOne(a);
+            if (!ok) {
+                emit ActionFailed(i, a.actionType);
+            }
             if (!ok && atomic) {
                 revert ActionFailedInAtomicBundle(i);
             }
@@ -480,6 +494,10 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
             return _doCreateToken(a);
         } else if (a.actionType >= ACTION_SUPPLY && a.actionType <= ACTION_WITHDRAW_COLLATERAL) {
             return _doLending(a);
+        } else if (a.actionType == ACTION_CLAIM_FEES) {
+            return _doClaimFees(a);
+        } else if (a.actionType == ACTION_CLAIM_REWARDS) {
+            return _doClaimRewards(a);
         }
         return false;
     }
@@ -621,6 +639,53 @@ contract MerkleBundler is Ownable, ReentrancyGuard {
             return true;
         } catch {
             try INonfungiblePositionManager(pm).transferFrom(address(this), msg.sender, tokenId) {} catch {}
+            return false;
+        }
+    }
+
+    function _doClaimFees(Action calldata a) internal returns (bool) {
+        if (!isAdapter[a.adapter]) {
+            revert AdapterNotRegistered(a.adapter);
+        }
+        uint256 tokenId = _resolveTokenId(a.adapter, a.amountA);
+        if (tokenId == 0) return false;
+        address pm = IAdapterWithPositionManager(a.adapter).positionManager();
+        address nftOwner;
+        try INonfungiblePositionManager(pm).ownerOf(tokenId) returns (address o) {
+            nftOwner = o;
+        } catch {
+            return false;
+        }
+        if (nftOwner != msg.sender) return false;
+        try INonfungiblePositionManager(pm).transferFrom(msg.sender, address(this), tokenId) {} catch {
+            return false;
+        }
+        try INonfungiblePositionManager(pm).approve(a.adapter, tokenId) {} catch {
+            try INonfungiblePositionManager(pm).transferFrom(address(this), msg.sender, tokenId) {} catch {}
+            return false;
+        }
+        bytes memory claimData = abi.encode(tokenId);
+        try IClaimFeesAdapter(a.adapter).claimFees(a.tokenA, a.tokenB, a.deadline, claimData) returns (uint256, uint256) {
+            try INonfungiblePositionManager(pm).transferFrom(address(this), msg.sender, tokenId) {} catch {}
+            return true;
+        } catch {
+            try INonfungiblePositionManager(pm).transferFrom(address(this), msg.sender, tokenId) {} catch {}
+            return false;
+        }
+    }
+
+    function _doClaimRewards(Action calldata a) internal returns (bool) {
+        if (!isAdapter[a.adapter]) {
+            revert AdapterNotRegistered(a.adapter);
+        }
+        try IRewardsAdapter(a.adapter).claimRewards(msg.sender, a.data) returns (address token, uint256 amount) {
+            if (token == address(0) || amount == 0) return false;
+            uint256 bal = IERC20(token).balanceOf(address(this));
+            uint256 sendAmount = amount < bal ? amount : bal;
+            if (sendAmount == 0) return false;
+            IERC20(token).safeTransfer(msg.sender, sendAmount);
+            return true;
+        } catch {
             return false;
         }
     }

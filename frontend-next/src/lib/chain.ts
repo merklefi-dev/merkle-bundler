@@ -10,9 +10,9 @@ export const CHAIN = IS_MAINNET
       id: 42161,
       name: "Arbitrum One",
       rpcUrls: [
+        "https://arbitrum-one-rpc.publicnode.com",
+        "https://arbitrum.llamarpc.com",
         "https://arb1.arbitrum.io/rpc",
-        "https://arbitrum-one.gateway.tenderly.co",
-        "https://arbitrum.drpc.org",
       ],
       explorer: "https://arbiscan.io",
       blockscout: "https://arbitrum.blockscout.com",
@@ -24,9 +24,8 @@ export const CHAIN = IS_MAINNET
       id: 421614,
       name: "Arbitrum Sepolia",
       rpcUrls: [
+        "https://arbitrum-sepolia-rpc.publicnode.com",
         "https://sepolia-rollup.arbitrum.io/rpc",
-        "https://arbitrum-sepolia.gateway.tenderly.co",
-        "https://arbitrum-sepolia.drpc.org",
       ],
       explorer: "https://sepolia.arbiscan.io",
       blockscout: "https://arbitrum-sepolia.blockscout.com",

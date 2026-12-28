@@ -25,7 +25,7 @@ async function main() {
 
   await (await bundler.setTokenFactory("0xC2F679445aa4d950959455B36a490872A4Dbd0d7")).wait();
   const adapters = [
-    { addr: "0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23", name: "UniswapV3" },
+    { addr: "0x2C0C6bb359E89B14C1b514820914AB2BE73b06a1", name: "UniswapV3" },
     { addr: "0xc74f2B33D9B1A8E00c3178FFe2AbbE88f617cD30", name: "CamelotV3" },
     { addr: "0xBe65710Afb2461A63A45749a78b4623F1d0B1918", name: "CamelotV2" },
     { addr: "0xAbcC685Ef8DfadAF296120df56f680C6c6a39062", name: "PancakeV3" },

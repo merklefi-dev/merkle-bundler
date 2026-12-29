@@ -2,6 +2,7 @@ pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import "@openzeppelin/contracts/utils/math/Math.sol";
 
 interface IUniswapV3Factory {
     function getPool(address tokenA, address tokenB, uint24 fee) external view returns (address pool);
@@ -129,6 +130,45 @@ contract UniswapV3Adapter {
             emit PoolCreated(tokenA, tokenB, pool, fee);
         }
         return pool;
+    }
+
+
+    function _quotePool(address pool, address tokenIn, uint256 amountIn) internal view returns (uint256) {
+        if (pool == address(0)) return 0;
+        uint256 liquidity = IUniswapV3Pool(pool).liquidity();
+        if (liquidity == 0) return 0;
+        (uint160 sqrtPriceX96, , , , , , ) = IUniswapV3Pool(pool).slot0();
+        if (sqrtPriceX96 == 0) return 0;
+        uint256 fee = IUniswapV3Pool(pool).fee();
+        uint256 amountAfterFee = amountIn * (1000000 - fee) / 1000000;
+        bool zeroForOne = tokenIn == IUniswapV3Pool(pool).token0();
+        uint256 reserveIn;
+        uint256 reserveOut;
+        if (zeroForOne) {
+            reserveIn = Math.mulDiv(liquidity, 79228162514264337593543950336, sqrtPriceX96);
+            reserveOut = Math.mulDiv(liquidity, sqrtPriceX96, 79228162514264337593543950336);
+        } else {
+            reserveIn = Math.mulDiv(liquidity, sqrtPriceX96, 79228162514264337593543950336);
+            reserveOut = Math.mulDiv(liquidity, 79228162514264337593543950336, sqrtPriceX96);
+        }
+        return Math.mulDiv(reserveOut, amountAfterFee, reserveIn + amountAfterFee);
+    }
+
+    function _bestPool(address tokenIn, address tokenOut, uint256 amountIn) internal view returns (address bestPool, uint24 bestFee, uint256 bestQuote) {
+        uint24[4] memory fees = [uint24(100), uint24(500), uint24(3000), uint24(10000)];
+        for (uint256 i = 0; i < fees.length; i++) {
+            address pool = IUniswapV3Factory(factory).getPool(tokenIn, tokenOut, fees[i]);
+            uint256 quote = _quotePool(pool, tokenIn, amountIn);
+            if (quote > bestQuote) {
+                bestQuote = quote;
+                bestPool = pool;
+                bestFee = fees[i];
+            }
+        }
+    }
+
+    function getQuote(address tokenIn, address tokenOut, uint256 amountIn) external view returns (uint256 amountOut) {
+        (, , amountOut) = _bestPool(tokenIn, tokenOut, amountIn);
     }
 
     function swap(address tokenIn, address tokenOut, uint256 amountIn, uint256 minOut, uint256, bytes calldata data) external returns (uint256) {

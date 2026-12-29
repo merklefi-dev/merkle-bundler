@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useRef } from "react";
 import { CONTRACTS } from "../../lib/contracts";
@@ -155,28 +155,43 @@ export default function CoinManagerPage() {
     loadGuard.current = { addr: addr.toLowerCase(), at: Date.now() };
     setStatus("Scanning your tokens...");
     const rpc = makeProvider();
-    const factory = new ethers.Contract(FACTORY, FACTORY_ABI, rpc);
     const registry = new ethers.Contract(COIN_REGISTRY, COIN_REGISTRY_ABI, rpc);
-    const imported: string[] = [...(await registry.getImportedTokens().catch(() => []))];
-    const all: string[] = [...new Set([...(await factory.getAllTokens()), ...imported].map((a: string) => a.toLowerCase()))];
+    const created = new Set<string>();
+    try {
+      const topic0 = new ethers.Interface(FACTORY_ABI).getEvent("TokenCreated")!.topicHash;
+      const creatorTopic = "0x" + "0".repeat(24) + addr.slice(2).toLowerCase();
+      let url = BLOCKSCOUT + "/api/v2/addresses/" + FACTORY + "/logs";
+      for (let page = 0; page < 10 && url; page++) {
+        const res = await fetch(url);
+        const data = await res.json();
+        (data.items || []).forEach((it: any) => {
+          const topics = it.topics || [];
+          if (topics[0] === topic0 && topics[1] === creatorTopic && topics[2]) created.add(("0x" + topics[2].slice(26)).toLowerCase());
+        });
+        url = data.next_page_params ? BLOCKSCOUT + "/api/v2/addresses/" + FACTORY + "/logs?" + new URLSearchParams(data.next_page_params).toString() : "";
+      }
+    } catch {}
+    const imported: string[] = await registry.getImportedTokens().catch(() => []);
+    const all: string[] = [...new Set([...created, ...imported.map((a: string) => a.toLowerCase())])];
     const iface = new ethers.Interface(TOKEN_ABI);
-    const fields = ["name", "symbol", "decimals", "totalSupply", "balanceOf", "owner"];
-    const calls = all.flatMap((t) => fields.map((f) => ({ target: t, callData: iface.encodeFunctionData(f, f === "balanceOf" ? [addr] : []) })));
-    const mc = new ethers.Contract("0xcA11bde05977b3631167028862bE2a173976CA11", ["function aggregate(tuple(address target, bytes callData)[] calls) view returns (uint256 blockNumber, bytes[] returnData)"], rpc);
-    const [, res] = await mc.aggregate(calls);
+    const mc = new ethers.Contract("0xcA11bde05977b3631167028862bE2a173976CA11", ["function aggregate3(tuple(address target, bool allowFailure, bytes callData)[] calls) view returns (tuple(bool success, bytes returnData)[])"], rpc);
+    const fields = ["name", "symbol", "decimals", "balanceOf", "totalSupply", "owner"];
+    const calls = all.flatMap((t) => fields.map((fn) => ({ target: t, allowFailure: true, callData: iface.encodeFunctionData(fn, fn === "balanceOf" ? [addr] : []) })));
+    const out: string[] = [];
+    for (let i = 0; i < calls.length; i += 120) {
+      const part = await mc.aggregate3(calls.slice(i, i + 120));
+      part.forEach((r: any) => out.push(r[0] ? r[1] : "0x"));
+    }
     const coins: Coin[] = [];
     all.forEach((t, i) => {
-      const v = fields.map((f, j) => {
-        try { return iface.decodeFunctionResult(f, res[i * fields.length + j])[0]; } catch { return null; }
-      });
-      const [name, symbol, decimals, supply, balance, owner] = v;
+      const v = fields.map((fn, j) => { try { return iface.decodeFunctionResult(fn, out[i * fields.length + j])[0]; } catch { return null; } });
+      const [name, symbol, decimals, balance, supply, owner] = v;
       if (!symbol || decimals === null) return;
       const owned = !!owner && String(owner).toLowerCase() === addr.toLowerCase();
-      const bal = balance ?? 0n;
-      if (!owned && bal === 0n) return;
-      coins.push({ address: t, name: name || symbol, symbol, decimals: Number(decimals), supply: ethers.formatUnits(supply ?? 0n, decimals), balance: ethers.formatUnits(bal, decimals), mintable: false, logoURI: "", owned, description: "", website: "", twitter: "", telegram: "", hasMeta: false });
+      if (!owned && !created.has(t)) return;
+      coins.push({ address: t, name: name || symbol, symbol, decimals: Number(decimals), supply: ethers.formatUnits(supply ?? 0n, decimals), balance: ethers.formatUnits(balance ?? 0n, decimals), mintable: false, logoURI: "", owned, description: "", website: "", twitter: "", telegram: "", hasMeta: false });
     });
-    await Promise.all(coins.map(async (c) => {
+    await Promise.all(coins.filter((c) => c.owned).map(async (c) => {
       const t = new ethers.Contract(c.address, TOKEN_ABI, rpc);
       c.mintable = await t.mintable().catch(() => false);
       c.logoURI = await t.logoURI().catch(() => "");

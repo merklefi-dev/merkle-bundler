@@ -7,7 +7,7 @@ import "./ILiquidityAdapter.sol";
 
 interface ICamelotRouter {
     function getAmountsOut(uint256 amountIn, address[] calldata path) external view returns (uint256[] memory amounts);
-    function swapExactTokensForTokensSupportingFeeOnTransferTokens(uint256 amountIn, uint256 amountOutMin, address[] calldata path, address to, address referrer, uint256 deadline) external returns (uint256[] memory amounts);
+    function swapExactTokensForTokensSupportingFeeOnTransferTokens(uint256 amountIn, uint256 amountOutMin, address[] calldata path, address to, address referrer, uint256 deadline) external;
     function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] calldata path, address to, address referrer, uint256 deadline) external returns (uint256[] memory amounts);
 }
 
@@ -50,11 +50,8 @@ contract CamelotV2Adapter is ISwapAdapter {
         address[] memory path = new address[](2);
         path[0] = tokenIn;
         path[1] = tokenOut;
-        try ICamelotRouter(router).swapExactTokensForTokens(amountIn, amountOutMin, path, msg.sender, address(0), deadline) returns (uint256[] memory amounts) {
-            return amounts[1];
-        } catch {
-            uint256[] memory amounts2 = ICamelotRouter(router).swapExactTokensForTokensSupportingFeeOnTransferTokens(amountIn, amountOutMin, path, msg.sender, address(0), deadline);
-            return amounts2[1];
-        }
+        uint256 before = IERC20(tokenOut).balanceOf(msg.sender);
+        ICamelotRouter(router).swapExactTokensForTokensSupportingFeeOnTransferTokens(amountIn, amountOutMin, path, msg.sender, address(0), deadline);
+        amountOut = IERC20(tokenOut).balanceOf(msg.sender) - before;
     }
 }

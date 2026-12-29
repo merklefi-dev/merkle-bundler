@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 import { usePathname } from "next/navigation";
 import { ChainSelector } from "./ChainSelector";
 import { WalletBar } from "./WalletBar";
 
-const PRODUCT = ["/bundler", "/batch-sender", "/coin-manager"];
+const PRODUCT = ["/bundler", "/batch-sender", "/sweeper", "/coin-manager"];
 
 export function ProductToolbar() {
   const pathname = usePathname() || "";

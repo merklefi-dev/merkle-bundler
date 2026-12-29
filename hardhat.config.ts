@@ -46,6 +46,11 @@ export default defineConfig({
     },
   },
   chainDescriptors: {
+    42161: {
+      name: "Arbitrum One",
+      chainType: "l1",
+      hardforkHistory: { cancun: { blockNumber: 0 } },
+    },
     421614: {
       name: "Arbitrum Sepolia",
       chainType: "l1",
@@ -56,10 +61,12 @@ export default defineConfig({
     hardhat: {
       type: "edr-simulated",
       chainType: "l1",
+      hardfork: "cancun",
     },
     node: {
       type: "edr-simulated",
       chainType: "l1",
+      hardfork: "cancun",
     },
     arbitrumSepolia: {
       type: "http",

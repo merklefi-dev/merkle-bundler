@@ -2,7 +2,7 @@ import "dotenv/config";
 import { ethers } from "ethers";
 import * as fs from "fs";
 
-const RPC = "https://sepolia-rollup.arbitrum.io/rpc";
+const RPC = "https://arbitrum-sepolia-rpc.publicnode.com";
 const PRIVATE_KEY = process.env.PRIVATE_KEY!;
 const TOKEN_ADDRESS = process.env.TOKEN_ADDRESS!;
 const BATCH_SENDER_ADDRESS = process.env.BATCH_SENDER_ADDRESS!;
@@ -16,7 +16,7 @@ const ERC20_ABI = [
 ];
 
 const BATCH_SENDER_ABI = [
-  "function batchSend(address token, address[] calldata recipients, uint256[] calldata amounts) external",
+  "function batchSend(address token, address[] calldata recipients, uint256[] calldata amounts) external payable",
 ];
 
 async function main() {
@@ -54,7 +54,7 @@ async function main() {
     const chunkRecipients = recipients.slice(i, i + CHUNK_SIZE);
     const chunkAmounts = amounts.slice(i, i + CHUNK_SIZE);
     console.log(`Sending chunk ${i / CHUNK_SIZE + 1} - ${chunkRecipients.length} addresses...`);
-    const tx = await batchSender.batchSend(TOKEN_ADDRESS, chunkRecipients, chunkAmounts);
+    const tx = await batchSender.batchSend(TOKEN_ADDRESS, chunkRecipients, chunkAmounts, { value: 5000000000000n * BigInt(chunkRecipients.length) });
     console.log(`Chunk tx: ${tx.hash}`);
     await tx.wait();
     console.log(`Chunk ${i / CHUNK_SIZE + 1} confirmed`);

@@ -159,7 +159,7 @@ const SECTIONS: Section[] = [
       "MerkleBundler: 0xfe0E7ccDf4039d3082253a7Ee513a42db64bacDa",
       "TokenFactory: 0xC2F679445aa4d950959455B36a490872A4Dbd0d7",
       "Paymaster: 0x785a222CB3Afb00b3B888D83aAe40F51768b8A98",
-      "BatchSender: 0xf36C746870e188a6F2CEB4F2eed0c4d9f1bF57b8",
+      "BatchSender: 0x830840286fD4161C5C39B4d6b982c46E1A07D9e1",
       "CoinRegistry: 0xb1838168143c64ae594855e0De13bb15b02c7713",
       "VanityRegistry: 0xbb0697c3EDa56D60b440719c30BFb1685d582367",
       "MetadataRegistry: 0x28b9499D70d71E77e6c0C33B518C32C318aEba3e",

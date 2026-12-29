@@ -1,0 +1,30 @@
+﻿import "dotenv/config";
+import { ethers } from "ethers";
+import * as fs from "fs";
+const RPC = "https://arbitrum-sepolia-rpc.publicnode.com";
+const SENDER = "0x830840286fD4161C5C39B4d6b982c46E1A07D9e1";
+const TO = "0x1F5D5eBed2Cc234b999A2e3BB860a14B2e0ab623";
+const ERC20 = new ethers.Interface(["function approve(address,uint256) returns (bool)"]);
+async function main() {
+  const provider = new ethers.JsonRpcProvider(RPC);
+  const wallet = new ethers.Wallet(process.env.PRIVATE_KEY!, provider);
+  const tokens: string[] = JSON.parse(fs.readFileSync("tokens50.json", "utf8").replace(String.fromCharCode(65279), ""));
+  const amount = ethers.parseEther("1");
+  const calls: any[] = tokens.map((t) => [t, 0n, ERC20.encodeFunctionData("approve", [SENDER, amount])]);
+  console.log("Approve calls: " + calls.length);
+  const artifact = JSON.parse(fs.readFileSync("artifacts/contracts/BatchSender.sol/BatchSender.json", "utf8"));
+  const senderIface = new ethers.Interface(artifact.abi);
+  const fee = 5000000000000n * BigInt(tokens.length);
+  const amounts = tokens.map(() => amount);
+  calls.push([SENDER, fee, senderIface.encodeFunctionData("sweep", [TO, tokens, amounts])]);
+  const BATCH_MODE = "0x01" + "00".repeat(31);
+  const executionData = ethers.AbiCoder.defaultAbiCoder().encode(["tuple(address,uint256,bytes)[]"], [calls]);
+  const acctIface = new ethers.Interface(["function execute(bytes32,bytes) external"]);
+  const data = acctIface.encodeFunctionData("execute", [BATCH_MODE, executionData]);
+  console.log("Sending one batch tx with " + calls.length + " calls, fee " + ethers.formatEther(fee) + " ETH");
+  const tx = await wallet.sendTransaction({ to: wallet.address, data, value: fee });
+  console.log("Batch tx: " + tx.hash);
+  const receipt = await tx.wait();
+  console.log("Status: " + receipt!.status + " gasUsed: " + receipt!.gasUsed.toString());
+}
+main().catch(console.error);

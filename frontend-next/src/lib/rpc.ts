@@ -1,4 +1,4 @@
-import { ethers } from "ethers";
+﻿import { ethers } from "ethers";
 import { CHAIN, CHAIN_ID } from "./chain";
 
 export const RPC_URLS = CHAIN.rpcUrls;
@@ -17,7 +17,7 @@ export function makeProvider(): ethers.FallbackProvider {
   const urls = rpcUrls();
   return new ethers.FallbackProvider(
     urls.map((url, i) => ({
-      provider: new ethers.JsonRpcProvider(url, CHAIN_ID, { staticNetwork: true }),
+      provider: new ethers.JsonRpcProvider(url, CHAIN_ID, { staticNetwork: true, batchMaxCount: 10, batchStallTime: 50 }),
       priority: i + 1,
       stallTimeout: 2500,
       weight: 1,
@@ -32,7 +32,7 @@ export async function rpcSend(method: string, params: any[]): Promise<any> {
   let lastError: any = null;
   for (const url of urls) {
     try {
-      return await new ethers.JsonRpcProvider(url, CHAIN_ID, { staticNetwork: true }).send(method, params);
+      return await new ethers.JsonRpcProvider(url, CHAIN_ID, { staticNetwork: true, batchMaxCount: 10, batchStallTime: 50 }).send(method, params);
     } catch (e: any) {
       if (e?.code === "CALL_EXCEPTION") throw e;
       lastError = e;

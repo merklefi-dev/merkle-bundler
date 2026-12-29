@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONTRACTS } from "../../lib/contracts";
@@ -6,7 +6,7 @@ import { USDC_ADDRESS } from "../../lib/chain";
 import { CHAIN_ID, EXPLORER } from "../../lib/chain";
 import { ethers } from "ethers";
 import { keccak_256 } from "@noble/hashes/sha3";
-import { getLocalWallet, getLocalWallets, importLocalWallet, setActiveLocalWallet, removeLocalWallet, signAuthorization, getLocalWalletPrivateKey, isLocalWalletUnlocked, unlockLocalWallet, getActiveLocalWalletAddress, MERKLE_IMPL_V2, type LocalWalletEntry } from "../../lib/merkleWallet";
+import { getLocalWallet, getLocalWallets, importLocalWallet, setActiveLocalWallet, removeLocalWallet, signAuthorization, getLocalWalletPrivateKey, isLocalWalletUnlocked, unlockLocalWallet, getActiveLocalWalletAddress, hasLocalVault, setupLocalVault, MERKLE_IMPL_V2, type LocalWalletEntry } from "../../lib/merkleWallet";
 import { makeProvider } from "../../lib/rpc";
 import { grindGpu } from "./gpu-grind";
 import { FONT, CONTAINER, HERO_TITLE, HERO_DESC, CARD, INPUT, LABEL, HINT, BTN_PRIMARY_BLOCK, BTN_OUTLINE_BLOCK } from "../../lib/ui";
@@ -181,6 +181,7 @@ export default function VanityGeneratorPage() {
   const [upgrading, setUpgrading] = useState(false);
   const [focusMode, setFocusMode] = useState<"choice" | "left" | "right">("choice"); const [hovered, setHovered] = useState<"none" | "left" | "right">("none"); const [walletMenuOpen, setWalletMenuOpen] = useState(false); useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setFocusMode("choice"); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, []);
   const [needPw, setNeedPw] = useState(false); const [upgradePw, setUpgradePw] = useState("");
+  const [importOpen, setImportOpen] = useState(false); const [importValue, setImportValue] = useState(""); const [importPw, setImportPw] = useState(""); const [importing, setImporting] = useState(false);
   const restoredRef = useRef(false);
 
   useEffect(() => {
@@ -364,12 +365,56 @@ export default function VanityGeneratorPage() {
           }
           return null;
         }));
-        if (!cancelled) setDelegatedMap((prev) => { const next = { ...prev }; for (const e of entries) { if (e) next[e[0]] = prev[e[0]] || e[1]; } return next; });
+        if (!cancelled) setDelegatedMap((prev) => { const next = { ...prev }; for (const e of entries) { if (e) next[e[0]] = e[1]; } return next; });
       }
     })();
     return () => { cancelled = true; };
   }, [wallets]);
   useEffect(() => { try { setUpgradeTx(existing ? localStorage.getItem("merklefi_upgrade_tx_" + existing.toLowerCase()) || "" : ""); } catch { setUpgradeTx(""); } }, [existing]);
+  async function doImportWallet() {
+    if (importing) return;
+    setImporting(true);
+    try {
+      const raw = importValue.trim();
+      if (!raw) throw new Error("Paste a private key or recovery phrase first.");
+      let pk = "";
+      const words = raw.split(/\s+/);
+      if (words.length >= 12) {
+        pk = ethers.Wallet.fromPhrase(words.join(" ").toLowerCase()).privateKey;
+      } else {
+        const hex = raw.replace(/\s+/g, "").replace(/^0x/i, "");
+        if (!/^[0-9a-fA-F]{64}$/.test(hex)) throw new Error("That does not look like a private key or recovery phrase.");
+        pk = "0x" + hex;
+      }
+      const addr = new ethers.Wallet(pk).address;
+      if (wallets.some((w) => w.address.toLowerCase() === addr.toLowerCase())) throw new Error("This wallet is already saved on this device: " + addr);
+      if (!isLocalWalletUnlocked()) {
+        if (!importPw) throw new Error(hasLocalVault() ? "Enter your local wallet password to unlock the vault." : "Set a password to protect imported wallets on this device.");
+        if (hasLocalVault()) {
+          const ok = await unlockLocalWallet(importPw);
+          if (!ok) throw new Error("Wrong local wallet password.");
+        } else {
+          await setupLocalVault(importPw);
+        }
+      }
+      const wallet = await importLocalWallet(pk, "Imported Wallet");
+      setWallets(getLocalWallets());
+      setActiveLocalWallet(wallet.address);
+      setExisting(wallet.address);
+      setRevealedPk("");
+      setImportValue("");
+      setImportPw("");
+      setImportOpen(false);
+      setWalletStatus("Imported wallet saved on this device: " + wallet.address);
+      setStatus("Imported wallet saved on this device: " + wallet.address);
+    } catch (e: any) {
+      const msg = e?.message || "Import failed. Check the private key or phrase and try again.";
+      setWalletStatus(msg);
+      setStatus(msg);
+    } finally {
+      setImporting(false);
+    }
+  }
   const patternLength = prefix.length + suffix.length;
   const expected = patternLength ? Math.pow(16, patternLength) : 0;
   const rate = elapsed > 0.5 ? attempts / elapsed : 0;
@@ -638,19 +683,26 @@ const report = (delta: number) => {
 
   async function sendUpgradeTx(auth: any): Promise<string> {
     const eth = (window as any).ethereum;
-    let mode = ""; try { mode = localStorage.getItem("merklefi_account_mode") || ""; } catch {}
-    if (eth) {
-      const accounts = await eth.request({ method: "eth_accounts" }).catch(() => []);
-      if (accounts && accounts[0]) {
-        const signer = await new ethers.BrowserProvider(eth).getSigner();
-        const tx = await signer.sendTransaction({ type: 4, to: auth.account, value: 0n, authorizationList: [{ chainId: auth.chainId, address: auth.impl, nonce: auth.nonce, signature: { r: auth.r, s: auth.s, yParity: auth.yParity } }] } as any);
-        await tx.wait();
-        return tx.hash;
-      }
-    }
-    throw new Error("Connect your EOA wallet to pay the upgrade gas, or run your first bundle in the Bundler and the upgrade is sponsored.");
+    if (!eth) throw new Error("Connect your EOA wallet to pay the upgrade gas.");
+    const accounts = await eth.request({ method: "eth_accounts" }).catch(() => []);
+    if (!accounts || !accounts[0]) throw new Error("Connect your EOA wallet to pay the upgrade gas.");
+    const quoteRes = await fetch("/api/upgrade");
+    const quote = await quoteRes.json().catch(() => ({}));
+    if (!quoteRes.ok || !quote.payTo || !quote.feeWei) throw new Error(quote.error || "Could not quote upgrade fee");
+    const signer = await new ethers.BrowserProvider(eth).getSigner();
+    const payTx = await signer.sendTransaction({ to: quote.payTo, value: BigInt(quote.feeWei), data: auth.account });
+    await payTx.wait();
+    const res = await fetch("/api/upgrade", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account: auth.account, paymentHash: payTx.hash, authorization: { nonce: auth.nonce, r: auth.r, s: auth.s, yParity: auth.yParity } }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.hash) throw new Error(data.error || "Upgrade relay failed");
+    const codeAfter = await makeProvider().getCode(auth.account);
+    if (!codeAfter.toLowerCase().startsWith("0xef0100")) throw new Error("Upgrade transaction was sent but the delegation did not apply. Tx: " + data.hash);
+    return data.hash;
   }
-
   async function upgradeExistingLocalWallet() {
     if (upgrading) return;
     const address = getActiveLocalWalletAddress();
@@ -776,6 +828,21 @@ const report = (delta: number) => {
           <div style={{ fontSize: 18, fontWeight: 800, color: "#F5F7FA" }}>No local wallet on this device yet</div>
           <p style={{ ...hint, fontSize: 14, marginTop: 10 }}>Generate a vanity wallet or create a free instant wallet first, then upgrade it here or in the Bundler.</p>
           <button style={{ ...btnPrimary, marginTop: 16 }} onClick={() => setFocusMode("right")}>Generate a wallet</button>
+          <button style={{ ...btnGhost, marginTop: 16, marginLeft: 10, padding: "12px 20px", fontSize: 13.5 }} onClick={() => setImportOpen(!importOpen)}>{importOpen ? "Close Import" : "Import Wallet"}</button>
+          <div style={{ textAlign: "left", marginTop: 4 }}>
+            {importOpen && (
+              <div style={{ marginTop: 12, border: "1px solid #1E2023", borderRadius: 14, background: "#050506", padding: "16px 18px" }}>
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#2EA8FF", marginBottom: 8 }}>IMPORT WALLET</div>
+                <textarea value={importValue} onChange={(e) => setImportValue(e.target.value)} rows={3} placeholder="Paste a private key or 12/24-word recovery phrase" autoComplete="off" spellCheck={false} style={{ ...input, width: "100%", resize: "vertical", fontFamily: "monospace", fontSize: 13 }} />
+                <p style={{ ...hint, fontSize: 12.5, marginTop: 8 }}>The key is encrypted with your local wallet password and stored only in this browser. MerkleFi never sees it. Only import wallets you own, and never paste a phrase from a compromised wallet here.</p>
+                {!isLocalWalletUnlocked() && <input type="password" value={importPw} onChange={(e) => setImportPw(e.target.value)} placeholder={hasLocalVault() ? "Local wallet password" : "Set a local wallet password"} autoComplete="off" style={{ ...input, marginTop: 10 }} />}
+                <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#fff", fontSize: 13, fontWeight: 800, cursor: importing ? "not-allowed" : "pointer", opacity: importing ? 0.6 : 1 }} disabled={importing} onClick={doImportWallet}>{importing ? "Importing..." : "Import and save"}</button>
+                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 700, cursor: "pointer" }} onClick={() => { setImportOpen(false); setImportValue(""); setImportPw(""); }}>Cancel</button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
         )}
         {wallets.length > 0 && (
@@ -826,7 +893,7 @@ const report = (delta: number) => {
                 </div>
               )}
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginTop: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
               <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13 }} onClick={async () => { try { await navigator.clipboard.writeText(existing); setStatus("Address copied: " + existing); } catch { setStatus("Copy failed. Select the address and copy it manually."); } }}>Copy Address</button>
               <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13 }} onClick={() => {
                 const entry = wallets.find((w) => w.address.toLowerCase() === existing.toLowerCase());
@@ -845,6 +912,7 @@ const report = (delta: number) => {
                   },
                 });
               }}>Export Key</button>
+              <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13 }} onClick={() => setImportOpen(!importOpen)}>{importOpen ? "Close Import" : "Import Wallet"}</button>
               <button style={{ ...btnGhost, padding: "11px 10px", fontSize: 13, color: "#FF8A8A", borderColor: "rgba(255,92,92,0.35)" }} onClick={() => {
                 setConfirmState({
                   title: "Delete this wallet?",
@@ -859,6 +927,18 @@ const report = (delta: number) => {
                 });
               }}>Delete Wallet</button>
             </div>
+            {importOpen && (
+              <div style={{ marginTop: 12, border: "1px solid #1E2023", borderRadius: 14, background: "#050506", padding: "16px 18px" }}>
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#2EA8FF", marginBottom: 8 }}>IMPORT WALLET</div>
+                <textarea value={importValue} onChange={(e) => setImportValue(e.target.value)} rows={3} placeholder="Paste a private key or 12/24-word recovery phrase" autoComplete="off" spellCheck={false} style={{ ...input, width: "100%", resize: "vertical", fontFamily: "monospace", fontSize: 13 }} />
+                <p style={{ ...hint, fontSize: 12.5, marginTop: 8 }}>The key is encrypted with your local wallet password and stored only in this browser. MerkleFi never sees it. Only import wallets you own, and never paste a phrase from a compromised wallet here.</p>
+                {!isLocalWalletUnlocked() && <input type="password" value={importPw} onChange={(e) => setImportPw(e.target.value)} placeholder={hasLocalVault() ? "Local wallet password" : "Set a local wallet password"} autoComplete="off" style={{ ...input, marginTop: 10 }} />}
+                <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#fff", fontSize: 13, fontWeight: 800, cursor: importing ? "not-allowed" : "pointer", opacity: importing ? 0.6 : 1 }} disabled={importing} onClick={doImportWallet}>{importing ? "Importing..." : "Import and save"}</button>
+                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 700, cursor: "pointer" }} onClick={() => { setImportOpen(false); setImportValue(""); setImportPw(""); }}>Cancel</button>
+                </div>
+              </div>
+            )}
             
           </div>
         )}

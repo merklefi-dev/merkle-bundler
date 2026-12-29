@@ -2,18 +2,26 @@ pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import "@openzeppelin/contracts/utils/math/Math.sol";
 
 interface IUniswapV3Factory {
     function getPool(address tokenA, address tokenB, uint24 fee) external view returns (address pool);
 }
 
 interface IUniswapV3Pool {
-    function slot0() external view returns (uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, uint8 feeProtocol, bool unlocked);
+    function slot0() external view returns (uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, uint32 feeProtocol, bool unlocked);
     function liquidity() external view returns (uint128);
     function token0() external view returns (address);
     function token1() external view returns (address);
     function fee() external view returns (uint24);
     function tickSpacing() external view returns (int24);
+    function swap(
+        address recipient,
+        bool zeroForOne,
+        int256 amountSpecified,
+        uint160 sqrtPriceLimitX96,
+        bytes calldata data
+    ) external returns (int256 amount0, int256 amount1);
 }
 
 interface INonfungiblePositionManager {
@@ -105,6 +113,9 @@ contract PancakeV3Adapter {
     error InvalidTickRange();
     error NotOwner();
     error TransferFailed();
+    error PoolNotFound();
+    error NotPool();
+    error Slippage();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -137,29 +148,94 @@ contract PancakeV3Adapter {
         tickSpacing = p.tickSpacing();
     }
 
-    function swap(address tokenIn, address tokenOut, uint256 amountIn, uint256 minOut, uint256 deadline, bytes calldata data) external returns (uint256) {
+    function dexName() external pure returns (string memory) {
+        return "PancakeSwap";
+    }
+
+    function dexVersion() external pure returns (string memory) {
+        return "V3";
+    }
+
+    function isActive() external pure returns (bool) {
+        return true;
+    }
+
+    function _quotePool(address pool, address tokenIn, uint256 amountIn) internal view returns (uint256) {
+        if (pool == address(0)) return 0;
+        uint256 liquidity = IUniswapV3Pool(pool).liquidity();
+        if (liquidity == 0) return 0;
+        (uint160 sqrtPriceX96, , , , , , ) = IUniswapV3Pool(pool).slot0();
+        if (sqrtPriceX96 == 0) return 0;
+        uint256 fee = IUniswapV3Pool(pool).fee();
+        uint256 amountAfterFee = amountIn * (1000000 - fee) / 1000000;
+        bool zeroForOne = tokenIn == IUniswapV3Pool(pool).token0();
+        uint256 reserveIn;
+        uint256 reserveOut;
+        if (zeroForOne) {
+            reserveIn = Math.mulDiv(liquidity, 79228162514264337593543950336, sqrtPriceX96);
+            reserveOut = Math.mulDiv(liquidity, sqrtPriceX96, 79228162514264337593543950336);
+        } else {
+            reserveIn = Math.mulDiv(liquidity, sqrtPriceX96, 79228162514264337593543950336);
+            reserveOut = Math.mulDiv(liquidity, 79228162514264337593543950336, sqrtPriceX96);
+        }
+        return Math.mulDiv(reserveOut, amountAfterFee, reserveIn + amountAfterFee);
+    }
+
+    function _bestPool(address tokenIn, address tokenOut, uint256 amountIn) internal view returns (address bestPool, uint24 bestFee, uint256 bestQuote) {
+        uint24[4] memory fees = [uint24(100), uint24(500), uint24(2500), uint24(10000)];
+        for (uint256 i = 0; i < fees.length; i++) {
+            address pool = IUniswapV3Factory(factory).getPool(tokenIn, tokenOut, fees[i]);
+            uint256 quote = _quotePool(pool, tokenIn, amountIn);
+            if (quote > bestQuote) {
+                bestQuote = quote;
+                bestPool = pool;
+                bestFee = fees[i];
+            }
+        }
+    }
+
+    function getQuote(address tokenIn, address tokenOut, uint256 amountIn) external view returns (uint256 amountOut) {
+        (, , amountOut) = _bestPool(tokenIn, tokenOut, amountIn);
+    }
+
+    function swap(address tokenIn, address tokenOut, uint256 amountIn, uint256 minOut, uint256, bytes calldata data) external returns (uint256) {
         if (amountIn == 0) revert ZeroAmount();
-        uint24 fee = 3000;
+        address pool;
+        uint24 fee;
         if (data.length >= 32) {
             fee = abi.decode(data, (uint24));
+            pool = IUniswapV3Factory(factory).getPool(tokenIn, tokenOut, fee);
+        } else {
+            (pool, fee, ) = _bestPool(tokenIn, tokenOut, amountIn);
         }
-        if (fee == 0) revert InvalidFee();
+        if (pool == address(0)) revert PoolNotFound();
         IERC20(tokenIn).safeTransferFrom(msg.sender, address(this), amountIn);
-        IERC20(tokenIn).forceApprove(swapRouter, amountIn);
-        ISwapRouter.ExactInputSingleParams memory params = ISwapRouter.ExactInputSingleParams({
-            tokenIn: tokenIn,
-            tokenOut: tokenOut,
-            fee: fee,
-            recipient: msg.sender,
-            deadline: deadline,
-            amountIn: amountIn,
-            amountOutMinimum: minOut,
-            sqrtPriceLimitX96: 0
-        });
-        uint256 out = ISwapRouter(swapRouter).exactInputSingle(params);
+        bool zeroForOne = tokenIn == IUniswapV3Pool(pool).token0();
+        uint160 sqrtPriceLimit = zeroForOne ? 4295128740 : 1461446703485210103287273052203988822378723970341;
+        (int256 amount0, int256 amount1) = IUniswapV3Pool(pool).swap(
+            msg.sender,
+            zeroForOne,
+            int256(amountIn),
+            sqrtPriceLimit,
+            abi.encode(tokenIn, fee)
+        );
+        uint256 out = zeroForOne ? uint256(-amount1) : uint256(-amount0);
+        if (out < minOut) revert Slippage();
         lastSwapOut = out;
         emit SwapExecuted(tokenIn, tokenOut, amountIn, out, fee);
         return out;
+    }
+
+    function pancakeV3SwapCallback(int256 amount0Delta, int256 amount1Delta, bytes calldata data) external {
+        (address tokenIn, uint24 fee) = abi.decode(data, (address, uint24));
+        address poolToken0 = IUniswapV3Pool(msg.sender).token0();
+        address poolToken1 = IUniswapV3Pool(msg.sender).token1();
+        address tokenOut = tokenIn == poolToken0 ? poolToken1 : poolToken0;
+        if (msg.sender != IUniswapV3Factory(factory).getPool(tokenIn, tokenOut, fee)) revert NotPool();
+        uint256 amountToPay = amount0Delta > 0 ? uint256(amount0Delta) : uint256(amount1Delta);
+        if (amountToPay > 0) {
+            IERC20(tokenIn).safeTransfer(msg.sender, amountToPay);
+        }
     }
 
     function addLiquidity(address tokenA, address tokenB, uint256 amountA, uint256 amountB, uint256 minA, uint256 minB, uint256 deadline, bytes calldata data) external returns (uint256, uint256, uint256) {

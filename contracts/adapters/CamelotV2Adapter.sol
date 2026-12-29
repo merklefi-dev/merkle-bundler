@@ -2,8 +2,8 @@ pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import "./ISwapAdapter.sol";
-import "./ILiquidityAdapter.sol";
+import "../interfaces/ISwapAdapter.sol";
+import "../interfaces/ILiquidityAdapter.sol";
 
 interface ICamelotRouter {
     function getAmountsOut(uint256 amountIn, address[] calldata path) external view returns (uint256[] memory amounts);

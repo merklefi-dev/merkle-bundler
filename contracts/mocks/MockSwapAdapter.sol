@@ -1,7 +1,7 @@
 pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import "../adapters/ISwapAdapter.sol";
+import "../interfaces/ISwapAdapter.sol";
 
 contract MockSwapAdapter is ISwapAdapter {
     function dexName() external pure override returns (string memory) {

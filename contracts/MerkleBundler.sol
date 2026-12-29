@@ -6,9 +6,9 @@ import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/utils/math/Math.sol";
-import "./adapters/ISwapAdapter.sol";
-import "./adapters/ILiquidityAdapter.sol";
-import "./adapters/ILendingAdapter.sol";
+import "./interfaces/ISwapAdapter.sol";
+import "./interfaces/ILiquidityAdapter.sol";
+import "./interfaces/ILendingAdapter.sol";
 
 interface IWETH {
     function deposit() external payable;

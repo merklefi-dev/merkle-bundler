@@ -17,17 +17,51 @@ export const NEW_TOKEN = "0x0000000000000000000000000000000000000001";
 export const UNI_QUOTER = "0x2779a0CC1c3e0E44D2542EC3e79e3864Ae93Ef0B";
 export const CAMELOT_V3_QUOTER = "0xe49ef2F48539EA7498605CC1B3a242042cb5FC83";
 export const CAMELOT_V2_ROUTER = "0xCDe540d7eAFE3678e6fFa8A83cD7A2e1C0d25e1b";
+
+export const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+
 export const ADAPTERS = {
-  UniswapV3: "0x2C0C6bb359E89B14C1b514820914AB2BE73b06a1",
-  CamelotV3: "0xc74f2B33D9B1A8E00c3178FFe2AbbE88f617cD30",
-  CamelotV2: "0xBe65710Afb2461A63A45749a78b4623F1d0B1918",
-  PancakeV3: "0xAbcC685Ef8DfadAF296120df56f680C6c6a39062",
+  UniswapV3: "0x28f006145Ff437807adf3Bc588c84B0007223598",
+  CamelotV3: "0x01b5a1cD1c95a7A0c1A23d69F8d28Cb6262635A9",
+  CamelotV2: "0xDAB6e916d56A1E10AC00F5b49bDABc127993fc86",
+  PancakeV3: "0x24E1c59afF0AC3648bDE1e6d5a780B4ad660631B",
   SushiV3: "0x16672cAA148BAf917c8ccF2A403A18049CF87193",
-  UniswapV4: "0x0000000000000000000000000000000000000000",
-  Aero: "0x0000000000000000000000000000000000000000",
-  Fluid: "0x0000000000000000000000000000000000000000",
-  Curve: "0x0000000000000000000000000000000000000000",
+  UniswapV4: ZERO_ADDRESS,
+  Aero: ZERO_ADDRESS,
+  Fluid: ZERO_ADDRESS,
+  Curve: ZERO_ADDRESS,
 };
+
+export type DexName = keyof typeof ADAPTERS;
+
+export const ADAPTERS_BY_CHAIN: Record<number, Record<DexName, string>> = {
+  421614: { ...ADAPTERS },
+  42161: {
+    UniswapV3: ZERO_ADDRESS,
+    CamelotV3: ZERO_ADDRESS,
+    CamelotV2: ZERO_ADDRESS,
+    PancakeV3: ZERO_ADDRESS,
+    SushiV3: ZERO_ADDRESS,
+    UniswapV4: ZERO_ADDRESS,
+    Aero: ZERO_ADDRESS,
+    Fluid: ZERO_ADDRESS,
+    Curve: ZERO_ADDRESS,
+  },
+};
+
+export const DEX_INFRA_BY_CHAIN: Record<number, { fluidFactory?: string; curveMetaRegistry?: string }> = {
+  421614: {},
+  42161: {
+    fluidFactory: "0x91716c4eda1fb55e84bf8b4c7085f84285c19085",
+    curveMetaRegistry: "0x13526206545e2DC7CcfBaF28dC88F440ce7AD3e0",
+  },
+};
+
+export const RPC_BY_CHAIN: Record<number, string> = {
+  421614: "https://sepolia-rollup.arbitrum.io/rpc",
+  42161: "https://arb1.arbitrum.io/rpc",
+};
+
 export const ACTIONS = {
   SEND: 0,
   SWAP: 1,
@@ -52,6 +86,3 @@ export const SWAP_FEE = 3000;
 export const LP_FEE = 3000;
 export const LP_TICK_LOWER = -887220;
 export const LP_TICK_UPPER = 887220;
-
-
-

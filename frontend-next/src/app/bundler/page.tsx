@@ -32,26 +32,32 @@ const SLIPPAGE_OPTIONS = ["0.1", "0.3", "0.5", "1"];
 
 const ADAPTERS = {
   UniswapV3: CONTRACTS.uniAdapter,
-  CamelotV3: "0xc74f2B33D9B1A8E00c3178FFe2AbbE88f617cD30",
-  CamelotV2: "0xBe65710Afb2461A63A45749a78b4623F1d0B1918",
-  PancakeV3: "0xAbcC685Ef8DfadAF296120df56f680C6c6a39062",
+  CamelotV3: "0x01b5a1cD1c95a7A0c1A23d69F8d28Cb6262635A9",
+  CamelotV2: "0xDAB6e916d56A1E10AC00F5b49bDABc127993fc86",
+  PancakeV3: "0x24E1c59afF0AC3648bDE1e6d5a780B4ad660631B",
   SushiV3: "0x16672cAA148BAf917c8ccF2A403A18049CF87193",
+  UniswapV4: ZERO_ADDRESS,
+  Fluid: ZERO_ADDRESS,
+  Curve: ZERO_ADDRESS,
 } as const;
 
 const UNI_QUOTER = CONTRACTS.uniQuoter;
 const CAMELOT_V3_QUOTER = "0xe49ef2F48539EA7498605CC1B3a242042cb5FC83";
-const CAMELOT_V2_ROUTER = "0xCDe540d7eAFE3678e6fFa8A83cD7A2e1C0d25e1b0";
-const FEE_TIERS = [100, 500, 3000, 10000];
+const CAMELOT_V2_ROUTER = "0xCf4062Ee235BbeB4C7c0336ada689ed1c17547b6";
+const FEE_TIERS = [100, 500, 2500, 3000, 10000];
 
 type DexKey = keyof typeof ADAPTERS;
 
-const DEX_OPTIONS: { label: string; key: DexKey | "AUTO" | "" }[] = [
+const DEX_OPTIONS: { label: string; key: DexKey | "AUTO" | ""; mainnet?: boolean }[] = [
   { label: "Auto (Best Route)", key: "AUTO" },
   { label: "Uniswap V3", key: "UniswapV3" },
   { label: "Camelot V3", key: "CamelotV3" },
   { label: "Camelot V2", key: "CamelotV2" },
   { label: "PancakeSwap V3", key: "PancakeV3" },
   { label: "SushiSwap V3", key: "SushiV3" },
+  { label: "Uniswap V4", key: "UniswapV4", mainnet: true },
+  { label: "Fluid", key: "Fluid", mainnet: true },
+  { label: "Curve", key: "Curve", mainnet: true },
 ];
 
 const ERC20_ABI = [
@@ -81,6 +87,7 @@ const PM_ABI = [
   "function decreaseLiquidity((uint256 tokenId,uint128 liquidity,uint256 amount0Min,uint256 amount1Min,uint256 deadline) params) returns (uint256 amount0,uint256 amount1)",
 ];
 const ADAPTER_PM_ABI = ["function positionManager() view returns (address)"];
+const CAMELOT_PM_ABI = ["function balanceOf(address) view returns (uint256)", "function tokenOfOwnerByIndex(address,uint256) view returns (uint256)", "function positions(uint256) view returns (uint96,address,address,address,int24,int24,uint128,uint256,uint256,uint128,uint128)", "function decreaseLiquidity((uint256 tokenId,uint128 liquidity,uint256 amount0Min,uint256 amount1Min,uint256 deadline) params) returns (uint256 amount0,uint256 amount1)"];
 const VAULT_ABI = ["function asset() view returns (address)", "function decimals() view returns (uint8)", "function symbol() view returns (string)", "function balanceOf(address) view returns (uint256)", "function convertToAssets(uint256) view returns (uint256)", "function convertToShares(uint256) view returns (uint256)", "function totalAssets() view returns (uint256)", "function name() view returns (string)", "function totalSupply() view returns (uint256)"]; const MOCK_VAULT = CONTRACTS.mockVault; const PAYMASTER_LEGACY = CONTRACTS.paymasterLegacy; const ENTRYPOINT_V06 = "0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789"; const SMART_ACCOUNT_FACTORY = "0xee11FA48793afBfCCcd2F3a2455DC0846E7fF5c7"; const SMART_ACCOUNT_SALT = 2;
 
 const VAULT_CATALOG: { address: string; name: string; protocol: string; asset: string; apr: string | null }[] = [
@@ -115,8 +122,8 @@ const LABEL_STYLE = { ...LABEL, color: "#9BA3AF" };
 
 type TokenInfo = { address: string; symbol: string; decimals: number; balance: string; raw: bigint };
 type ActionKind = "SEND" | "SWAP" | "ADD_LIQUIDITY" | "REMOVE_LIQUIDITY" | "WRAP" | "UNWRAP" | "CREATE_POOL" | "DEPOSIT_VAULT" | "WITHDRAW_VAULT" | "CREATE_TOKEN";
-type Action = { id: number; kind: ActionKind; token: string; tokenTo: string; amount: string; amountB: string; to: string; dex: DexKey | "AUTO" | ""; slippage: string; fee: string; tokenName: string; tokenSymbol: string; vault: string; positionId: string; poolAmountA?: string; poolAmountB?: string; tokenDecimals?: string; mintable?: boolean; logoURI?: string; advOpen?: boolean; launchPool?: boolean; launchPair?: string; launchPct?: string; launchAmount?: string; launchFee?: string };
-type LpPosition = { tokenId: string; token0: string; token1: string; fee: number; liquidity: string; label: string; symbol0?: string; symbol1?: string; amount0?: string; amount1?: string; raw0?: string; raw1?: string; valueUsd?: number };
+type Action = { id: number; kind: ActionKind; token: string; tokenTo: string; amount: string; amountB: string; to: string; dex: DexKey | "AUTO" | "ALL" | ""; slippage: string; fee: string; tokenName: string; tokenSymbol: string; vault: string; positionId: string; poolAmountA?: string; poolAmountB?: string; tokenDecimals?: string; mintable?: boolean; logoURI?: string; advOpen?: boolean; launchPool?: boolean; launchPair?: string; launchPct?: string; launchAmount?: string; launchFee?: string };
+type LpPosition = { dex?: string; tokenId: string; token0: string; token1: string; fee: number; liquidity: string; label: string; symbol0?: string; symbol1?: string; amount0?: string; amount1?: string; raw0?: string; raw1?: string; valueUsd?: number };
 type SwapQuote = { loading: boolean; quote: string; minOut: string; error: string };
 type RouteQuote = { dex: DexKey; fee: number; quoteRaw: bigint; quote: string; minOut: string; minOutRaw: bigint; autoSlippage: string; autoSlipBps: number; impact: number };
 
@@ -382,7 +389,7 @@ export default function BundlerPage() {
   function addAction(kind: ActionKind, preset: string = "") {
     if (actions.length >= 7) { setStatus("Max 7 actions per bundle"); return; }
     const presetToken = preset || (kind === "WRAP" ? "ETH" : kind === "UNWRAP" ? WETH : "");
-    setActions([...actions, { id: Date.now(), kind, token: presetToken, tokenTo: "", amount: "", amountB: "", to: "", dex: kind === "SWAP" ? "AUTO" : (kind === "ADD_LIQUIDITY" || kind === "REMOVE_LIQUIDITY" || kind === "CREATE_POOL") ? "UniswapV3" : "", slippage: "AUTO", fee: "3000", tokenName: "", tokenSymbol: "", tokenDecimals: "18", mintable: false, logoURI: "", vault: kind === "DEPOSIT_VAULT" ? MOCK_VAULT : "", positionId: "" }]);
+    setActions([...actions, { id: Date.now(), kind, token: presetToken, tokenTo: "", amount: "", amountB: "", to: "", dex: kind === "SWAP" ? "AUTO" : kind === "REMOVE_LIQUIDITY" ? "ALL" : (kind === "ADD_LIQUIDITY" || kind === "CREATE_POOL") ? "UniswapV3" : "", slippage: "AUTO", fee: "3000", tokenName: "", tokenSymbol: "", tokenDecimals: "18", mintable: false, logoURI: "", vault: kind === "DEPOSIT_VAULT" ? MOCK_VAULT : "", positionId: "" }]);
   }
 
   function updateAction(id: number, patch: Partial<Action>) {
@@ -458,7 +465,7 @@ export default function BundlerPage() {
       }
       else if (a.kind === "ADD_LIQUIDITY") { sub(a.token, amt); sub(a.tokenTo, parseFloat(a.amountB) || 0); }
       else if (a.kind === "REMOVE_LIQUIDITY") {
-        const pos = (lpPositions[a.id] || []).find((x) => x.tokenId === a.positionId);
+          const pos = (lpPositions[a.id] || []).find((x) => x.tokenId === a.positionId);
         if (pos) {
           add(pos.token0, parseFloat((pos.amount0 || "0").replace(/,/g, "")) || 0);
           add(pos.token1, parseFloat((pos.amount1 || "0").replace(/,/g, "")) || 0);
@@ -559,16 +566,11 @@ export default function BundlerPage() {
   }
 
   async function getSwapQuote(rpcProvider: ethers.Provider, dex: DexKey, tokenIn: string, tokenOut: string, amountIn: bigint, fee: number): Promise<bigint> {
-    if (dex === "CamelotV2") {
-      const router = new ethers.Contract(CAMELOT_V2_ROUTER, CAMELOT_V2_ROUTER_ABI, rpcProvider);
-      const amounts: bigint[] = await router.getAmountsOut(amountIn, [tokenIn, tokenOut]);
-      return BigInt(amounts[amounts.length - 1].toString());
-    }
-    const quoterAddr = dex === "CamelotV3" ? CAMELOT_V3_QUOTER : UNI_QUOTER;
-    const quoter = new ethers.Contract(quoterAddr, QUOTER_V2_ABI, rpcProvider);
-    const out: any = await quoter.quoteExactInputSingle.staticCall({ tokenIn, tokenOut, amountIn, fee, sqrtPriceLimitX96: 0 });
-    const amountOut = Array.isArray(out) ? out[0] : out.amountOut;
-    return BigInt(amountOut.toString());
+    const adapterAddr = ADAPTERS[dex];
+    if (!adapterAddr || adapterAddr === ZERO_ADDRESS) throw new Error("mainnet only");
+    const adapter = new ethers.Contract(adapterAddr, ["function getQuote(address tokenIn, address tokenOut, uint256 amountIn) view returns (uint256)"], rpcProvider);
+    const out = await adapter.getQuote(tokenIn, tokenOut, amountIn);
+    return BigInt(out.toString());
   }
 
   function slipBpsFor(a: Action, route?: RouteQuote | { fee: number }): number {
@@ -588,32 +590,22 @@ export default function BundlerPage() {
     const outDec = getTokenDecimals(a.tokenTo);
     const results: RouteQuote[] = [];
     const impactFor = async (dex: DexKey, fee: number, quote: bigint): Promise<number> => { try { const small = amountIn / BigInt(1000); if (small <= BigInt(0)) return 0; const qs = await getSwapQuote(rpcProvider, dex, tokenIn, tokenOut, small, fee); if (qs <= BigInt(0)) return 0; const spot = Number(qs) / Number(small); const eff = Number(quote) / Number(amountIn); return Math.max(0, (1 - eff / spot) * 100); } catch { return 0; } }; const tasks: Promise<void>[] = [];
-    const v3Dexes: DexKey[] = ["UniswapV3", "CamelotV3", "PancakeV3", "SushiV3"];
-    for (const dex of v3Dexes) {
-      for (const fee of FEE_TIERS) {
-        tasks.push((async () => {
-          try {
-            const quote = await getSwapQuote(rpcProvider, dex, tokenIn, tokenOut, amountIn, fee);
-            if (quote <= BigInt(0)) return;
-            const auto = autoSlippageForFee(fee);
-            const slipBps = a.slippage === "AUTO" ? auto.bps : slipBpsFor(a);
-            const minOut = (quote * BigInt(10000 - slipBps)) / BigInt(10000);
-            const impact = await impactFor(dex, fee, quote); results.push({ dex, fee, quoteRaw: quote, quote: parseFloat(ethers.formatUnits(quote, outDec)).toFixed(6), minOut: parseFloat(ethers.formatUnits(minOut, outDec)).toFixed(6), minOutRaw: minOut, autoSlippage: auto.label, autoSlipBps: auto.bps, impact });
-          } catch { }
-        })());
-      }
+    const allDexes: DexKey[] = ["UniswapV3", "UniswapV4", "CamelotV3", "CamelotV2", "PancakeV3", "SushiV3", "Fluid", "Curve"];
+    for (const dex of allDexes) {
+      tasks.push((async () => {
+        try {
+          const quote = await getSwapQuote(rpcProvider, dex, tokenIn, tokenOut, amountIn, 0);
+          if (quote <= BigInt(0)) return;
+          const auto = autoSlippageForFee(0);
+          const slipBps = a.slippage === "AUTO" ? auto.bps : slipBpsFor(a);
+          const minOut = (quote * BigInt(10000 - slipBps)) / BigInt(10000);
+          const impact = await impactFor(dex, 0, quote);
+          results.push({ dex, fee: 0, quoteRaw: quote, quote: parseFloat(ethers.formatUnits(quote, outDec)).toFixed(6), minOut: parseFloat(ethers.formatUnits(minOut, outDec)).toFixed(6), minOutRaw: minOut, autoSlippage: auto.label, autoSlipBps: auto.bps, impact });
+        } catch { }
+      })());
     }
-    tasks.push((async () => {
-      try {
-        const quote = await getSwapQuote(rpcProvider, "CamelotV2", tokenIn, tokenOut, amountIn, 0);
-        if (quote <= BigInt(0)) return;
-        const auto = autoSlippageForFee(0);
-        const slipBps = a.slippage === "AUTO" ? auto.bps : slipBpsFor(a);
-        const minOut = (quote * BigInt(10000 - slipBps)) / BigInt(10000);
-        const impact = await impactFor("CamelotV2", 0, quote); results.push({ dex: "CamelotV2", fee: 0, quoteRaw: quote, quote: parseFloat(ethers.formatUnits(quote, outDec)).toFixed(6), minOut: parseFloat(ethers.formatUnits(minOut, outDec)).toFixed(6), minOutRaw: minOut, autoSlippage: auto.label, autoSlipBps: auto.bps, impact });
-      } catch { }
-    })());
     await Promise.all(tasks);
+    if (results.length > 2) { const sorted = [...results].sort((x, y) => (x.quoteRaw > y.quoteRaw ? 1 : -1)); const median = sorted[Math.floor(sorted.length / 2)].quoteRaw; for (let i = results.length - 1; i >= 0; i--) { if (results[i].quoteRaw > median * BigInt(3)) results.splice(i, 1); } }
     results.sort((x, y) => (y.quoteRaw > x.quoteRaw ? 1 : y.quoteRaw < x.quoteRaw ? -1 : 0));
     return results;
   }
@@ -671,9 +663,18 @@ export default function BundlerPage() {
           const pmAddr: string = await adapter.positionManager();
           const pm = new ethers.Contract(pmAddr, ["function factory() view returns (address)"], rpcProvider);
           const factoryAddr: string = await pm.factory();
-          const factory = new ethers.Contract(factoryAddr, ["function getPool(address,address,uint24) view returns (address)"], rpcProvider);
+          const factory = new ethers.Contract(factoryAddr, ["function getPool(address,address,uint24) view returns (address)", "function poolByPair(address,address) view returns (address)"], rpcProvider);
           let best: { fee: number; pool: string; sqrtP: number; liquidity: bigint } | null = null;
-          for (const fee of FEE_TIERS) {
+          if (a.dex === "CamelotV3") {
+            try {
+              const pool: string = await factory.poolByPair(tokenA, tokenB);
+              if (pool && pool !== ZERO_ADDRESS) {
+                const poolC = new ethers.Contract(pool, ["function globalState() view returns (uint160,int24,uint16,uint16,uint16,uint8,bool)", "function liquidity() view returns (uint128)"], rpcProvider);
+                const gs = await poolC.globalState();
+                if (BigInt(gs[0].toString()) > BigInt(0)) best = { fee: Number(gs[2]), pool, sqrtP: Number(BigInt(gs[0].toString())) / Math.pow(2, 96), liquidity: await poolC.liquidity() };
+              }
+            } catch { }
+          } else for (const fee of FEE_TIERS) {
             try {
               const pool: string = await factory.getPool(tokenA, tokenB, fee);
               if (!pool || pool === ZERO_ADDRESS) continue;
@@ -745,7 +746,7 @@ export default function BundlerPage() {
           const pmAddr: string = await adapter.positionManager();
           const pm = new ethers.Contract(pmAddr, ["function factory() view returns (address)"], rpcProvider);
           const factoryAddr: string = await pm.factory();
-          const factory = new ethers.Contract(factoryAddr, ["function getPool(address,address,uint24) view returns (address)"], rpcProvider);
+          const factory = new ethers.Contract(factoryAddr, ["function getPool(address,address,uint24) view returns (address)", "function poolByPair(address,address) view returns (address)"], rpcProvider);
           const pool: string = await factory.getPool(tokenA, tokenB, parseInt(a.fee, 10));
           if (!pool || pool === ZERO_ADDRESS) { setPoolCheck((st) => ({ ...st, [a.id]: null })); continue; }
           const poolC = new ethers.Contract(pool, ["function slot0() view returns (uint160,int24,uint16,uint16,uint16,uint8,bool)"], rpcProvider);
@@ -835,14 +836,15 @@ export default function BundlerPage() {
     })();
   }, [tokens, spamTokens, wallet]);
 
-  async function loadLpPositions(actionId: number, dex: DexKey) {
+  async function loadAllLpPositions(actionId: number) { setLpLoading((st) => ({ ...st, [actionId]: true })); setLpPositions((st) => ({ ...st, [actionId]: [] })); const all: LpPosition[] = []; for (const d of ["UniswapV3", "CamelotV3"] as DexKey[]) { all.push(...((await loadLpPositions(actionId, d, true)) || [])); } all.sort((a, b) => (b.valueUsd || 0) - (a.valueUsd || 0)); setLpPositions((st) => ({ ...st, [actionId]: all })); setLpLoading((st) => ({ ...st, [actionId]: false })); }
+  async function loadLpPositions(actionId: number, dex: DexKey, keep = false) {
     const rpcProvider = makeProvider();
     if (!wallet) return;
-    setLpLoading((st) => ({ ...st, [actionId]: true }));
+    setLpLoading((st) => ({ ...st, [actionId]: true })); if (!keep) setLpPositions((st) => ({ ...st, [actionId]: [] }));
     try {
       const adapter = new ethers.Contract(ADAPTERS[dex], ADAPTER_PM_ABI, rpcProvider);
       const pmAddr: string = await adapter.positionManager();
-      const pm = new ethers.Contract(pmAddr, PM_ABI, rpcProvider);
+      const pm = new ethers.Contract(pmAddr, dex === "CamelotV3" ? CAMELOT_PM_ABI : PM_ABI, rpcProvider);
       const count = Number(await pm.balanceOf(wallet));
       const symCache = new Map<string, string>();
       const symOf = async (addr: string) => {
@@ -860,8 +862,8 @@ export default function BundlerPage() {
         const poss = await Promise.all(tids.map((tid) => tid === null ? null : pm.positions(tid).catch(() => null)));
         for (let i = 0; i < tids.length; i++) {
           if (tids[i] === null || !poss[i]) continue;
-          if (BigInt(poss[i][7].toString()) === BigInt(0)) continue;
-          candidates.push({ tid: tids[i], pos: poss[i] });
+          if (BigInt(poss[i][dex === "CamelotV3" ? 6 : 7].toString()) === BigInt(0)) continue;
+          candidates.push({ tid: tids[i], pos: dex === "CamelotV3" ? [0, "", poss[i][2], poss[i][3], 0, poss[i][4], poss[i][5], poss[i][6], 0, 0, poss[i][9], poss[i][10]] : poss[i] });
           if (candidates.length >= 20) break;
         }
       }
@@ -917,10 +919,10 @@ export default function BundlerPage() {
         }
         const usdText = valueUsd > 0 ? " \u2248 $" + valueUsd.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "";
         const valueText = amount0 ? " \u00B7 " + amount0 + " " + s0 + " + " + amount1 + " " + s1 + usdText : "";
-        found.push({ tokenId: tid.toString(), token0: pos[2], token1: pos[3], fee: Number(pos[4]), liquidity: pos[7].toString(), symbol0: s0, symbol1: s1, amount0, amount1, raw0, raw1, valueUsd, label: "#" + tid.toString() + " " + s0 + "/" + s1 + " fee " + (Number(pos[4]) / 10000) + "%" + valueText });
+        found.push({ dex, tokenId: tid.toString(), token0: pos[2], token1: pos[3], fee: Number(pos[4]), liquidity: pos[7].toString(), symbol0: s0, symbol1: s1, amount0, amount1, raw0, raw1, valueUsd, label: dex + " #" + tid.toString() + " " + s0 + "/" + s1 + " fee " + (Number(pos[4]) / 10000) + "%" + valueText });
       }
       found.sort((a, b) => (b.valueUsd || 0) - (a.valueUsd || 0));
-      setLpPositions((st) => ({ ...st, [actionId]: found }));
+      if (!keep) setLpPositions((st) => ({ ...st, [actionId]: found })); return found;
     } catch (e) {
       console.error("loadLpPositions failed", dex, e);
       setLpPositions((st) => ({ ...st, [actionId]: [] }));
@@ -1116,7 +1118,7 @@ export default function BundlerPage() {
           const tokenIn = fromIsEth ? WETH : a.token;
           const tokenOut = toIsEth ? WETH : a.tokenTo;
           const amountIn = ethers.parseUnits(a.amount, fromIsEth ? 18 : getTokenDecimals(a.token));
-          const swapData = dex === "CamelotV2" ? "0x" : ethers.AbiCoder.defaultAbiCoder().encode(["uint24"], [fee]);
+          const swapData = "0x";
           if (fromIsEth) {
             const haveWeth = inBundle.get(WETH.toLowerCase()) || BigInt(0);
             if (haveWeth < amountIn) {
@@ -1149,10 +1151,11 @@ export default function BundlerPage() {
           if (bIsEth) { rawActions.push({ actionType: 4, adapter: ZERO_ADDRESS, tokenA: WETH, tokenB: ZERO_ADDRESS, to: actor, amountA: amountB, amountB: BigInt(0), deadline, data: "0x" }); creditBundle(WETH, amountB); }
           pullShortfall(tokenA, amountA);
           pullShortfall(tokenB, amountB);
-          const lpData = ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "int24", "int24"], [fee, -maxTick, maxTick]);
+          const lpData = dex === "CamelotV3" ? ethers.AbiCoder.defaultAbiCoder().encode(["int24", "int24"], [-887220, 887220]) : ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "int24", "int24"], [fee, -maxTick, maxTick]);
           rawActions.push({ actionType: 2, adapter: ADAPTERS[dex], tokenA, tokenB, to: actor, amountA, amountB, deadline, data: lpData });
         } else if (a.kind === "REMOVE_LIQUIDITY") {
           const dex = (a.dex && a.dex !== "AUTO" ? a.dex : "UniswapV3") as DexKey;
+          if (dex === "PancakeV3") { failAction(a, ai, "Remove Liquidity for PancakeSwap is not supported yet."); return; }
           const pos = (lpPositions[a.id] || []).find((x) => x.tokenId === a.positionId);
           if (!pos) { failAction(a, ai, "LP position not found. Rescan positions."); return; }
           const adapter = new ethers.Contract(ADAPTERS[dex], ADAPTER_PM_ABI, rpcProvider);
@@ -1178,7 +1181,7 @@ export default function BundlerPage() {
           rawActions.push({ actionType: 3, adapter: ADAPTERS[dex], tokenA: pos.token0, tokenB: pos.token1, to: ZERO_ADDRESS, amountA: BigInt(pos.tokenId), amountB: BigInt(pos.liquidity), deadline, data: removeData });
         } else if (a.kind === "CREATE_POOL") {
           const dex = (a.dex && a.dex !== "AUTO" ? a.dex : "UniswapV3") as DexKey;
-          if (dex === "CamelotV2") { failAction(a, ai, "Create Pool supports V3 DEXes only."); return; }
+          if (dex !== "UniswapV3") { failAction(a, ai, "Create Pool currently supports Uniswap V3 only."); return; }
           const fee = parseInt(a.fee || "3000", 10);
           const decA = getTokenDecimals(a.token);
           const decB = getTokenDecimals(a.tokenTo);
@@ -1583,7 +1586,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
       }
     } catch (e: any) {
       console.error(e); const msg = (e?.code ? e.code + " | " : "") + (e?.info?.error?.message || e?.error?.message || e?.reason || e?.shortMessage || e?.message || "Unknown error") + " || " + JSON.stringify(e?.info?.error || e?.error || {}).slice(0, 250);
-      const rawErr = String(msg) + " " + JSON.stringify(e || {}).slice(0, 2000);
+      const rawErr = String(msg) + " " + JSON.stringify(e || {}, (k, v) => typeof v === "bigint" ? v.toString() : v).slice(0, 2000);
       let friendly = "";
       const atomicMatch = rawErr.match(/2423c735([0-9a-fA-F]{64})/);
       if (atomicMatch) friendly = "Action " + (parseInt(atomicMatch[1], 16) + 1) + " would fail. Check token balance and allowance for that action.";
@@ -1864,10 +1867,10 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                       const r = (routeQuotes[action.id] || []).find((x) => x.dex === d.key);
                       const active = action.dex === d.key;
                       return (
-                        <button type="button" key={d.label} onClick={() => { updateAction(action.id, { dex: d.key as DexKey, fee: r ? String(r.fee) : action.fee }); setManualOpen((o) => ({ ...o, [action.id]: false })); }} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", padding: "10px 12px", border: "none", borderBottom: "1px solid #1E2023", boxShadow: active ? "inset 4px 0 0 #2EA8FF" : "none", background: active ? "rgba(46,168,255,0.12)" : "transparent", cursor: "pointer", fontFamily: FONT }}>
+                        <button type="button" key={d.label} disabled={!!d.mainnet && CHAIN_ID !== 42161} onClick={() => { updateAction(action.id, { dex: d.key as DexKey, fee: r ? String(r.fee) : action.fee }); setManualOpen((o) => ({ ...o, [action.id]: false })); }} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", padding: "10px 12px", border: "none", borderBottom: "1px solid #1E2023", boxShadow: active ? "inset 4px 0 0 #2EA8FF" : "none", background: active ? "rgba(46,168,255,0.12)" : "transparent", cursor: "pointer", fontFamily: FONT }}>
                           <span style={{ fontSize: 13, fontWeight: active ? 800 : 600, color: active ? "#2EA8FF" : "#F5F7FA" }}>{active ? "Selected - " : ""}{d.label}{r && r.fee > 0 ? ` fee ${r.fee}` : ""}</span>
                           <span style={{ fontSize: 13, textAlign: "right" }}>
-                            {r ? (<><span style={{ fontWeight: 800 }}>{r.quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "#9BA3AF" }}>Min {r.minOut} - {action.slippage === "AUTO" ? `Auto Slippage ${r.autoSlippage}%` : `Max Slippage ${action.slippage}%`}</span></>) : (<span style={{ color: "#9BA3AF" }}>{routeLoading[action.id] ? "Scanning..." : "No pool"}</span>)}
+                            {r ? (<><span style={{ fontWeight: 800 }}>{r.quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "#9BA3AF" }}>Min {r.minOut} - {action.slippage === "AUTO" ? `Auto Slippage ${r.autoSlippage}%` : `Max Slippage ${action.slippage}%`}</span></>) : (<span style={{ color: "#9BA3AF" }}>{d.mainnet && CHAIN_ID !== 42161 ? "Mainnet" : routeLoading[action.id] ? "Scanning..." : "No pool"}</span>)}
                           </span>
                         </button>
                       );
@@ -1895,19 +1898,18 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
             {action.kind === "REMOVE_LIQUIDITY" && (
               <>
                 <label style={LABEL_STYLE}>DEX</label>
-                <select value={action.dex} onChange={(e) => { updateAction(action.id, { dex: e.target.value as DexKey, positionId: "" }); loadLpPositions(action.id, e.target.value as DexKey); }} style={INPUT_STYLE}>
+                <select value={action.dex || "ALL"} onChange={(e) => { updateAction(action.id, { dex: e.target.value as DexKey, positionId: "" }); if (e.target.value === "ALL") loadAllLpPositions(action.id); else loadLpPositions(action.id, e.target.value as DexKey); }} style={INPUT_STYLE}>
+                  <option value="ALL">All Positions</option>
                   <option value="UniswapV3">Uniswap V3</option>
                   <option value="CamelotV3">Camelot V3</option>
-                  <option value="PancakeV3">PancakeSwap V3</option>
-                  <option value="SushiV3">SushiSwap V3</option>
                 </select>
                 <label style={LABEL_STYLE}>LP Position</label>
-                <select value={action.positionId} onFocus={() => { if (!lpPositions[action.id]) loadLpPositions(action.id, (action.dex || "UniswapV3") as DexKey); }} onChange={(e) => updateAction(action.id, { positionId: e.target.value })} style={INPUT_STYLE}>
+                <select value={action.positionId} onFocus={() => { if (!lpPositions[action.id]) loadAllLpPositions(action.id); }} onChange={(e) => { const pos = (lpPositions[action.id] || []).find((x) => x.tokenId === e.target.value && ((action.dex || "ALL") === "ALL" || x.dex === action.dex)); updateAction(action.id, { positionId: e.target.value, dex: (pos?.dex || action.dex) as DexKey }); }} style={INPUT_STYLE}>
                   <option value="">{!wallet ? "Connect wallet first" : lpLoading[action.id] ? "Scanning positions..." : (lpPositions[action.id] || []).length === 0 ? "No LP position found, click to rescan" : "Select position"}</option>
-                  {(lpPositions[action.id] || []).map((pos) => (<option key={pos.tokenId} value={pos.tokenId}>{pos.label}</option>))}
+                  {(lpPositions[action.id] || []).map((pos) => (<option key={(pos.dex || "") + pos.tokenId} value={pos.tokenId}>{pos.label}</option>))}
                 </select>
                 {(() => { const sel = (lpPositions[action.id] || []).find((x) => x.tokenId === action.positionId); return sel && sel.amount0 ? <div style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#050506", border: "1px solid #1E2023", fontSize: 14, color: "#F5F7FA" }}>You receive approx. <b>{sel.amount0} {sel.symbol0}</b> + <b>{sel.amount1} {sel.symbol1}</b></div> : null; })()}
-                <button onClick={() => loadLpPositions(action.id, (action.dex || "UniswapV3") as DexKey)} style={{ ...BUTTON_OUTLINE, marginTop: 10 }}>Rescan Positions</button>
+                <button onClick={() => { if ((action.dex || "ALL") === "ALL") loadAllLpPositions(action.id); else loadLpPositions(action.id, action.dex as DexKey); }} style={{ ...BUTTON_OUTLINE, marginTop: 10 }}>Rescan Positions</button>
                 <div style={{ fontSize: 12, color: "#9BA3AF", marginTop: 8 }}>Full liquidity removal. Tokens return to your wallet, the LP NFT is returned after removal.</div>
               </>
             )}
@@ -1925,7 +1927,6 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                       <option value="UniswapV3">Uniswap V3</option>
                       <option value="CamelotV3">Camelot V3</option>
                       <option value="PancakeV3">PancakeSwap V3</option>
-                      <option value="SushiV3">SushiSwap V3</option>
                     </select>
                     <label style={LABEL_STYLE}>Fee Tier</label>
                     <select value={action.fee} onChange={(e) => updateAction(action.id, { fee: e.target.value })} style={INPUT_STYLE}>
@@ -1952,7 +1953,6 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                   <option value="UniswapV3">Uniswap V3</option>
                   <option value="CamelotV3">Camelot V3</option>
                   <option value="PancakeV3">PancakeSwap V3</option>
-                  <option value="SushiV3">SushiSwap V3</option>
                 </select>
                 <label style={LABEL_STYLE}>Fee Tier</label>
                 <select value={action.fee} onChange={(e) => updateAction(action.id, { fee: e.target.value })} style={INPUT_STYLE}>

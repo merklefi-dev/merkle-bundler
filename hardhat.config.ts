@@ -61,11 +61,13 @@ export default defineConfig({
     hardhat: {
       type: "edr-simulated",
       chainType: "l1",
+      chainId: 42161,
       hardfork: "cancun",
     },
     node: {
       type: "edr-simulated",
       chainType: "l1",
+      chainId: 42161,
       hardfork: "cancun",
     },
     arbitrumSepolia: {

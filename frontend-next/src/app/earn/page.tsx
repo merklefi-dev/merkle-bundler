@@ -34,6 +34,17 @@ const BUNDLER_ABI = [
   "function executeActions((uint8,address,address,address,address,uint256,uint256,uint256,bytes)[] actions, bool atomic, address referrer, uint256 estimatedGasFee) payable",
 ];
 
+const AAVE_POOL = CONTRACTS.aavePool;
+const AAVE_ADAPTER = CONTRACTS.aaveAdapter;
+const AAVE_USDC = CONTRACTS.aaveUsdc;
+const AAVE_WETH = CONTRACTS.aaveWeth;
+const AAVE_POOL_ABI = [
+  "function getReserveData(address asset) view returns (tuple(uint256,uint128,uint128,uint128,uint128,uint128,uint40,uint16,address,address,address,address,uint128,uint128,uint128))",
+];
+const DEBT_ABI = [
+  "function approveDelegation(address delegatee, uint256 amount)",
+  "function borrowAllowance(address fromUser, address toUser) view returns (uint256)",
+];
 const MORPHO = CONTRACTS.morpho;
 const MORPHO_ADAPTER = CONTRACTS.morphoAdapter;
 const MARKET = {
@@ -77,6 +88,7 @@ const TOKEN_ABI = [
   "function decimals() view returns (uint8)",
   "function approve(address spender, uint256 amount) returns (bool)",
   "function allowance(address owner, address spender) view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
 ];
 type LpFee = {
   tokenId: string; token0: string; token1: string; symbol0: string; symbol1: string;
@@ -105,6 +117,9 @@ export default function EarnPage() {
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
   const [supplyMode, setSupplyMode] = useState<"supply" | "withdraw">("supply");
+  const [protoFilter, setProtoFilter] = useState("All");
+  const [sortKey, setSortKey] = useState<"supply" | "borrow">("supply");
+  const [aavePos, setAavePos] = useState<any | null>(null);
   const [borrowMode, setBorrowMode] = useState<"supplyCollateral" | "borrow" | "repay" | "withdrawCollateral">("supplyCollateral");
 
   async function signer() {
@@ -221,7 +236,7 @@ export default function EarnPage() {
     setClaiming("");
   }
 
-  async function loadLending(addr: string) {
+  async function loadLending(addr: string, venue?: string) {
     if (MORPHO === ZERO) { setStatus("Lending is not available on " + CHAIN.name + " yet. No Morpho deployment on this chain."); return; }
     try {
       const rpc = makeProvider();
@@ -237,12 +252,32 @@ export default function EarnPage() {
       const supplyAssets = BigInt(mkt[1].toString()) > BigInt(0) ? (BigInt(pos[0].toString()) * BigInt(mkt[0].toString())) / BigInt(mkt[1].toString()) : BigInt(0);
       const borrowAssets = BigInt(mkt[3].toString()) > BigInt(0) ? (BigInt(pos[1].toString()) * BigInt(mkt[2].toString())) / BigInt(mkt[3].toString()) : BigInt(0);
       const fmt = (raw: bigint, dec: number) => Number(ethers.formatUnits(raw, dec)).toLocaleString("en-US", { maximumFractionDigits: 6 });
-      setLend({
+      const morphoPos = {
         supply: fmt(supplyAssets, Number(loanDec)), borrow: fmt(borrowAssets, Number(loanDec)),
         collateral: fmt(BigInt(pos[2].toString()), Number(collDec)), authorized,
         loanBal: fmt(BigInt(loanBal.toString()), Number(loanDec)), collBal: fmt(BigInt(collBal.toString()), Number(collDec)),
         loanDec: Number(loanDec), collDec: Number(collDec),
-      });
+      };
+      if (AAVE_ADAPTER !== ZERO) {
+        const pool = new ethers.Contract(AAVE_POOL, AAVE_POOL_ABI, rpc);
+        const [resU, resW] = await Promise.all([pool.getReserveData(AAVE_USDC), pool.getReserveData(AAVE_WETH)]);
+        const aUsdc = resU[8], varDebt = resU[10], aWeth = resW[8];
+        const t = (a: string) => new ethers.Contract(a, TOKEN_ABI, rpc);
+        const [sup, bor, col, lb, cb] = await Promise.all([
+          t(aUsdc).balanceOf(addr), t(varDebt).balanceOf(addr), t(aWeth).balanceOf(addr),
+          t(AAVE_USDC).balanceOf(addr), t(AAVE_WETH).balanceOf(addr),
+        ]);
+        const ap = {
+          supply: fmt(BigInt(sup.toString()), 6), borrow: fmt(BigInt(bor.toString()), 6),
+          collateral: fmt(BigInt(col.toString()), 18), authorized: true,
+          loanBal: fmt(BigInt(lb.toString()), 6), collBal: fmt(BigInt(cb.toString()), 18),
+          loanDec: 6, collDec: 18, aUsdc, aWeth, varDebt,
+        };
+        setAavePos(ap);
+        setLend(venue === "Aave" ? ap : morphoPos);
+      } else {
+        setLend(morphoPos);
+      }
     } catch (e: any) {
       setStatus(e?.shortMessage || e?.message || "Failed to load lending position");
     }
@@ -298,11 +333,32 @@ export default function EarnPage() {
           lltv: (Number(m.lltv) / 1e16).toFixed(0) + "%",
           supplyApy: (m.state.supplyApy * 100).toFixed(2) + "%",
           borrowApy: (m.state.borrowApy * 100).toFixed(2) + "%",
+          supplyApyNum: m.state.supplyApy * 100,
+          borrowApyNum: m.state.borrowApy * 100,
           liquidity: usd(m.state.liquidityAssetsUsd),
           utilization: (m.state.utilization * 100).toFixed(1) + "%",
           liqUsd: m.state.liquidityAssetsUsd,
         }));
-      rows.sort((a: any, b: any) => b.liqUsd - a.liqUsd);
+      if (AAVE_ADAPTER !== ZERO) {
+        const rpc = makeProvider();
+        const pool = new ethers.Contract(AAVE_POOL, AAVE_POOL_ABI, rpc);
+        const res = await pool.getReserveData(AAVE_USDC);
+        const aToken = new ethers.Contract(res[8], TOKEN_ABI, rpc);
+        const debt = new ethers.Contract(res[10], TOKEN_ABI, rpc);
+        const [sup, bor] = await Promise.all([aToken.totalSupply(), debt.totalSupply()]);
+        const supN = Number(ethers.formatUnits(sup, 6));
+        const borN = Number(ethers.formatUnits(bor, 6));
+        const ray = (r: any) => Number(r.toString()) / 1e25;
+        rows.push({
+          id: "aave-usdc-weth", protocol: "Aave", loan: "USDC", collateral: "WETH", lltv: "78%",
+          supplyApy: ray(res[2]).toFixed(2) + "%", borrowApy: ray(res[4]).toFixed(2) + "%",
+          supplyApyNum: ray(res[2]), borrowApyNum: ray(res[4]),
+          liquidity: usd(Math.max(supN - borN, 0)),
+          utilization: (supN > 0 ? (borN / supN) * 100 : 0).toFixed(1) + "%",
+          liqUsd: Math.max(supN - borN, 0),
+        });
+      }
+      rows.sort((a: any, b: any) => b.supplyApyNum - a.supplyApyNum);
       setMarkets(rows);
     } catch (e) { console.error("loadMarkets", e); }
   }
@@ -361,28 +417,50 @@ export default function EarnPage() {
     setBusy(action);
     try {
       const s = await signer();
-      const adapter = new ethers.Contract(MORPHO_ADAPTER, ADAPTER_ABI, s);
+      const isAave = selectedMarket?.protocol === "Aave";
+      const adapterAddr = isAave ? AAVE_ADAPTER : MORPHO_ADAPTER;
+      const adapter = new ethers.Contract(adapterAddr, ADAPTER_ABI, s);
       const amount = isMax ? ethers.MaxUint256 : ethers.parseUnits(raw, dec);
-      if (action === "supply" || action === "supplyCollateral" || action === "repay") {
-        const tokenAddr = isColl ? MARKET.collateralToken : MARKET.loanToken;
+      const need = isMax ? ethers.MaxUint256 : amount;
+      const approveTo = async (tokenAddr: string) => {
         const token = new ethers.Contract(tokenAddr, TOKEN_ABI, s);
-        const need = isMax ? ethers.MaxUint256 : amount;
-        const allowance: bigint = await token.allowance(wallet, MORPHO_ADAPTER);
+        const allowance: bigint = await token.allowance(wallet, adapterAddr);
         if (allowance < need) {
-          setStatus("Approving token to Morpho adapter...");
-          await (await token.approve(MORPHO_ADAPTER, need)).wait();
+          setStatus("Approving token to " + (isAave ? "Aave" : "Morpho") + " adapter...");
+          await (await token.approve(adapterAddr, need)).wait();
+        }
+      };
+      if (action === "supply" || action === "supplyCollateral" || action === "repay") {
+        await approveTo(isAave ? (isColl ? AAVE_WETH : AAVE_USDC) : (isColl ? MARKET.collateralToken : MARKET.loanToken));
+      }
+      if (isAave && (action === "withdraw" || action === "withdrawCollateral")) {
+        await approveTo(action === "withdraw" ? (lend as any).aUsdc : (lend as any).aWeth);
+      }
+      if (isAave && action === "borrow") {
+        const debt = new ethers.Contract((lend as any).varDebt, DEBT_ABI, s);
+        const allowance: bigint = await debt.borrowAllowance(wallet, adapterAddr);
+        if (allowance < need) {
+          setStatus("Approving borrow delegation to Aave adapter...");
+          await (await debt.approveDelegation(adapterAddr, need)).wait();
         }
       }
       setStatus("Submitting " + action + "...");
-      const tx = await adapter[action](MARKET_DATA, amount, wallet);
+      const data = isAave
+        ? ethers.AbiCoder.defaultAbiCoder().encode(["address"], [isColl ? AAVE_WETH : AAVE_USDC])
+        : MARKET_DATA;
+      const tx = await adapter[action](data, amount, wallet, isAave ? { gasLimit: 600000 } : {});
       setStatus("Submitted: " + tx.hash);
       await tx.wait();
       setStatus(action + " done.");
       setAmounts((prev) => ({ ...prev, [action]: "" }));
-      await loadLending(wallet);
+      await loadLending(wallet, selectedMarket?.protocol);
     } catch (e: any) { setStatus(e?.shortMessage || e?.message || action + " failed"); }
     setBusy("");
   }
+  const visibleMarkets = markets
+    .filter((r) => protoFilter === "All" || r.protocol === protoFilter)
+    .slice()
+    .sort((a, b) => (sortKey === "supply" ? b.supplyApyNum - a.supplyApyNum : b.borrowApyNum - a.borrowApyNum));
   const tabBtn = (active: boolean): React.CSSProperties => ({ padding: "10px 22px", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT, background: active ? "var(--accent)" : "transparent", color: active ? "#fff" : "var(--muted)" });
 
   return (
@@ -394,9 +472,9 @@ export default function EarnPage() {
         </div>
         <div style={{ maxWidth: 860, margin: "0 auto" }}>
           <div style={{ marginTop: 24, display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: "var(--surface)", border: "1px solid var(--border)" }}>
-            <button onClick={() => setTab("lp")} style={tabBtn(tab === "lp")}>LP Fees</button>
-            <button onClick={() => setTab("lending")} style={tabBtn(tab === "lending")}>Lending</button>
-            <button onClick={() => setTab("vaults")} style={tabBtn(tab === "vaults")}>Vaults</button>
+            <button onClick={() => { setTab("lp"); setStatus(""); }} style={tabBtn(tab === "lp")}>LP Fees</button>
+            <button onClick={() => { setTab("lending"); setStatus(""); }} style={tabBtn(tab === "lending")}>Lending</button>
+            <button onClick={() => { setTab("vaults"); setStatus(""); }} style={tabBtn(tab === "vaults")}>Vaults</button>
           </div>
 
           {!wallet ? (
@@ -427,13 +505,22 @@ export default function EarnPage() {
           )}
 
           {tab === "lending" && !selectedMarket && (
-            <div style={{ ...CARD, marginTop: 20, padding: 0, overflow: "hidden" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "2fr 0.9fr 0.6fr 0.9fr 0.9fr 1fr 0.9fr 1.3fr", gap: 12, padding: "16px 22px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, color: "var(--muted)", borderBottom: "1px solid var(--border)" }}>
-                <span>MARKET</span><span>PROTOCOL</span><span>LLTV</span><span>SUPPLY APY</span><span>BORROW APY</span><span>LIQUIDITY</span><span>UTILIZATION</span><span>YOUR POSITION</span>
+            <div style={{ marginTop: 20 }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+                {["All", ...Array.from(new Set(markets.map((r) => r.protocol)))].map((name) => (
+                  <button key={name} onClick={() => setProtoFilter(name)} style={{ padding: "8px 18px", borderRadius: 999, border: "1px solid var(--border)", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT, background: protoFilter === name ? "var(--accent)" : "transparent", color: protoFilter === name ? "#fff" : "var(--muted)" }}>{name}</button>
+                ))}
               </div>
-              {markets.map((row) => (
-                <div key={row.id} onClick={() => setSelectedMarket(row)}
-                  style={{ display: "grid", gridTemplateColumns: "2fr 0.9fr 0.6fr 0.9fr 0.9fr 1fr 0.9fr 1.3fr", gap: 12, padding: "20px 22px", alignItems: "center", cursor: "pointer", fontSize: 14.5 }}
+            <div style={{ ...CARD, padding: 0, overflow: "hidden" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1.8fr 0.9fr 0.6fr 1fr 1fr 1fr 0.9fr 1.3fr", gap: 12, padding: "16px 22px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, color: "var(--muted)", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap" }}>
+                <span>MARKET</span><span>PROTOCOL</span><span>LLTV</span>
+                <span onClick={() => setSortKey("supply")} style={{ cursor: "pointer", color: sortKey === "supply" ? "var(--accent)" : "var(--muted)" }}>SUPPLY APY{sortKey === "supply" ? " \u2193" : ""}</span>
+                <span onClick={() => setSortKey("borrow")} style={{ cursor: "pointer", color: sortKey === "borrow" ? "var(--accent)" : "var(--muted)" }}>BORROW APY{sortKey === "borrow" ? " \u2193" : ""}</span>
+                <span>LIQUIDITY</span><span>UTILIZATION</span><span>YOUR POSITION</span>
+              </div>
+              {visibleMarkets.map((row) => (
+                <div key={row.id} onClick={() => { setSelectedMarket(row); setStatus(""); if (wallet) loadLending(wallet, row.protocol); }}
+                  style={{ display: "grid", gridTemplateColumns: "1.8fr 0.9fr 0.6fr 1fr 1fr 1fr 0.9fr 1.3fr", gap: 12, padding: "20px 22px", alignItems: "center", cursor: "pointer", fontSize: 14.5 }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(var(--accent-rgb),0.06)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
                   <span style={{ fontWeight: 800, fontSize: 16 }}>{row.loan} <span style={{ color: "var(--muted)", fontWeight: 700 }}>/ {row.collateral}</span></span>
@@ -444,13 +531,17 @@ export default function EarnPage() {
                   <span>{row.liquidity || "..."}</span>
                   <span>{row.utilization || "..."}</span>
                   <span style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.5 }}>
-                    {!(row.loan === "USDC" && row.collateral === "WETH") ? "-" : !wallet ? "Connect wallet" : !lend ? "..." :
-                      (lend.supply !== "0" || lend.collateral !== "0" || lend.borrow !== "0")
-                        ? [lend.supply !== "0" ? "Lent " + lend.supply + " USDC" : "", lend.collateral !== "0" ? "Collateral " + lend.collateral + " WETH" : "", lend.borrow !== "0" ? "Borrowed " + lend.borrow + " USDC" : ""].filter(Boolean).join(" - ")
-                        : "-"}
+                    {!(row.loan === "USDC" && row.collateral === "WETH") ? "-" : !wallet ? "Connect wallet" : (() => {
+                        const pos = row.protocol === "Aave" ? aavePos : lend;
+                        if (!pos) return "...";
+                        return (pos.supply !== "0" || pos.collateral !== "0" || pos.borrow !== "0")
+                          ? [pos.supply !== "0" ? "Lent " + pos.supply + " USDC" : "", pos.collateral !== "0" ? "Collateral " + pos.collateral + " WETH" : "", pos.borrow !== "0" ? "Borrowed " + pos.borrow + " USDC" : ""].filter(Boolean).join(" - ")
+                          : "-";
+                      })()}
                   </span>
                 </div>
               ))}
+            </div>
             </div>
           )}
           {tab === "lending" && selectedMarket && (

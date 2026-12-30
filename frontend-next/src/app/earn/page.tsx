@@ -603,12 +603,12 @@ export default function EarnPage() {
                   style={{ display: "grid", gridTemplateColumns: "1.8fr 0.9fr 0.6fr 1fr 1fr 1fr 0.9fr 1.3fr", gap: 12, padding: "20px 22px", alignItems: "center", cursor: "pointer", fontSize: 14.5 }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(var(--accent-rgb),0.06)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-                  <span style={{ fontWeight: 800, fontSize: 16 }}>{row.loan} <span style={{ color: "var(--muted)", fontWeight: 700 }}>/ {row.collateral}</span></span>
+                  <span style={{ fontWeight: 800, fontSize: 16, whiteSpace: "nowrap" }}>{row.loan} <span style={{ color: "var(--muted)", fontWeight: 700 }}>/ {row.collateral}</span></span>
                   <span style={{ color: "var(--accent)", fontWeight: 700 }}>{row.protocol}</span>
                   <span>{row.lltv}</span>
                   <span style={{ color: "#3DD68C", fontWeight: 800 }}>{row.supplyApy || "..."}</span>
                   <span style={{ fontWeight: 700 }}>{row.borrowApy || "..."}</span>
-                  <span>{row.liquidity || "..."}</span>
+                  <span style={{ whiteSpace: "nowrap" }}>{row.liquidity || "..."}</span>
                   <span>{row.utilization || "..."}</span>
                   <span style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.5 }}>
                     {!row.actionable ? "-" : !wallet ? "Connect wallet" : (() => {

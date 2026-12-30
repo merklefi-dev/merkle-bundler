@@ -1,6 +1,6 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script>document.documentElement.classList.add("js-loaded");try{document.documentElement.dataset.mode=localStorage.getItem("merklefi_landing_mode")||"dark"}catch(e){}</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>MerkleFi — The Execution Layer for Every Transaction</title>
@@ -22,7 +22,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{ --ivory:#050506; --navy:#F5F7FA; --muted:#9BA3AF; --blue:#2EA8FF; --border:#1E2023; --white:#FFFFFF; }
+:root{ --ivory:#050506; --navy:#F5F7FA; --muted:#9BA3AF; --blue:#FF7A1A; --border:#1E2023; --white:#FFFFFF; }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--ivory);color:var(--navy);font-family:'Manrope',system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
@@ -47,7 +47,7 @@ html.js-loaded .is-visible{opacity:1 !important;transform:none !important}
 .btn:hover{transform:translateY(-2px)}
 .card{transition:transform .28s ease,background-color .28s ease,box-shadow .28s ease,border-color .28s ease;position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;left:0;top:0;height:3px;width:0;background:var(--blue);transition:width .35s ease}
-.card:hover{transform:translateY(-5px);box-shadow:0 18px 34px rgba(0,0,0,.09);border-color:#1E3A4D}
+.card:hover{transform:translateY(-5px);box-shadow:0 18px 34px rgba(0,0,0,.09);border-color:#2A2D31}
 .card:hover::before{width:100%}
 .card:hover .card-icon{transform:rotate(-8deg) scale(1.04)}
 .card-icon{transition:transform .28s ease;display:inline-flex}
@@ -58,13 +58,13 @@ html.js-loaded .is-visible{opacity:1 !important;transform:none !important}
 .sheen:hover::after{transform:translateX(120%)}
 .pulse{width:9px;height:9px;border-radius:999px;background:#16a34a;box-shadow:0 0 0 0 rgba(22,163,74,.45);animation:pulse 1.8s ease infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
-.hero-line mark{background:transparent;color:#2EA8FF;text-decoration:none}
-.icon{width:24px;height:24px;fill:none;stroke:#2EA8FF;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.hero-line mark{background:transparent;color:#FF7A1A;text-decoration:none}
+.icon{width:24px;height:24px;fill:none;stroke:#F5F7FA;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
 .faq-item{transition:border-color .25s ease, box-shadow .25s ease}
-.faq-item[open]{border-color:#1E3A4D; box-shadow:0 10px 24px rgba(0,0,0,.06)}
+.faq-item[open]{border-color:#2A2D31; box-shadow:0 10px 24px rgba(0,0,0,.06)}
 .faq-item summary{list-style:none; cursor:pointer}
 .faq-item summary::-webkit-details-marker{display:none}
-.faq-item summary::after{content:"+"; color:#2EA8FF; font-size:20px; font-weight:800; line-height:1; flex-shrink:0}
+.faq-item summary::after{content:"+"; color:#F5F7FA; font-size:20px; font-weight:800; line-height:1; flex-shrink:0}
 .faq-item[open] summary::after{content:"−"}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
@@ -73,15 +73,15 @@ html.js-loaded .is-visible{opacity:1 !important;transform:none !important}
 html.js-loaded .hero-fade,html.js-loaded .cascade-child,html.js-loaded .fade-card,html.js-loaded .hero-anim,html.js-loaded .hero-line{transform:translateY(28px);transition:opacity .9s ease,transform .9s cubic-bezier(.22,1,.36,1) !important}
 html.js-loaded .is-visible{opacity:1 !important;transform:none !important}
 /* slide-horizontal */
-html.js-loaded .hero-fade,html.js-loaded .cascade-child,html.js-loaded .fade-card,html.js-loaded .hero-anim,html.js-loaded .hero-line{transform:translateX(-56px)}
-html.js-loaded .cascade-child:nth-child(even){transform:translateX(56px)}
+html.js-loaded .hero-fade,html.js-loaded .cascade-child,html.js-loaded .fade-card,html.js-loaded .hero-anim,html.js-loaded .hero-line{transform:translateX(-24px)}
+html.js-loaded .cascade-child:nth-child(even){transform:translateX(24px)}
 html.js-loaded .is-visible{opacity:1 !important;transform:none !important}
 /* faq-blue-only */
 .faq-item::before{display:none}
-html.js-loaded .faq-item.is-visible:hover{transform:none !important;background:#12314A;border-color:#1E3A4D;box-shadow:none;transition:background-color .25s ease,border-color .25s ease !important;transition-delay:0s !important}
-.faq-item[open]{background:#0E2233}
+html.js-loaded .faq-item.is-visible:hover{transform:none !important;background:#1C1E22;border-color:#2A2D31;box-shadow:none;transition:background-color .25s ease,border-color .25s ease !important;transition-delay:0s !important}
+.faq-item[open]{background:#17191D}
 /* faq-merkle-blue */
-html.js-loaded .faq-item.is-visible:hover{transform:translateY(-3px) !important;background:#2EA8FF;border-color:#2EA8FF;box-shadow:0 14px 28px rgba(37,97,229,.35);transition:transform .25s ease,background-color .25s ease,border-color .25s ease,box-shadow .25s ease !important;transition-delay:0s !important}
+html.js-loaded .faq-item.is-visible:hover{transform:translateY(-3px) !important;background:#F5F7FA;border-color:#F5F7FA;box-shadow:0 14px 28px rgba(37,97,229,.35);transition:transform .25s ease,background-color .25s ease,border-color .25s ease,box-shadow .25s ease !important;transition-delay:0s !important}
 .faq-item:hover summary{color:#fff}
 .faq-item:hover summary::after{color:#fff}
 .faq-item:hover p{color:rgba(255,255,255,.85)}
@@ -92,25 +92,25 @@ html.js-loaded .faq-item.is-visible:hover{transform:translateY(-3px) !important;
 /* faq-no-slide */
 html.js-loaded .faq-item:not(:hover){opacity:1 !important;transform:none !important;transition-delay:0s !important}
 </style>
-<style>.mf-tool-item{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;text-decoration:none}.mf-tool-item:hover{background:#0E2233}.mf-tool-icon{width:42px;height:42px;flex-shrink:0;border-radius:12px;background:#0E2233;display:flex;align-items:center;justify-content:center}.mf-tool-item:hover .mf-tool-icon{background:#fff}</style><style>/* mf-dark-landing */ .bg-white{background-color:#0D0E10 !important} .card::before{display:none} .dot-grid{background-image:radial-gradient(rgba(255,255,255,0.05) 1px,transparent 1px)}</style></head>
+<style>.mf-tool-item{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;text-decoration:none}.mf-tool-item:hover{background:#17191D}.mf-tool-icon{width:42px;height:42px;flex-shrink:0;border-radius:12px;background:#17191D;display:flex;align-items:center;justify-content:center}.mf-tool-item:hover .mf-tool-icon{background:rgba(255,122,26,.12)}</style><style>/* mf-dark-landing */ .bg-white{background-color:#0D0E10 !important} .card::before{display:none} .dot-grid{background-image:radial-gradient(rgba(255,255,255,0.05) 1px,transparent 1px)}</style><style>.card-link{color:#FF7A1A!important}.card-link:hover{color:#FF9A4D!important}.eyebrow{color:#FF7A1A!important}.icon{stroke:#FF7A1A!important}.card-icon{color:#FF7A1A!important}.mf-tool-item:hover .mf-tool-icon{color:#FF7A1A!important;background:rgba(255,122,26,.12)!important}.mf-tool-icon{color:#FF7A1A!important}.mf-tool-icon svg{stroke:#FF7A1A!important}</style><style>/* mf-light */html[data-mode=light] body{background:#FAF8F4!important;color:#141518}html[data-mode=light] header,html[data-mode=light] nav{background:rgba(250,248,244,.86)!important}html[data-mode=light] [style*="color:#F5F7FA"]{color:#141518!important}html[data-mode=light] [style*="color:#9BA3AF"]{color:#5F6873!important}html[data-mode=light] [style*="#1E2023"]{border-color:#E3E0D8!important}html[data-mode=light] [style*="background:rgba(5,5,6"]{background:rgba(255,255,255,.96)!important}html[data-mode=light] div[class*="card"],html[data-mode=light] div[class*="box"],html[data-mode=light] div[class*="panel"],html[data-mode=light] div[class*="item"],html[data-mode=light] div[class*="stat"],html[data-mode=light] div[class*="feature"],html[data-mode=light] section div[class*="bg-"],html[data-mode=light] .card{background:rgba(255,255,255,.62)!important}html[data-mode=light] .mf-tool-item{background:transparent!important}html[data-mode=light] .mf-tool-item:hover{background:rgba(255,122,26,.10)!important}html[data-mode=light] .card-icon{background:rgba(255,122,26,.10)!important}html[data-mode=light] section p,html[data-mode=light] section li{text-shadow:none!important}html[data-mode=light] .hero-line mark{color:#E85D04!important}</style><script>function mfApplyMode(){var m=document.documentElement.dataset.mode||"dark";var b=document.getElementById("mf-mode-btn");if(b)b.textContent=String.fromCharCode(m==="light"?9790:9728);document.querySelectorAll("img").forEach(function(im){var src=im.getAttribute("src")||"";if(m==="light"&&src.indexOf("white")>-1)im.setAttribute("src",src.replace("white","black"));if(m!=="light"&&src.indexOf("logo-black")>-1)im.setAttribute("src",src.replace("black","white"));});}function mfToggleMode(){var m=document.documentElement.dataset.mode==="light"?"dark":"light";document.documentElement.dataset.mode=m;try{localStorage.setItem("merklefi_landing_mode",m)}catch(e){}mfApplyMode();}document.addEventListener("DOMContentLoaded",mfApplyMode);</script><style>/* mf-light2 */html[data-mode=light] [class*="text-[#F5F7FA]"]{color:#141518!important}html[data-mode=light] [class*="text-[#9BA3AF]"]{color:#5F6873!important}html[data-mode=light] [class*="border-[#1E2023]"]{border-color:#E3E0D8!important}html[data-mode=light] [class*="bg-[#050506]"]{background-color:rgba(250,248,244,.92)!important}html[data-mode=light] header{color:#141518}html[data-mode=light] header a{color:inherit}html[data-mode=light] header nav a:hover{color:#E85D04!important}html[data-mode=light] img[src*="merklefi-mark"]{filter:invert(1)}html[data-mode=light] a[class*="bg-white"],html[data-mode=light] a[class*="bg-[#F5F7FA]"]{background:#141518!important;color:#FFFFFF!important}html[data-mode=light] [class*="bg-[#17191D]"]{background:rgba(255,255,255,.72)!important;color:#141518!important}html[data-mode=light] footer{background:#F1EEE7!important;color:#141518}html[data-mode=light] footer a{color:inherit}</style><style>/* mf-light3 */html[data-mode=light] .faq-item{background:rgba(255,255,255,.62)!important;border:1px solid #E3E0D8!important;color:#141518;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}html[data-mode=light] .faq-item summary{color:#141518!important}html[data-mode=light] .faq-item summary::after{color:#E85D04!important}html[data-mode=light] .faq-item:hover{background:rgba(255,255,255,.88)!important;border-color:rgba(255,122,26,.45)!important}html[data-mode=light] .faq-item[open]{background:rgba(255,255,255,.88)!important;border-color:rgba(255,122,26,.45)!important}</style></head>
 <body>
 <noscript><style>.hero-fade,.cascade-child,.fade-card,.hero-anim,.hero-line{opacity:1 !important;transform:none !important}</style></noscript>
-<div id="progress" class="fixed left-0 top-0 z-[60] h- bg-[#2EA8FF]" style="width:0%"></div>
+<div id="progress" class="fixed left-0 top-0 z-[60] h- bg-[#F5F7FA] hover:bg-[#FF7A1A]" style="width:0%"></div>
 <header id="header" class="sticky top-0 z-50 border-b bg-[#050506]/95 border-[#1E2023]">
   <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-    <a href="#top" class="flex items-center text-xl font-extrabold tracking-[0.06em] sm:text-2xl"><img src="/merklefi-mark.png" alt="" class="mr-2 h-6 w-auto" />MERKLE<span class="text-[#2EA8FF]">FI</span></a>
+    <a href="#top" class="flex items-center text-xl font-extrabold tracking-[0.06em] sm:text-2xl"><img src="/merklefi-mark.png" alt="" class="mr-2 h-6 w-auto" />MERKLE<span class="text-[#FF7A1A]">FI</span></a>
     <nav class="hidden items-center gap-7 text-sm font-semibold text-[#9BA3AF] lg:flex">
-      <a href="#what" class="hover:text-[#F5F7FA]">What is MerkleFi</a><a href="#how" class="hover:text-[#F5F7FA]">How It Works</a><a href="#features" class="hover:text-[#F5F7FA]">Features</a><a href="#faq" class="hover:text-[#F5F7FA]">FAQ</a><div class="group relative"><button type="button" class="flex items-center gap-1.5 font-semibold text-[#9BA3AF] hover:text-[#2EA8FF]">Tools<span style="display:inline-block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)"></span></button><div style="position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);width:440px;background:#fff;border:1px solid #1E2023;border-radius:20px;box-shadow:0 32px 64px rgba(0,0,0,0.16);padding:10px;z-index:60" class="invisible opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100"><a href="/bundler" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Bundler</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">7 actions, 1 signature</span></span></a><a href="/batch-sender" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Batch Sender</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Send to 1,000 wallets at once</span></span></a><a href="/coin-manager" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 5v10m2.5-8.5c-.7-1-1.5-1.5-2.5-1.5-1.4 0-2.5 1-2.5 2.2 0 3 5 1.6 5 4.3 0 1.2-1.1 2.2-2.5 2.2-1 0-1.9-.6-2.5-1.7"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Coin Manager</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Create token, pool, and liquidity</span></span></a><a href="/earn" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" stroke-width="2" stroke-linecap="round"><path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#2EA8FF">Earn<span style="font-size:13px;line-height:1;margin-left:4px">&#10022;<span style="font-size:8px;vertical-align:super">&#10022;</span></span></span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Claim LP fees, lending, and vaults</span></span></a><a href="/bridge" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 21l-4-4 4-4"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Bridge</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Move assets across chains</span></span></a><a href="/smart-wallet" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2m0 20v-2m5-15l1.5-1.5M3.5 20.5L5 19m14 0l1.5 1.5M3.5 3.5L5 5m10 4l5 5-9 9H6v-5l9-9z"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Smart Wallet</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Custom wallet address</span></span></a></div></div><a href="/docs" class="hover:text-[#F5F7FA]">Docs</a>
+      <a href="#what" class="hover:text-[#F5F7FA]">What is MerkleFi</a><a href="#how" class="hover:text-[#F5F7FA]">How It Works</a><a href="#features" class="hover:text-[#F5F7FA]">Features</a><a href="#faq" class="hover:text-[#F5F7FA]">FAQ</a><div class="group relative"><button type="button" class="flex items-center gap-1.5 font-semibold text-[#9BA3AF] hover:text-[#F5F7FA]">Tools<span style="display:inline-block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)"></span></button><div style="position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);width:440px;background:rgba(5,5,6,.94);border:1px solid rgba(255,255,255,.09);border-radius:20px;box-shadow:0 32px 64px rgba(0,0,0,0.16);padding:10px;z-index:60" class="invisible opacity-0 transition-[opacity,visibility] duration-200 group-hover:visible group-hover:opacity-100"><a href="/bundler" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F5F7FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Bundler</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">7 actions, 1 signature</span></span></a><a href="/batch-sender" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F5F7FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Batch Sender</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Send to 1,000 wallets at once</span></span></a><a href="/coin-manager" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F5F7FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 5v10m2.5-8.5c-.7-1-1.5-1.5-2.5-1.5-1.4 0-2.5 1-2.5 2.2 0 3 5 1.6 5 4.3 0 1.2-1.1 2.2-2.5 2.2-1 0-1.9-.6-2.5-1.7"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Coin Manager</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Create token, pool, and liquidity</span></span></a><a href="/earn" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F5F7FA" stroke-width="2" stroke-linecap="round"><path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#FF7A1A">Earn<span style="font-size:13px;line-height:1;margin-left:4px">&#10022;<span style="font-size:8px;vertical-align:super">&#10022;</span></span></span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Claim LP fees, lending, and vaults</span></span></a><a href="/bridge" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F5F7FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 21l-4-4 4-4"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Bridge</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Move assets across chains</span></span></a><a href="/smart-wallet" class="mf-tool-item"><span class="mf-tool-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F5F7FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2m0 20v-2m5-15l1.5-1.5M3.5 20.5L5 19m14 0l1.5 1.5M3.5 3.5L5 5m10 4l5 5-9 9H6v-5l9-9z"/></svg></span><span><span style="display:block;font-size:16px;font-weight:700;color:#F5F7FA">Smart Wallet</span><span style="display:block;margin-top:3px;font-size:14px;line-height:1.5;color:#9BA3AF;font-weight:500">Custom wallet address</span></span></a></div></div><a href="/docs" class="hover:text-[#F5F7FA]">Docs</a>
     </nav>
     <div class="flex items-center gap-3">
-      <a href="/bundler" class="btn sheen hidden rounded-full bg-[#2EA8FF] px-5 py-2.5 text-sm font-bold text-white sm:inline-flex">Launch App</a>
-      <button id="menuBtn" type="button" aria-label="Open menu" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#1E2023] bg-white text-[#2EA8FF] lg:hidden"><svg class="icon" viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="18" x2="20" y2="18" /></svg></button>
+      <button id="mf-mode-btn" type="button" onclick="mfToggleMode()" title="Toggle light / dark" style="width:38px;height:38px;border-radius:999px;border:1px solid rgba(140,140,140,.35);background:transparent;color:inherit;font-size:16px;cursor:pointer;margin-right:10px;vertical-align:middle">?</button><a href="/bundler" class="btn sheen hidden rounded-full bg-[#F5F7FA] hover:bg-[#FF7A1A] px-5 py-2.5 text-sm font-bold text-[#050506] sm:inline-flex">Launch App</a>
+      <button id="menuBtn" type="button" aria-label="Open menu" class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#1E2023] bg-white text-[#F5F7FA] lg:hidden"><svg class="icon" viewBox="0 0 24 24"><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="18" x2="20" y2="18" /></svg></button>
     </div>
   </div>
   <div id="mobile-menu" class="hidden border-t border-[#1E2023] bg-[#050506] px-4 pb-5 pt-3 lg:hidden">
     <nav class="grid gap-1">
       <a href="#what" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">What is MerkleFi</a><a href="#how" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">How It Works</a><a href="#features" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Features</a><a href="#faq" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">FAQ</a><a href="/bundler" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Bundler</a><a href="/batch-sender" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Batch Sender</a><a href="/coin-manager" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Coin Manager</a><a href="/earn" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Earn</a><a href="/bridge" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Bridge</a><a href="/smart-wallet" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Smart Wallet</a><a href="/docs" class="rounded-lg px-3 py-3 font-semibold hover:bg-white">Docs</a>
-      <a href="/bundler" class="mt-2 rounded-full bg-[#2EA8FF] px-5 py-3 text-center font-bold text-white">Launch App</a>
+      <button id="mf-mode-btn" type="button" onclick="mfToggleMode()" title="Toggle light / dark" style="width:38px;height:38px;border-radius:999px;border:1px solid rgba(140,140,140,.35);background:transparent;color:inherit;font-size:16px;cursor:pointer;margin-right:10px;vertical-align:middle">?</button><a href="/bundler" class="mt-2 rounded-full bg-[#F5F7FA] hover:bg-[#FF7A1A] px-5 py-3 text-center font-bold text-[#050506]">Launch App</a>
     </nav>
   </div>
 </header>
@@ -122,13 +122,13 @@ html.js-loaded .faq-item:not(:hover){opacity:1 !important;transform:none !import
         <p class="hero-fade mt-6 max-w-2xl text-base leading-7 text-[#9BA3AF] sm:text-lg sm:leading-8">You bring the intent. MerkleFi finds the route, bundles up to 7 actions, and executes it in one transaction, atomically if you want it — crypto to tokenized stocks.</p>
         <p class="hero-fade mt-3 max-w-2xl font-semibold">No code needed. Save on gas, and pay for gas with ETH or stablecoins.</p>
         <div class="hero-fade mt-8 flex flex-wrap gap-3">
-          <a href="/bundler" class="btn sheen inline-flex items-center justify-center rounded-full bg-[#2EA8FF] px-6 py-3.5 font-bold text-white">Launch App <span class="ml-2">→</span></a>
+          <a href="/bundler" class="btn sheen inline-flex items-center justify-center rounded-full bg-[#F5F7FA] hover:bg-[#FF7A1A] px-6 py-3.5 font-bold text-[#050506]">Launch App <span class="ml-2">→</span></a>
           <a href="#how" class="btn inline-flex items-center justify-center rounded-full border border-[#1E2023] bg-white px-6 py-3.5 font-bold">How It Works</a>
         </div>
         <p class="hero-fade mt-6 text-sm text-[#9BA3AF]">Live on Arbitrum Sepolia testnet. Built for Arbitrum One + Robinhood Chain.</p>
       </div>
     </div>
-    <div class="relative mx-auto flex max-w-7xl justify-center px-4 pb-4"><a href="#how" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white text-[#2EA8FF]"><svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></a></div>
+    <div class="relative mx-auto flex max-w-7xl justify-center px-4 pb-4"><a href="#how" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white text-[#F5F7FA]"><svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></a></div>
   </section>
   <section aria-label="Live stats" class="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -211,7 +211,7 @@ html.js-loaded .faq-item:not(:hover){opacity:1 !important;transform:none !import
         <p class="eyebrow mt-5">Ecosystem Solution</p>
         <h2 class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">We sit in the middle — as the execution layer.</h2>
         <p class="mt-5 leading-7 text-[#9BA3AF]">MerkleFi is not another DEX, wallet, or vault. We are the layer that connects them all.</p>
-        <p class="mt-6 font-semibold">Users <span class="text-[#2EA8FF]">→</span> <strong>MerkleFi</strong> <span class="text-[#2EA8FF]">→</span> Protocols</p>
+        <p class="mt-6 font-semibold">Users <span class="text-[#F5F7FA]">→</span> <strong>MerkleFi</strong> <span class="text-[#F5F7FA]">→</span> Protocols</p>
 
       </div>
       <div class="space-y-5">
@@ -228,10 +228,10 @@ html.js-loaded .faq-item:not(:hover){opacity:1 !important;transform:none !import
       <p class="leading-7 text-[#9BA3AF]">MerkleFi started from a simple frustration: doing DeFi takes too many transactions, too many signatures, and too many chances to make a mistake.</p>
       <p class="mt-4 leading-7 text-[#9BA3AF]">So we built the tool we wanted to use ourselves. A bundler that treats a whole workflow as one transaction, not five separate ones. Then we kept going: token launch, distribution, stablecoin gas payments, and vaults. No VC, no hype. Just a protocol focused on making execution faster, cheaper, and safer.</p>
       <ul class="mt-6 grid gap-3 text-sm font-semibold">
-        <li class="flex items-start gap-2"><span class="text-[#2EA8FF]">✓</span> Bootstrapped and independent</li>
-        <li class="flex items-start gap-2"><span class="text-[#2EA8FF]">✓</span> Built on Arbitrum, for Arbitrum users first</li>
-        <li class="flex items-start gap-2"><span class="text-[#2EA8FF]">✓</span> Real on-chain execution, no dummy data</li>
-        <li class="flex items-start gap-2"><span class="text-[#2EA8FF]">✓</span> Designed for both crypto and tokenized stocks</li>
+        <li class="flex items-start gap-2"><span class="text-[#F5F7FA]">✓</span> Bootstrapped and independent</li>
+        <li class="flex items-start gap-2"><span class="text-[#F5F7FA]">✓</span> Built on Arbitrum, for Arbitrum users first</li>
+        <li class="flex items-start gap-2"><span class="text-[#F5F7FA]">✓</span> Real on-chain execution, no dummy data</li>
+        <li class="flex items-start gap-2"><span class="text-[#F5F7FA]">✓</span> Designed for both crypto and tokenized stocks</li>
       </ul>
     </div>
   </section>
@@ -256,21 +256,21 @@ html.js-loaded .faq-item:not(:hover){opacity:1 !important;transform:none !import
     </div>
   </section>
   <section id="cta" class="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-    <div class="relative overflow-hidden rounded- bg-[#F5F7FA] px-6 py-12 text-white sm:px-10 sm:py-16">
+    <div class="relative overflow-hidden rounded- bg-[#F5F7FA] hover:bg-[#FF7A1A] px-6 py-12 text-[#050506] sm:px-10 sm:py-16">
       <div class="pointer-events-none absolute right-8 top-8 text-5xl text-white/20">+</div>
-      <p class="text-sm font-bold uppercase tracking-[.18em] text-[#8fb0ff]">Get started</p>
-      <h2 class="mt-4 max-w-2xl text-[clamp(2rem,5vw,3.5rem)] font-extrabold leading-[1.05]">Build on MerkleFi.<br>Execute with confidence.</h2>
+      <p class="text-sm font-bold uppercase tracking-[.18em] text-[#F5F7FA]">Get started</p>
+      <h2 class="mt-4 max-w-2xl text-[clamp(2rem,5vw,3.5rem)] font-extrabold leading-[1.05] text-[#F5F7FA]">Build on MerkleFi.<br>Execute with confidence.</h2>
       <p class="mt-5 max-w-xl leading-7 text-white/70">Live on Arbitrum Sepolia testnet. Built for Arbitrum One + Robinhood Chain.</p>
       <p class="mt-2 max-w-xl text-sm font-bold leading-6 text-white/80">Preview — Simulate — Execute.</p>
       <p class="mt-2 max-w-xl text-sm leading-6 text-white/60">Always verify official links before connecting a wallet.</p>
-      <a href="/bundler" class="btn sheen mt-8 inline-flex rounded-full bg-[#2EA8FF] px-6 py-3.5 font-bold text-white">Launch App <span class="ml-2">→</span></a>
+      <a href="/bundler" class="btn sheen mt-8 inline-flex rounded-full bg-[#F5F7FA] hover:bg-[#FF7A1A] px-6 py-3.5 font-bold text-[#050506]">Launch App <span class="ml-2">→</span></a>
     </div>
   </section>
 </main>
 <footer class="border-t border-[#1E2023] bg-white">
   <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-    <div><p class="text-lg font-extrabold tracking-[0.18em]">MERKLE<span class="text-[#2EA8FF]">FI</span></p><p class="mt-2 text-sm text-[#9BA3AF]">© MERKLEFI. All rights reserved.</p></div>
-    <div class="text-sm"><p class="text-xs font-bold uppercase tracking-wider text-[#9BA3AF]">Contracts � Arbitrum Sepolia</p><div class="mt-2 flex flex-col gap-1"><a href="https://sepolia.arbiscan.io/address/0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#2EA8FF]">MerkleBundler <span class="font-normal text-[#9BA3AF]">0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565</span></a><a href="https://sepolia.arbiscan.io/address/0xC2F679445aa4d950959455B36a490872A4Dbd0d7#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#2EA8FF]">TokenFactory <span class="font-normal text-[#9BA3AF]">0xC2F679445aa4d950959455B36a490872A4Dbd0d7</span></a><a href="https://sepolia.arbiscan.io/address/0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#2EA8FF]">Paymaster <span class="font-normal text-[#9BA3AF]">0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735</span></a><a href="https://sepolia.arbiscan.io/address/0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#2EA8FF]">Treasury <span class="font-normal text-[#9BA3AF]">0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426</span></a></div></div><div class="flex flex-wrap items-center gap-2">
+    <div><p class="text-lg font-extrabold tracking-[0.18em]">MERKLE<span class="text-[#FF7A1A]">FI</span></p><p class="mt-2 text-sm text-[#9BA3AF]">© MERKLEFI. All rights reserved.</p></div>
+    <div class="text-sm"><p class="text-xs font-bold uppercase tracking-wider text-[#9BA3AF]">Contracts ◆ Arbitrum Sepolia</p><div class="mt-2 flex flex-col gap-1"><a href="https://sepolia.arbiscan.io/address/0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#F5F7FA]">MerkleBundler <span class="font-normal text-[#9BA3AF]">0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565</span></a><a href="https://sepolia.arbiscan.io/address/0xC2F679445aa4d950959455B36a490872A4Dbd0d7#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#F5F7FA]">TokenFactory <span class="font-normal text-[#9BA3AF]">0xC2F679445aa4d950959455B36a490872A4Dbd0d7</span></a><a href="https://sepolia.arbiscan.io/address/0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#F5F7FA]">Paymaster <span class="font-normal text-[#9BA3AF]">0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735</span></a><a href="https://sepolia.arbiscan.io/address/0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#F5F7FA]">Treasury <span class="font-normal text-[#9BA3AF]">0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426</span></a></div></div><div class="flex flex-wrap items-center gap-2">
       <a href="https://x.com/MerkleFI" target="_blank" rel="noopener noreferrer" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" /></svg></a>
       <a href="https://github.com/merklefi-dev" target="_blank" rel="noopener noreferrer" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /><path d="M7 9.5c-1 0.5-1.5 1-1.5 2" /></svg></a>
       <span title="Discord link coming soon" class="inline-flex h-11 w-11 cursor-not-allowed items-center justify-center rounded-full border border-[#1E2023] bg-white opacity-60"><svg class="icon" viewBox="0 0 24 24"><line x1="6" y1="11" x2="10" y2="11" /><line x1="8" y1="9" x2="8" y2="13" /><line x1="15" y1="12" x2="15.01" y2="12" /><line x1="18" y1="10" x2="18.01" y2="10" /><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" /></svg></span>
@@ -278,7 +278,7 @@ html.js-loaded .faq-item:not(:hover){opacity:1 !important;transform:none !import
   </div>
 </footer>
 <script>
-document.documentElement.classList.add("js-loaded");
+document.documentElement.classList.add("js-loaded");try{document.documentElement.dataset.mode=localStorage.getItem("merklefi_landing_mode")||"dark"}catch(e){};
 const menuBtn = document.getElementById("menuBtn");
 const mobileMenu = document.getElementById("mobile-menu");
 let menuOpen = false;
@@ -376,7 +376,7 @@ document.querySelectorAll('footer a[href*="sepolia.arbiscan.io/address/"]').forE
   btn.addEventListener('click', function () {
     navigator.clipboard.writeText(m[1]).then(function () {
       btn.innerHTML = checkIcon;
-      btn.style.color = '#2EA8FF';
+      btn.style.color = '#F5F7FA';
       setTimeout(function () { btn.innerHTML = copyIcon; btn.style.color = '#9BA3AF'; }, 1200);
     });
   });
@@ -448,7 +448,7 @@ if (location.hash) history.replaceState(null, "", location.pathname);
   var vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   var fs=[
   'precision highp float;',
-  'uniform vec2 uRes;uniform float uTime;uniform float uScroll;uniform vec2 uMouse;',
+  'uniform vec2 uRes;uniform float uTime;uniform float uScroll;uniform vec2 uMouse;uniform float uLight;',
   'float hash(vec2 v){vec3 q=fract(vec3(v.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}',
   'float noise(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.0-2.0*f);',
   ' return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}',
@@ -466,13 +466,18 @@ if (location.hash) history.replaceState(null, "", location.pathname);
   ' float dd=min(fr,1.0-fr);',
   ' float line=1.0-smoothstep(0.008,0.095,dd);',
   ' float major=1.0-smoothstep(0.01,0.05,min(fract(lv/4.0),1.0-fract(lv/4.0)));',
-  ' vec3 col=vec3(0.012,0.02,0.035);',
-  ' float g=fract(h*0.85+uv.x*0.10+uTime*0.008);vec3 lineCol=mix(vec3(0.12,0.34,1.00),vec3(0.10,0.78,0.95),smoothstep(0.0,0.38,g));lineCol=mix(lineCol,vec3(0.22,0.95,0.72),smoothstep(0.38,0.68,g));lineCol=mix(lineCol,vec3(0.55,0.36,1.00),smoothstep(0.68,1.0,g));lineCol=mix(vec3(0.55,0.62,0.72),lineCol,0.72);',
+  ' vec3 col=vec3(0.020,0.020,0.023);',
+  ' float g=fract(h*0.85+uv.x*0.10+uTime*0.008);vec3 lineCol=mix(vec3(0.42,0.44,0.47),vec3(1.00,0.48,0.10),smoothstep(0.55,1.0,g));',
   ' col+=lineCol*line*(0.16+0.30*h);',
-  ' col+=vec3(0.18,0.66,1.0)*major*0.10;',
-  ' col+=vec3(0.10,0.45,1.0)*exp(-d*d*4.0)*0.06;',
+  ' col+=vec3(1.0,0.48,0.10)*major*0.07;',
+  ' col+=vec3(1.0,0.48,0.10)*exp(-d*d*4.0)*0.05;',
+  ' vec3 colL=vec3(0.982,0.976,0.961);',
+  ' vec3 lineColL=mix(vec3(0.74,0.73,0.70),vec3(0.94,0.45,0.08),smoothstep(0.55,1.0,g));',
+  ' colL=mix(colL,lineColL,line*(0.38+0.34*h));',
+  ' colL=mix(colL,vec3(0.94,0.45,0.08),major*0.16);',
+  ' col=mix(col,colL,uLight);',
   ' float shade=smoothstep(0.02,0.65,gl_FragCoord.x/uRes.x);',
-  ' col*=0.35+0.65*shade;col*=1.0-0.42*smoothstep(0.0,0.18,uScroll);',
+  ' col*=mix(0.35+0.65*shade,1.0,uLight);col*=1.0-mix(0.42,0.05,uLight)*smoothstep(0.0,0.18,uScroll);',
   ' gl_FragColor=vec4(col,1.0);',
   '}'].join('\n');
   function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}
@@ -486,7 +491,7 @@ if (location.hash) history.replaceState(null, "", location.pathname);
   var loc=gl.getAttribLocation(pr,'p');
   gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
   var uRes=gl.getUniformLocation(pr,'uRes'),uTime=gl.getUniformLocation(pr,'uTime'),
-      uScroll=gl.getUniformLocation(pr,'uScroll'),uMouse=gl.getUniformLocation(pr,'uMouse');
+      uScroll=gl.getUniformLocation(pr,'uScroll'),uMouse=gl.getUniformLocation(pr,'uMouse'),uLight=gl.getUniformLocation(pr,'uLight');
   var mx=0.75,my=0.65,tmx=0.75,tmy=0.65;
   
   var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -500,46 +505,46 @@ if (location.hash) history.replaceState(null, "", location.pathname);
     gl.uniform2f(uRes,w,h);
     gl.uniform1f(uTime,reduced?0:t*0.001);
     gl.uniform1f(uScroll,p);
-    gl.uniform2f(uMouse,mx,my);
+    gl.uniform2f(uMouse,mx,my);gl.uniform1f(uLight,document.documentElement.dataset.mode==="light"?1:0);
     gl.drawArrays(gl.TRIANGLES,0,3);
     if(!reduced)requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
 })();
 </script><style>/* mf-glass */
-.mf-tool-item{background:rgba(8,12,18,.58)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.mf-tool-item{background:rgba(5,5,6,.58)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 section p,section li{text-shadow:0 1px 14px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.9)}
 </style><style>/* mf-glass-all */
 div[class*="card"],div[class*="box"],div[class*="panel"],div[class*="item"],div[class*="stat"],div[class*="feature"],div[class*="tool"]{
-background:rgba(8,12,18,.58)!important;
+background:rgba(5,5,6,.58)!important;
 backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 </style><style>/* mf-glass2 */
 .card,article[class*="card"],section div.bg-white{
-background:rgba(8,12,18,.58)!important;
+background:rgba(5,5,6,.58)!important;
 backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.card-icon{background:rgba(20,28,40,.65)!important}
+.card-icon{background:rgba(255,255,255,.06)!important}
 </style><style>/* mf-topo-opacity */
 #mf-topo{opacity:.65}
 </style><style>/* mf-glass3 */
 section div[class*="bg-"]{
-background:rgba(8,12,18,.58)!important;
+background:rgba(5,5,6,.58)!important;
 backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 </style><style>/* mf-hover */
 .card,.mf-tool-item{transition:transform .25s ease,background .25s ease,border-color .25s ease,box-shadow .25s ease}
 .card:hover,.mf-tool-item:hover{
-background:rgba(18,30,48,.74)!important;
-border-color:rgba(46,168,255,.55)!important;
+background:rgba(16,17,20,.74)!important;
+border-color:rgba(255,122,26,.55)!important;
 transform:translateY(-3px);
-box-shadow:0 12px 34px rgba(0,0,0,.45),0 0 0 1px rgba(46,168,255,.18),0 8px 28px rgba(46,168,255,.12)}
-.card:hover .card-icon{border-color:rgba(46,168,255,.6)!important;background:rgba(24,44,72,.8)!important}
+box-shadow:0 12px 34px rgba(0,0,0,.45),0 0 0 1px rgba(255,122,26,.14),0 8px 28px rgba(255,122,26,.08)}
+.card:hover .card-icon{border-color:rgba(245,247,250,.45)!important;background:rgba(255,255,255,.10)!important}
 </style><style>/* mf-faq-glass */
 details,[class*="faq"]{
-background:rgba(8,12,18,.58)!important;
+background:rgba(5,5,6,.58)!important;
 backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
 transition:background .25s ease,border-color .25s ease}
 details:hover,[class*="faq"]:hover{
-background:rgba(18,30,48,.74)!important;
-border-color:rgba(46,168,255,.45)!important}
+background:rgba(16,17,20,.74)!important;
+border-color:rgba(255,122,26,.45)!important}
 </style><style>/* mf-dropdown */
 header div[class*="bg-"],header [class*="menu"],header [class*="dropdown"],nav div[class*="bg-"]{
 background:rgba(8,12,18,.86)!important;
@@ -548,10 +553,10 @@ border:1px solid rgba(255,255,255,.09)!important}
 header .mf-tool-item,nav .mf-tool-item{
 background:transparent!important;backdrop-filter:none;box-shadow:none;transform:none}
 header .mf-tool-item:hover,nav .mf-tool-item:hover{
-background:rgba(46,168,255,.10)!important;box-shadow:none;transform:none}
+background:rgba(255,122,26,.10)!important;box-shadow:none;transform:none}
 </style><style>/* mf-inline-white */
 div[style*="background:#fff"],div[style*="background: #fff"],div[style*="background:#ffffff"],div[style*="background:white"]{
-background:rgba(8,12,18,.88)!important;
+background:rgba(5,5,6,.88)!important;
 backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
 border:1px solid rgba(255,255,255,.09)!important;
 box-shadow:0 32px 64px rgba(0,0,0,.55)!important}

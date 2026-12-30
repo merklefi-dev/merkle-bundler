@@ -1,4 +1,4 @@
-import { IS_MAINNET } from "./chain";
+import { IS_MAINNET, selectedChainId } from "./chain";
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 
@@ -38,5 +38,37 @@ const MAINNET: typeof SEPOLIA = {
   nvdax: ZERO,
 };
 
-export const CONTRACTS = IS_MAINNET ? MAINNET : SEPOLIA;
 
+
+
+export type ChainContracts = typeof SEPOLIA & { weth: string; usdc: string; usdcDecimals: number; oracle: string };
+
+const EMPTY: ChainContracts = {
+  ...SEPOLIA,
+  bundler: ZERO, paymaster: ZERO, paymasterLegacy: ZERO, tokenFactory: ZERO,
+  batchSender: ZERO, coinRegistry: ZERO, vanityRegistry: ZERO, metadataRegistry: ZERO,
+  lpLocker: ZERO, merkle7702Impl: ZERO, uniQuoter: ZERO, uniAdapter: ZERO, mockVault: ZERO, nvdax: ZERO,
+  weth: ZERO, usdc: ZERO, usdcDecimals: 6, oracle: ZERO,
+};
+
+export const CONTRACTS_BY_CHAIN: Record<number, ChainContracts> = {
+  421614: { ...SEPOLIA, weth: "0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a", usdc: "0xe323ABa063199b4F7fa29c981De1e37557ac634F", usdcDecimals: 18, oracle: ZERO },
+  46630: {
+    ...EMPTY,
+    bundler: "0x92B3f5D9c1014645163DA76B945c0081114bfe29",
+    paymaster: "0x13064C9C89F2D7EC385A3e324aCD68b1003e5EAA",
+    tokenFactory: "0xd464030586a86613e90f0E33cB712ec5e24aFBc5",
+    weth: "0x63F93E0CBEA7e83519b6E37D047904d4EaC9F3d2",
+    usdc: "0x9c148df92bCa160d12849cDb6EEC81657589C023",
+    usdcDecimals: 6,
+    oracle: "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D",
+  },
+  84532: { ...EMPTY, bundler: "0xd464030586a86613e90f0E33cB712ec5e24aFBc5", paymaster: "0xD37089544099CE54AF6Eac85703E520Ebb993F91", tokenFactory: "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D", weth: "0x4200000000000000000000000000000000000006", usdc: "0xC464da097ce7C713672D565594AB68E8C3b476BD", usdcDecimals: 6, oracle: "0x9c148df92bCa160d12849cDb6EEC81657589C023" },
+};
+
+export function getContracts(chainId: number): ChainContracts {
+  return CONTRACTS_BY_CHAIN[chainId] || CONTRACTS_BY_CHAIN[421614];
+}
+export const CONTRACTS: ChainContracts = IS_MAINNET
+  ? { ...MAINNET, weth: "0x82aF49447d8a07e3bd95BD0d56f35241523fBab1", usdc: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", usdcDecimals: 6, oracle: ZERO }
+  : getContracts(selectedChainId());

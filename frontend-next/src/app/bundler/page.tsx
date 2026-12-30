@@ -223,7 +223,7 @@ export default function BundlerPage() {
   const [lpPoolInfo, setLpPoolInfo] = useState<Record<number, string>>({}); const [poolCheck, setPoolCheck] = useState<Record<number, { pool: string; price: number } | null>>({}); const poolCheckCache = useRef<Record<number, string>>({}); const poolCheckTimer = useRef<any>(null); const [vaultMeta, setVaultMeta] = useState<Record<number, { tvl: string; sharePrice: string; assetSym: string; yourShares: string; yourWorth: string; estShares: string }>>({}); const [vaultInfo, setVaultInfo] = useState<Record<number, string>>({}); const [vaultPositions, setVaultPositions] = useState<{ address: string; symbol: string; shares: string }[]>([]); const vaultCache = useRef<Record<number, string>>({}); const vaultAutoFilled = useRef<Record<number, boolean>>({});
   const lpDetectTimer = useRef<any>(null);
   const lpDetectCache = useRef<Record<number, string>>({});
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(""); const [walletChecked, setWalletChecked] = useState(false);
   const [atomic, setAtomic] = useState(false); const [actionErrors, setActionErrors] = useState<Record<number, string>>({}); const [paymasterOn, setPaymasterOn] = useState(true); const [customPriorityInput, setCustomPriorityInput] = useState("0.1"); const [priorityTier, setPriorityTier] = useState<"standard" | "fast" | "priority" | "sniper" | "custom">("standard"); const customPriorityWei = (() => { try { const v = ethers.parseUnits(customPriorityInput || "0", 9); return v > BigInt(500000000) ? BigInt(500000000) : v; } catch { return BigInt(0); } })(); const priorityFeeWei = priorityTier === "fast" ? BigInt(10000000) : priorityTier === "priority" ? BigInt(50000000) : priorityTier === "sniper" ? BigInt(500000000) : priorityTier === "custom" ? customPriorityWei : BigInt(0); const estBundleGas = 200000 + 150000 * actions.length + 250000 * actions.filter((a) => ["SWAP", "ADD_LIQUIDITY", "REMOVE_LIQUIDITY", "CREATE_POOL", "CREATE_TOKEN"].includes(a.kind)).length; const priorityEstLabel = (wei: bigint) => "+" + Number(ethers.formatEther(wei * BigInt(estBundleGas))).toFixed(9).replace(/0+$/, "").replace(/\.$/, ".0") + " ETH est."; const [tipInput, setTipInput] = useState(""); const [priorityEnabled, setPriorityEnabled] = useState(false);
   const [txHash, setTxHash] = useState(""); const [lastBundle, setLastBundle] = useState<Action[]>([]);
   const [result, setResult] = useState<{ token?: string; pool?: string; lpId?: string }>({});
@@ -237,10 +237,10 @@ export default function BundlerPage() {
     window.addEventListener("merklefi:disconnect", onDisconnect);
     window.addEventListener("merklefi:toggle-portfolio", onPortfolio); const onMode = (e: Event) => switchAccountMode((e as CustomEvent).detail); window.addEventListener("merklefi:account-mode", onMode);
     const autoConnect = () => {
-      if (localStorage.getItem("merklefi_disconnected") === "1" || localStorage.getItem("merklefi_account_mode") === "LOCAL") return;
+      if (localStorage.getItem("merklefi_disconnected") === "1" || localStorage.getItem("merklefi_account_mode") === "LOCAL") { setWalletChecked(true); return; }
       const eth = (window as any).__merkleProvider || (localStorage.getItem("merklefi_wallet_rdns") ? null : (window as any).ethereum);
-      if (!eth) return;
-      eth.request({ method: "eth_accounts" }).then((a: string[]) => { if (a[0] && a[0].toLowerCase() !== connectedRef.current) connectWallet(); }).catch(() => {});
+      if (!eth) { setWalletChecked(true); return; }
+      eth.request({ method: "eth_accounts" }).then((a: string[]) => { if (a[0] && a[0].toLowerCase() !== connectedRef.current) connectWallet(); else setWalletChecked(true); }).catch(() => setWalletChecked(true));
     };
     autoConnect();
     window.addEventListener("merklefi:wallet", autoConnect);
@@ -313,10 +313,10 @@ export default function BundlerPage() {
     const signer = await p.getSigner();
     const addr = await signer.getAddress();
     const prevActive = sessionStorage.getItem("merklefi_active_wallet") || "";
-    if (/^EOA:0x/.test(prevActive) && prevActive !== "EOA:" + addr.toLowerCase()) { sessionStorage.setItem("merklefi_active_wallet", "EOA:" + addr.toLowerCase()); window.location.reload(); return; }
+    
     sessionStorage.setItem("merklefi_active_wallet", "EOA:" + addr.toLowerCase());
     setProvider(p);
-    connectedRef.current = addr.toLowerCase(); setWallet(addr); window.dispatchEvent(new CustomEvent("merklefi:wallet", { detail: addr }));
+    connectedRef.current = addr.toLowerCase(); setWallet(addr); setWalletChecked(true); window.dispatchEvent(new CustomEvent("merklefi:wallet", { detail: addr }));
     setStatus("");
     await loadAllTokens(addr);
   }

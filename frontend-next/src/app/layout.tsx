@@ -1,4 +1,4 @@
-import "./globals.css";
+﻿import "./globals.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { NavLinks } from "../components/NavLinks";
@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "try{var c=localStorage.getItem('merklefi-chain');document.documentElement.dataset.chainTheme=(c==='4663'||c==='46630')?'robinhood':'arbitrum'}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{var c=localStorage.getItem('merklefi-chain');var r=(c==='4663'||c==='46630');document.documentElement.dataset.chainTheme=r?'robinhood':(c==='8453'||c==='84532')?'base':'arbitrum';document.documentElement.dataset.mode=localStorage.getItem('merklefi_mode')||(r?'light':'dark')}catch(e){}" }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />

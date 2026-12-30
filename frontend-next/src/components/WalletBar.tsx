@@ -65,8 +65,8 @@ export function WalletBar() {
     if (eth) {
       eth.on?.("accountsChanged", (a: string[]) => {
         if (localStorage.getItem("merklefi_disconnected") === "1") return;
-        if (!a[0]) { sessionStorage.setItem("merklefi_active_wallet", ""); window.location.reload(); return; }
-        if (localStorage.getItem("merklefi_account_mode") !== "LOCAL" && reloadIfWalletChanged("EOA:" + a[0].toLowerCase())) return;
+        if (!a[0]) { sessionStorage.setItem("merklefi_active_wallet", ""); setEoaAddr(""); window.dispatchEvent(new Event("merklefi:disconnect")); return; }
+        if (localStorage.getItem("merklefi_account_mode") !== "LOCAL") sessionStorage.setItem("merklefi_active_wallet", "EOA:" + a[0].toLowerCase());
         setEoaAddr(a[0] ? checksum(a[0]) : "");
         if (a[0] && localStorage.getItem("merklefi_account_mode") !== "LOCAL") {
           window.dispatchEvent(new Event("merklefi:connect"));
@@ -91,8 +91,8 @@ export function WalletBar() {
         }
         d.provider.on?.("accountsChanged", (a: string[]) => {
           if (localStorage.getItem("merklefi_disconnected") === "1") return;
-          if (!a[0]) { sessionStorage.setItem("merklefi_active_wallet", ""); window.location.reload(); return; }
-          if (localStorage.getItem("merklefi_account_mode") !== "LOCAL" && reloadIfWalletChanged("EOA:" + a[0].toLowerCase())) return;
+          if (!a[0]) { sessionStorage.setItem("merklefi_active_wallet", ""); setEoaAddr(""); window.dispatchEvent(new Event("merklefi:disconnect")); return; }
+          if (localStorage.getItem("merklefi_account_mode") !== "LOCAL") sessionStorage.setItem("merklefi_active_wallet", "EOA:" + a[0].toLowerCase());
           setEoaAddr(checksum(a[0]));
           window.dispatchEvent(new CustomEvent("merklefi:wallet", { detail: checksum(a[0]) }));
         });
@@ -189,10 +189,7 @@ export function WalletBar() {
     localStorage.setItem("merklefi_account_mode", "LOCAL");
     const prev = sessionStorage.getItem("merklefi_active_wallet") || "";
     sessionStorage.setItem("merklefi_active_wallet", "LOCAL:" + w.address.toLowerCase());
-    if (mode !== "LOCAL" || wasDisconnected || prev !== "LOCAL:" + w.address.toLowerCase()) {
-      window.location.reload();
-      return;
-    }
+    setMode("LOCAL"); window.dispatchEvent(new CustomEvent("merklefi:account-mode", { detail: "LOCAL" }));
     setOpen(false);
   }
 
@@ -203,8 +200,9 @@ export function WalletBar() {
   }
 
   async function pickWallet(w: { provider: any; icon?: string; uuid?: string; name?: string; rdns?: string }) {
+    let accts: string[] = [];
     try {
-      await Promise.race([
+      accts = await Promise.race([
         w.provider.request({ method: "eth_requestAccounts" }),
         new Promise((_, rej) => setTimeout(() => rej(new Error("No response from " + (w as any).name + " (" + ((w as any).rdns || "no rdns") + "). Open the extension manually and check for a pending request.")), 4000)),
       ]);
@@ -217,8 +215,8 @@ export function WalletBar() {
     localStorage.setItem("merklefi_account_mode", "EOA");
     setOpen(false);
     setShowSwitch(false);
-    sessionStorage.setItem("merklefi_active_wallet", "");
-    window.location.reload();
+    if (accts && accts[0]) { setEoaAddr(checksum(accts[0])); sessionStorage.setItem("merklefi_active_wallet", "EOA:" + accts[0].toLowerCase()); }
+    window.dispatchEvent(new Event("merklefi:connect"));
   }
 
   function pick(m: "EOA" | "SMART" | "LOCAL") {
@@ -226,7 +224,7 @@ export function WalletBar() {
     if (m === "LOCAL" && !ensureLocalWallet()) return;
     const wasDisconnected = localStorage.getItem("merklefi_disconnected") === "1";
     localStorage.removeItem("merklefi_disconnected");
-    if (m !== "LOCAL" && (m !== mode || wasDisconnected)) { localStorage.setItem("merklefi_account_mode", m); sessionStorage.setItem("merklefi_active_wallet", eoaAddr ? "EOA:" + eoaAddr.toLowerCase() : ""); window.location.reload(); return; }
+    
     setMode(m);
     localStorage.setItem("merklefi_account_mode", m);
     setOpen(false);
@@ -238,7 +236,7 @@ export function WalletBar() {
       return;
     }
     window.dispatchEvent(new CustomEvent("merklefi:account-mode", { detail: m }));
-    if (!eoaAddr) window.dispatchEvent(new Event("merklefi:connect"));
+    if (!eoaAddr || wasDisconnected) window.dispatchEvent(new Event("merklefi:connect"));
   }
 
   function disconnect() {
@@ -249,7 +247,7 @@ export function WalletBar() {
     setOpen(false);
     setShowSwitch(false);
     sessionStorage.setItem("merklefi_active_wallet", "");
-    window.location.reload();
+    window.dispatchEvent(new Event("merklefi:disconnect"));
   }
 
   async function copyAddress() {

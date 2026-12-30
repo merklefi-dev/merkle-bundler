@@ -1,8 +1,9 @@
-"use client";
+﻿"use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChainSelector } from "./ChainSelector";
 import { WalletBar } from "./WalletBar";
+import { ModeToggle } from "./ModeToggle";
 
 export function HeaderActions() {
   const pathname = usePathname() || "";
@@ -15,6 +16,7 @@ export function HeaderActions() {
   }
   return (
     <>
+      <ModeToggle />
       <ChainSelector />
       <WalletBar />
     </>

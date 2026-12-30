@@ -60,6 +60,8 @@ export const DEX_INFRA_BY_CHAIN: Record<number, { fluidFactory?: string; curveMe
 export const RPC_BY_CHAIN: Record<number, string> = {
   421614: "https://sepolia-rollup.arbitrum.io/rpc",
   42161: "https://arb1.arbitrum.io/rpc",
+  46630: "https://robinhood-sepolia-rpc.publicnode.com",
+  84532: "https://sepolia.base.org",
 };
 
 export const ACTIONS = {
@@ -86,3 +88,17 @@ export const SWAP_FEE = 3000;
 export const LP_FEE = 3000;
 export const LP_TICK_LOWER = -887220;
 export const LP_TICK_UPPER = 887220;
+
+export const CONTRACTS_BY_CHAIN: Record<number, { bundler: string; paymaster: string; tokenFactory: string; weth: string; usdc: string; usdcDecimals: number; oracle: string }> = {
+  421614: { bundler: BUNDLER, paymaster: PAYMASTER, tokenFactory: TOKEN_FACTORY, weth: WETH, usdc: USDC, usdcDecimals: 18, oracle: ZERO_ADDRESS },
+  46630: {
+    bundler: "0x92B3f5D9c1014645163DA76B945c0081114bfe29",
+    paymaster: "0x13064C9C89F2D7EC385A3e324aCD68b1003e5EAA",
+    tokenFactory: "0xd464030586a86613e90f0E33cB712ec5e24aFBc5",
+    weth: "0x63F93E0CBEA7e83519b6E37D047904d4EaC9F3d2",
+    usdc: "0x9c148df92bCa160d12849cDb6EEC81657589C023",
+    usdcDecimals: 6,
+    oracle: "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D",
+  },
+  84532: { bundler: "0xd464030586a86613e90f0E33cB712ec5e24aFBc5", paymaster: "0xD37089544099CE54AF6Eac85703E520Ebb993F91", tokenFactory: "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D", weth: "0x4200000000000000000000000000000000000006", usdc: "0xC464da097ce7C713672D565594AB68E8C3b476BD", usdcDecimals: 6, oracle: "0x9c148df92bCa160d12849cDb6EEC81657589C023" },
+};

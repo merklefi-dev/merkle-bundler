@@ -18,6 +18,7 @@ const SEPOLIA = {
   uniAdapter: "0x28f006145Ff437807adf3Bc588c84B0007223598",
   mockVault: "0xb7C1B7658dB42126fDaC9b67Dbee6BE9013C2419",
   nvdax: "0x0F19989b827Bc031e68ac5D06642BfB118800EFA",
+  morpho: "0x06bd880749D3799565276C075CDc82104d9B61EB", morphoAdapter: "0xc2cEE5864d7D4a989ED59c3031E0c1703814132D", morphoOracle: "0xC0ab029A4A64DE6410c5F3734fB343c832198bc5", morphoIrm: "0x1ed4e6C7Ffb0EB01B2a12d79e970928362d419bE",
 };
 
 const MAINNET: typeof SEPOLIA = {
@@ -36,6 +37,7 @@ const MAINNET: typeof SEPOLIA = {
   uniAdapter: process.env.NEXT_PUBLIC_UNI_ADAPTER || ZERO,
   mockVault: ZERO,
   nvdax: ZERO,
+  morpho: ZERO, morphoAdapter: ZERO, morphoOracle: ZERO, morphoIrm: ZERO,
 };
 
 
@@ -47,7 +49,7 @@ const EMPTY: ChainContracts = {
   ...SEPOLIA,
   bundler: ZERO, paymaster: ZERO, paymasterLegacy: ZERO, tokenFactory: ZERO,
   batchSender: ZERO, coinRegistry: ZERO, vanityRegistry: ZERO, metadataRegistry: ZERO,
-  lpLocker: ZERO, merkle7702Impl: ZERO, uniQuoter: ZERO, uniAdapter: ZERO, mockVault: ZERO, nvdax: ZERO,
+  lpLocker: ZERO, merkle7702Impl: ZERO, uniQuoter: ZERO, uniAdapter: ZERO, mockVault: ZERO, nvdax: ZERO, morpho: ZERO, morphoAdapter: ZERO, morphoOracle: ZERO, morphoIrm: ZERO,
   weth: ZERO, usdc: ZERO, usdcDecimals: 6, oracle: ZERO,
 };
 
@@ -58,12 +60,13 @@ export const CONTRACTS_BY_CHAIN: Record<number, ChainContracts> = {
     bundler: "0x92B3f5D9c1014645163DA76B945c0081114bfe29",
     paymaster: "0x13064C9C89F2D7EC385A3e324aCD68b1003e5EAA",
     tokenFactory: "0xd464030586a86613e90f0E33cB712ec5e24aFBc5",
+    batchSender: "0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a",
     weth: "0x63F93E0CBEA7e83519b6E37D047904d4EaC9F3d2",
     usdc: "0x9c148df92bCa160d12849cDb6EEC81657589C023",
     usdcDecimals: 6,
     oracle: "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D",
   },
-  84532: { ...EMPTY, bundler: "0xd464030586a86613e90f0E33cB712ec5e24aFBc5", paymaster: "0xD37089544099CE54AF6Eac85703E520Ebb993F91", batchSender: "0xCD3953A89aD61fa80cCaceA5829f0C0524e60A5e", tokenFactory: "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D", weth: "0x4200000000000000000000000000000000000006", usdc: "0xC464da097ce7C713672D565594AB68E8C3b476BD", usdcDecimals: 6, oracle: "0x9c148df92bCa160d12849cDb6EEC81657589C023" },
+  84532: { ...EMPTY, bundler: "0xd464030586a86613e90f0E33cB712ec5e24aFBc5", paymaster: "0xD37089544099CE54AF6Eac85703E520Ebb993F91", batchSender: "0xCD3953A89aD61fa80cCaceA5829f0C0524e60A5e", tokenFactory: "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D", weth: "0x4200000000000000000000000000000000000006", usdc: "0xC464da097ce7C713672D565594AB68E8C3b476BD", usdcDecimals: 6, oracle: "0x9c148df92bCa160d12849cDb6EEC81657589C023", uniAdapter: "0x6a6fED667E15DA1e7Ebd59601e756CF859FaD03B", uniQuoter: "0xC5290058841028F1614F3A6F0F5816cAd0df5E27", morpho: "0x8b427b737D864634f1258421E93C3e9e3c719de3", morphoAdapter: "0xc80c4d000b83f22Aeb676537E708c183Fdf32159", morphoOracle: "0x3D17e518f510a3d6b2765AF1A8080883C0D751aa", morphoIrm: "0x9228f6A004e6262C1c6A750257e389a35f578f86" },
 };
 
 export function getContracts(chainId: number): ChainContracts {

@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { ethers } from "ethers";
 import { CONTRACTS } from "../../lib/contracts";
+import { CHAIN } from "../../lib/chain";
 import { makeProvider } from "../../lib/rpc";
 import { FONT, PAGE, CONTAINER, HERO_TITLE, HERO_DESC, BTN_PRIMARY, BTN_OUTLINE, CARD, INPUT } from "../../lib/ui";
 
@@ -33,13 +34,13 @@ const BUNDLER_ABI = [
   "function executeActions((uint8,address,address,address,address,uint256,uint256,uint256,bytes)[] actions, bool atomic, address referrer, uint256 estimatedGasFee) payable",
 ];
 
-const MORPHO = "0x06bd880749D3799565276C075CDc82104d9B61EB";
-const MORPHO_ADAPTER = "0xc2cEE5864d7D4a989ED59c3031E0c1703814132D";
+const MORPHO = CONTRACTS.morpho;
+const MORPHO_ADAPTER = CONTRACTS.morphoAdapter;
 const MARKET = {
-  loanToken: "0xe323ABa063199b4F7fa29c981De1e37557ac634F",
-  collateralToken: "0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a",
-  oracle: "0xC0ab029A4A64DE6410c5F3734fB343c832198bc5",
-  irm: "0x1ed4e6C7Ffb0EB01B2a12d79e970928362d419bE",
+  loanToken: CONTRACTS.usdc,
+  collateralToken: CONTRACTS.weth,
+  oracle: CONTRACTS.morphoOracle,
+  irm: CONTRACTS.morphoIrm,
   lltv: ethers.parseEther("0.86"),
 };
 const MARKET_DATA = ethers.AbiCoder.defaultAbiCoder().encode(
@@ -125,7 +126,7 @@ export default function EarnPage() {
 
   async function load(addr: string) {
     setLoading(true);
-    setStatus("Scanning LP positions...");
+    if (UNI_ADAPTER === ZERO) { setStatus("LP positions are not available on " + CHAIN.name + " yet. No Uniswap deployment on this chain."); setLoading(false); return; } setStatus("Scanning LP positions...");
     try {
       const rpc = makeProvider();
       const adapter = new ethers.Contract(UNI_ADAPTER, ["function positionManager() view returns (address)"], rpc);
@@ -221,6 +222,7 @@ export default function EarnPage() {
   }
 
   async function loadLending(addr: string) {
+    if (MORPHO === ZERO) { setStatus("Lending is not available on " + CHAIN.name + " yet. No Morpho deployment on this chain."); return; }
     try {
       const rpc = makeProvider();
       const morpho = new ethers.Contract(MORPHO, MORPHO_ABI, rpc);

@@ -198,7 +198,7 @@ export default function EarnPage() {
       setWallet(addr);
       if (tab === "lp") await load(addr);
       else if (tab === "lending") { loadMarkets(); loadLending(addr); }
-      else loadVaults();
+      else loadVaults(addr);
     } catch (e: any) { setStatus(e?.shortMessage || e?.message || "Connect failed"); }
     setLoading(false);
   }
@@ -384,7 +384,7 @@ export default function EarnPage() {
   async function loadMarkets() {
     try {
       const query = "{ markets(first: 100, orderBy: SupplyAssetsUsd, orderDirection: Desc, where: { chainId_in: [42161] }) { items { marketId loanAsset { symbol } collateralAsset { symbol } lltv state { supplyApy borrowApy utilization liquidityAssetsUsd } } } }";
-      const res = await fetch("https://blue-api.morpho.org/graphql", {
+      const res = await fetch("https://api.morpho.org/graphql", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ query }),
@@ -574,10 +574,10 @@ export default function EarnPage() {
       setMarkets(rows);
     } catch (e) { console.warn("loadMarkets", e); }
   }
-  async function loadVaults() {
+  async function loadVaults(who?: string) {
     try {
       const query = "{ vaults(first: 100, orderBy: TotalAssetsUsd, orderDirection: Desc, where: { chainId_in: [42161] }) { items { address name listed asset { symbol decimals address } state { apy netApy totalAssetsUsd } } } }";
-      const res = await fetch("https://blue-api.morpho.org/graphql", {
+      const res = await fetch("https://api.morpho.org/graphql", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ query }),
@@ -656,6 +656,25 @@ export default function EarnPage() {
           apy: apyNum.toFixed(2) + "%", tvl: usd(total), tvlUsd: total,
         });
       } catch (e) { console.warn("euler earn row", e); }
+      const owner = who || wallet;
+      if (owner) {
+        try {
+          const rpc2 = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+          await Promise.all(rows.map(async (row: any) => {
+            try {
+              const v = new ethers.Contract(row.id, [
+                "function balanceOf(address) view returns (uint256)",
+                "function convertToAssets(uint256) view returns (uint256)",
+              ], rpc2);
+              const shares = await v.balanceOf(owner);
+              if (shares === 0n) return;
+              const assets = await v.convertToAssets(shares);
+              const n = Number(ethers.formatUnits(assets, row.assetDecimals));
+              row.position = n.toLocaleString("en-US", { maximumFractionDigits: n < 1 ? 6 : 2 }) + " " + row.asset;
+            } catch {}
+          }));
+        } catch (e) { console.warn("vault positions", e); }
+      }
       rows.sort((a: any, b: any) => b.tvlUsd - a.tvlUsd);
       setVaults(rows);
     } catch (e) { console.error("loadVaults", e); }
@@ -808,7 +827,7 @@ export default function EarnPage() {
                         const pos = row.protocol === "Aave" ? aavePos : lend;
                         if (!pos) return "...";
                         return (pos.supply !== "0" || pos.collateral !== "0" || pos.borrow !== "0")
-                          ? [pos.supply !== "0" ? "Lent " + pos.supply + " " + row.loan : "", pos.collateral !== "0" ? "Collateral " + pos.collateral + " " + row.collSymbol : "", pos.borrow !== "0" ? "Borrowed " + pos.borrow + " " + row.loan : ""].filter(Boolean).join(" - ")
+                          ? [pos.supply !== "0" ? "Lent " + pos.supply + " " + row.loan : "", pos.collateral !== "0" ? "Collateral " + pos.collateral + " " + row.collSymbol : "", pos.borrow !== "0" ? "Borrowed " + pos.borrow + " " + row.loan : ""].filter(Boolean).join(" - ") + " (testnet)"
                           : "-";
                       })()}
                   </span>
@@ -915,7 +934,7 @@ export default function EarnPage() {
                   <span>{row.asset}</span>
                   <span style={{ color: "#3DD68C", fontWeight: 800 }}>{row.apy}</span>
                   <span>{row.tvl}</span>
-                  <span style={{ fontSize: 13, color: "var(--muted)" }}>-</span>
+                  <span style={{ fontSize: 13, fontWeight: row.position ? 800 : 400, color: row.position ? "var(--text)" : "var(--muted)" }}>{row.position || "-"}</span>
                 </div>
               ))}
             </div>

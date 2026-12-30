@@ -148,10 +148,10 @@ export default function SweeperPage() {
     const id = await eth.request({ method: "eth_chainId" });
     if (parseInt(id, 16) === CHAIN_ID) return true;
     try {
-      await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x66eee" }] });
+      await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + CHAIN_ID.toString(16) }] });
       return true;
     } catch {
-      setError("Wrong network. Switch wallet to Arbitrum Sepolia first.");
+      setError("Wrong network. Switch wallet to the selected chain first.");
       return false;
     }
   }

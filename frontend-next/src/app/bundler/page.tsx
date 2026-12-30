@@ -224,7 +224,7 @@ export default function BundlerPage() {
   const lpDetectTimer = useRef<any>(null);
   const lpDetectCache = useRef<Record<number, string>>({});
   const [status, setStatus] = useState(""); const [walletChecked, setWalletChecked] = useState(false);
-  const [atomic, setAtomic] = useState(false); const [actionErrors, setActionErrors] = useState<Record<number, string>>({}); const [paymasterOn, setPaymasterOn] = useState(true); const [customPriorityInput, setCustomPriorityInput] = useState("0.1"); const [priorityTier, setPriorityTier] = useState<"standard" | "fast" | "priority" | "sniper" | "custom">("standard"); const customPriorityWei = (() => { try { const v = ethers.parseUnits(customPriorityInput || "0", 9); return v > BigInt(500000000) ? BigInt(500000000) : v; } catch { return BigInt(0); } })(); const priorityFeeWei = priorityTier === "fast" ? BigInt(10000000) : priorityTier === "priority" ? BigInt(50000000) : priorityTier === "sniper" ? BigInt(500000000) : priorityTier === "custom" ? customPriorityWei : BigInt(0); const estBundleGas = 200000 + 150000 * actions.length + 250000 * actions.filter((a) => ["SWAP", "ADD_LIQUIDITY", "REMOVE_LIQUIDITY", "CREATE_POOL", "CREATE_TOKEN"].includes(a.kind)).length; const priorityEstLabel = (wei: bigint) => "+" + Number(ethers.formatEther(wei * BigInt(estBundleGas))).toFixed(9).replace(/0+$/, "").replace(/\.$/, ".0") + " ETH est."; const [tipInput, setTipInput] = useState(""); const [priorityEnabled, setPriorityEnabled] = useState(false);
+  const [atomic, setAtomic] = useState(false); const [actionErrors, setActionErrors] = useState<Record<number, string>>({}); const [paymasterOn, setPaymasterOn] = useState(CHAIN_ID === 421614); const [customPriorityInput, setCustomPriorityInput] = useState("0.1"); const [priorityTier, setPriorityTier] = useState<"standard" | "fast" | "priority" | "sniper" | "custom">("standard"); const customPriorityWei = (() => { try { const v = ethers.parseUnits(customPriorityInput || "0", 9); return v > BigInt(500000000) ? BigInt(500000000) : v; } catch { return BigInt(0); } })(); const priorityFeeWei = priorityTier === "fast" ? BigInt(10000000) : priorityTier === "priority" ? BigInt(50000000) : priorityTier === "sniper" ? BigInt(500000000) : priorityTier === "custom" ? customPriorityWei : BigInt(0); const estBundleGas = 200000 + 150000 * actions.length + 250000 * actions.filter((a) => ["SWAP", "ADD_LIQUIDITY", "REMOVE_LIQUIDITY", "CREATE_POOL", "CREATE_TOKEN"].includes(a.kind)).length; const priorityEstLabel = (wei: bigint) => "+" + Number(ethers.formatEther(wei * BigInt(estBundleGas))).toFixed(9).replace(/0+$/, "").replace(/\.$/, ".0") + " ETH est."; const [tipInput, setTipInput] = useState(""); const [priorityEnabled, setPriorityEnabled] = useState(false);
   const [txHash, setTxHash] = useState(""); const [lastBundle, setLastBundle] = useState<Action[]>([]);
   const [result, setResult] = useState<{ token?: string; pool?: string; lpId?: string }>({});
   const quoteTimer = useRef<any>(null);
@@ -498,8 +498,8 @@ export default function BundlerPage() {
     const sym = symbolOf(token);
     return (
       <div style={{ fontSize: 12, marginTop: 6, color: remaining < 0 ? "#FF5C5C" : "var(--muted)", fontWeight: remaining < 0 ? 800 : 600 }}>
-        Available {fmt(avail)} {sym} Â· Using {fmt(using)} Â· Remaining {fmt(remaining)}{remaining < 0 ? " (insufficient)" : ""}
-        {token === "ETH" && ethReserve() > 0 ? " Â· gas/tip reserve kept aside" : ""}
+        Available {fmt(avail)} {sym} Ãƒâ€šÃ‚Â· Using {fmt(using)} Ãƒâ€šÃ‚Â· Remaining {fmt(remaining)}{remaining < 0 ? " (insufficient)" : ""}
+        {token === "ETH" && ethReserve() > 0 ? " Ãƒâ€šÃ‚Â· gas/tip reserve kept aside" : ""}
       </div>
     );
   }
@@ -958,7 +958,7 @@ export default function BundlerPage() {
       await new Promise((r) => setTimeout(r, 500));
       window.removeEventListener("eip6963:announceProvider", handler);
       const mm = wallets.find((w) => w.info.name === "MetaMask")?.provider;
-      if (!mm) { setStatus("MetaMask not found for USDC fee permission"); return; }
+      if (!mm) { setStatus("MetaMask not found for USDC fee permission"); return; } if (CHAIN_ID !== 421614) { setStatus("USDC fee permission is only available on Arbitrum Sepolia for now."); return; }
       const rpc = makeProvider();
       const usdcC = new ethers.Contract(USDC, ["function decimals() view returns (uint8)"], rpc);
       const dec: bigint = await usdcC.decimals();
@@ -1051,7 +1051,7 @@ export default function BundlerPage() {
       }
     }
     try {
-      setStatus("Building bundle...");
+      if (paymasterOn && CHAIN_ID !== 421614) { setStatus("Paymaster is only available on Arbitrum Sepolia for now. Turn it off to pay gas in ETH on " + CHAIN.name + "."); return; } setStatus("Building bundle...");
       setTxHash("");
       const injectedWallet = (window as any).__merkleProvider || (window as any).ethereum; if (!dryRun && accountMode !== "LOCAL" && injectedWallet) { try { await injectedWallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + CHAIN_ID.toString(16) }] }); const accs: string[] = await injectedWallet.request({ method: "eth_requestAccounts" }); if (!accs[0] || accs[0].toLowerCase() !== wallet.toLowerCase()) { setStatus("Switch your wallet account to " + wallet.slice(0, 6) + "..." + wallet.slice(-4) + ", then execute again."); return; } } catch { setStatus("Switch your wallet to " + CHAIN.name + ", then execute again."); return; } }
       (window as any).__merklePendingApprovals = []; const signer: any = accountMode === "LOCAL" ? getLocalWallet()?.connect(makeProvider()) : await provider!.getSigner(); const actor = accountMode === "SMART" ? smartAddr : accountMode === "LOCAL" ? signer.address : wallet; if (!signer) { setStatus("Local wallet not found. Pick Merkle Local Wallet again."); return; } if (accountMode === "SMART" && !actor) { setStatus("Smart account not derived yet"); return; }
@@ -2026,7 +2026,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                   <input type="checkbox" checked={!!action.mintable} onChange={(e) => updateAction(action.id, { mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "var(--accent)" }} /> Mintable (owner can create more supply later)
                 </label>
                 {action.mintable && <div style={{ fontSize: 12, color: "#B45309", marginTop: 6, lineHeight: 1.55 }}>Buyers can see this on-chain. Mintable tokens are usually trusted less than fixed supply.</div>}
-                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text)", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "ÃƒÂ¢Ã¢â‚¬â€œÃ‚Â´" : "ÃƒÂ¢Ã¢â‚¬â€œÃ‚Â¾"}</span></button>
+                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text)", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â´" : "ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¾"}</span></button>
                 {action.advOpen && (
                   <div style={{ marginTop: 12, padding: 18, borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface-2)" }}>
                     <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "var(--text)" }}>
@@ -2041,7 +2041,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                       <input value={action.launchAmount || ""} inputMode="decimal" onChange={(e) => updateAction(action.id, { launchAmount: e.target.value.replace(/[^0-9.]/g, "") })} placeholder={action.launchPair === "USDC" ? "1000" : "0.1"} style={INPUT_STYLE} />
                       <label style={LABEL_STYLE}>Pool Fee</label>
                       <select value={action.launchFee || "10000"} onChange={(e) => updateAction(action.id, { launchFee: e.target.value })} style={INPUT_STYLE}><option value="500">0.05%</option><option value="3000">0.3%</option><option value="10000">1%</option></select>
-                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 10, lineHeight: 1.6 }}>Initial market cap Ã¢â€°Ë† <span style={{ fontWeight: 800, color: "var(--text)" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
+                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 10, lineHeight: 1.6 }}>Initial market cap ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â°Ãƒâ€¹Ã¢â‚¬Â  <span style={{ fontWeight: 800, color: "var(--text)" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
                     </>)}
                   </div>
                 )}
@@ -2060,7 +2060,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
           <label style={{ display: "flex", gap: 8, marginTop: 16, alignItems: "center", fontSize: 14, fontWeight: 600 }}>
             <input type="checkbox" checked={atomic} onChange={(e) => setAtomic(e.target.checked)} style={{ width: 16, height: 16, accentColor: "var(--accent)" }} /> Atomic (all or nothing)
           </label>
-          {wallet && accountMode !== "EOA" && delegatedImpl && delegatedImpl.toLowerCase() === "0xbb6be4ecf4deb3f37462a89088d67aa2073499f1" && (<label style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center", fontSize: 14, fontWeight: 600 }}><input type="checkbox" checked={paymasterOn} onChange={(e) => setPaymasterOn(e.target.checked)} style={{ width: 16, height: 16, accentColor: "var(--accent)" }} /> Pay gas in USDC (paymaster)</label>)}
+          {wallet && accountMode !== "EOA" && delegatedImpl && delegatedImpl.toLowerCase() === "0xbb6be4ecf4deb3f37462a89088d67aa2073499f1" && (<label style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center", fontSize: 14, fontWeight: 600 }}><input type="checkbox" checked={paymasterOn} onChange={(e) => setPaymasterOn(e.target.checked)} style={{ width: 16, height: 16, accentColor: "var(--accent)" }} /> Pay gas in USDC (paymaster){CHAIN_ID !== 421614 ? " - Arbitrum only" : ""}</label>)}
           {actions.length > 0 && (<div style={{ marginTop: 18 }}>
             <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "var(--text)", cursor: "pointer" }}><input type="checkbox" checked={priorityEnabled} onChange={(e) => { setPriorityEnabled(e.target.checked); setPriorityTier(e.target.checked ? "fast" : "standard"); }} style={{ width: 16, height: 16, accentColor: "var(--accent)" }} /> High priority</label>
             {priorityEnabled && (<><div style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -2076,8 +2076,8 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
           </div>)}
           <label style={{ display: "none" }}>
           </label>
-{accountMode === "LOCAL" && wallet && !delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(var(--accent-rgb),0.12)", border: "1px solid rgba(var(--accent-rgb),0.35)", color: "var(--text)", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Upgrade to Smart Wallet</div><div>This wallet is not upgraded yet. Your first bundle upgrades it to EIP-7702 in the same transaction, so add at least one action above, then execute. Gas is paid in USDC, no ETH needed.</div><button onClick={() => executeBundle(false)} style={{ marginTop: 10, background: "var(--accent)", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Enable USDC gas payment</button></div>}
-          {accountMode === "LOCAL" && wallet && delegatedImpl && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(var(--ink-rgb),0.06)", color: "var(--muted)", lineHeight: 1.6 }}><span style={{ fontWeight: 800, color: "var(--text)" }}>Upgraded - Smart Wallet</span> Gas is paid in USDC through the paymaster.</div>}
+{accountMode === "LOCAL" && wallet && !delegatedImpl && CHAIN_ID === 421614 && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(var(--accent-rgb),0.12)", border: "1px solid rgba(var(--accent-rgb),0.35)", color: "var(--text)", lineHeight: 1.6 }}><div style={{ fontWeight: 800, marginBottom: 6 }}>Upgrade to Smart Wallet</div><div>This wallet is not upgraded yet. Your first bundle upgrades it to EIP-7702 in the same transaction, so add at least one action above, then execute. Gas is paid in USDC, no ETH needed.</div><button onClick={() => executeBundle(false)} style={{ marginTop: 10, background: "var(--accent)", color: "#fff", border: "none", padding: "10px 18px", borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 13 }}>Enable USDC gas payment</button></div>}
+          {accountMode === "LOCAL" && wallet && delegatedImpl && CHAIN_ID === 421614 && <div style={{ marginTop: 16, fontSize: 13, padding: "12px 14px", borderRadius: 14, background: "rgba(var(--ink-rgb),0.06)", color: "var(--muted)", lineHeight: 1.6 }}><span style={{ fontWeight: 800, color: "var(--text)" }}>Upgraded - Smart Wallet</span> Gas is paid in USDC through the paymaster.</div>}
           <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
             <button onClick={() => executeBundle(true)} style={{ flex: 1, background: "transparent", color: "var(--text)", border: "1px solid rgba(var(--ink-rgb),0.35)", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 15 }}>Simulate</button>
             <button onClick={() => executeBundle(false)} style={{ flex: 2, background: "var(--accent)", color: "#FFFFFF", border: "none", padding: 17, borderRadius: 999, fontWeight: 800, cursor: "pointer", fontFamily: FONT, fontSize: 16, boxShadow: "0 12px 28px rgba(var(--accent-rgb),0.45)" }}>Execute Bundle</button>

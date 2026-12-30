@@ -269,10 +269,10 @@ export default function BatchSenderPage() {
     const chainId = await eth.request({ method: "eth_chainId" });
     if (parseInt(chainId, 16) === ARBITRUM_SEPOLIA_CHAIN_ID) return true;
     try {
-      await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x66eee" }] });
+      await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + CHAIN_ID.toString(16) }] });
       return true;
     } catch {
-      setError("Wrong network. Switch wallet to Arbitrum Sepolia (CHAIN_ID) first.");
+      setError("Wrong network. Switch wallet to the selected chain first.");
       return false;
     }
   }

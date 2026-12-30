@@ -196,7 +196,9 @@ export default function EarnPage() {
       const s = await signer();
       const addr = await s.getAddress();
       setWallet(addr);
-      await load(addr);
+      if (tab === "lp") await load(addr);
+      else if (tab === "lending") { loadMarkets(); loadLending(addr); }
+      else loadVaults();
     } catch (e: any) { setStatus(e?.shortMessage || e?.message || "Connect failed"); }
     setLoading(false);
   }
@@ -726,8 +728,10 @@ export default function EarnPage() {
     } catch (e: any) { setStatus(e?.shortMessage || e?.message || action + " failed"); }
     setBusy("");
   }
+  const STABLE_LOANS = ["USDC", "USDT", "USDT0", "USDG", "DAI", "GHO", "USDS", "PYUSD", "USDC.e"];
   const visibleMarkets = markets
     .filter((r) => protoFilter === "All" || r.protocol === protoFilter)
+    .filter((r) => r.actionable || !STABLE_LOANS.includes(r.loan) || (r.liqUsd ?? 0) >= 1000)
     .slice()
     .sort((a, b) => (sortKey === "supply" ? b.supplyApyNum - a.supplyApyNum : b.borrowApyNum - a.borrowApyNum));
   const tabBtn = (active: boolean): React.CSSProperties => ({ padding: "10px 22px", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT, background: active ? "var(--accent)" : "transparent", color: active ? "#fff" : "var(--muted)" });
@@ -751,7 +755,7 @@ export default function EarnPage() {
           ) : (
             <div style={{ marginTop: 24, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <span style={{ fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 999, background: "rgba(var(--accent-rgb),0.12)", color: "var(--accent)" }}>{wallet.slice(0, 6)}...{wallet.slice(-4)}</span>
-              <button onClick={() => load(wallet)} disabled={loading} style={BTN_OUTLINE}>{loading ? "Scanning..." : "Refresh"}</button>
+              <button onClick={() => { setStatus(""); if (tab === "lp") load(wallet); else if (tab === "lending") loadMarkets(); else loadVaults(); }} disabled={loading} style={BTN_OUTLINE}>{loading ? "Scanning..." : "Refresh"}</button>
             </div>
           )}
 

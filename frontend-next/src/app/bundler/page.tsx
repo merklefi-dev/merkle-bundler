@@ -11,7 +11,7 @@ import { useState, useEffect, useRef } from "react";
 import { CONTRACTS } from "../../lib/contracts";
 import { USDC_ADDRESS, WETH_ADDRESS } from "../../lib/chain";
 import { USDC_DECIMALS } from "../../lib/chain";
-import { CHAIN_ID, EXPLORER } from "../../lib/chain";
+import { CHAIN, CHAIN_ID, EXPLORER } from "../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider, rpcSend } from "../../lib/rpc";
 import { getLocalWallet, getActiveLocalWalletAddress, signAuthorization } from "../../lib/merkleWallet";
@@ -498,8 +498,8 @@ export default function BundlerPage() {
     const sym = symbolOf(token);
     return (
       <div style={{ fontSize: 12, marginTop: 6, color: remaining < 0 ? "#FF5C5C" : "var(--muted)", fontWeight: remaining < 0 ? 800 : 600 }}>
-        Available {fmt(avail)} {sym} · Using {fmt(using)} · Remaining {fmt(remaining)}{remaining < 0 ? " (insufficient)" : ""}
-        {token === "ETH" && ethReserve() > 0 ? " · gas/tip reserve kept aside" : ""}
+        Available {fmt(avail)} {sym} Â· Using {fmt(using)} Â· Remaining {fmt(remaining)}{remaining < 0 ? " (insufficient)" : ""}
+        {token === "ETH" && ethReserve() > 0 ? " Â· gas/tip reserve kept aside" : ""}
       </div>
     );
   }
@@ -1053,7 +1053,7 @@ export default function BundlerPage() {
     try {
       setStatus("Building bundle...");
       setTxHash("");
-      const injectedWallet = (window as any).__merkleProvider || (window as any).ethereum; if (!dryRun && accountMode !== "LOCAL" && injectedWallet) { try { await injectedWallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x66eee" }] }); const accs: string[] = await injectedWallet.request({ method: "eth_requestAccounts" }); if (!accs[0] || accs[0].toLowerCase() !== wallet.toLowerCase()) { setStatus("Switch your wallet account to " + wallet.slice(0, 6) + "..." + wallet.slice(-4) + ", then execute again."); return; } } catch { setStatus("Switch your wallet to Arbitrum Sepolia, then execute again."); return; } }
+      const injectedWallet = (window as any).__merkleProvider || (window as any).ethereum; if (!dryRun && accountMode !== "LOCAL" && injectedWallet) { try { await injectedWallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + CHAIN_ID.toString(16) }] }); const accs: string[] = await injectedWallet.request({ method: "eth_requestAccounts" }); if (!accs[0] || accs[0].toLowerCase() !== wallet.toLowerCase()) { setStatus("Switch your wallet account to " + wallet.slice(0, 6) + "..." + wallet.slice(-4) + ", then execute again."); return; } } catch { setStatus("Switch your wallet to " + CHAIN.name + ", then execute again."); return; } }
       (window as any).__merklePendingApprovals = []; const signer: any = accountMode === "LOCAL" ? getLocalWallet()?.connect(makeProvider()) : await provider!.getSigner(); const actor = accountMode === "SMART" ? smartAddr : accountMode === "LOCAL" ? signer.address : wallet; if (!signer) { setStatus("Local wallet not found. Pick Merkle Local Wallet again."); return; } if (accountMode === "SMART" && !actor) { setStatus("Smart account not derived yet"); return; }
       const deadline = Math.floor(Date.now() / 1000) + 3600;
       const referrer = ethers.ZeroAddress;
@@ -2026,7 +2026,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                   <input type="checkbox" checked={!!action.mintable} onChange={(e) => updateAction(action.id, { mintable: e.target.checked })} style={{ width: 16, height: 16, accentColor: "var(--accent)" }} /> Mintable (owner can create more supply later)
                 </label>
                 {action.mintable && <div style={{ fontSize: 12, color: "#B45309", marginTop: 6, lineHeight: 1.55 }}>Buyers can see this on-chain. Mintable tokens are usually trusted less than fixed supply.</div>}
-                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text)", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "Ã¢â€“Â´" : "Ã¢â€“Â¾"}</span></button>
+                <button onClick={() => updateAction(action.id, { advOpen: !action.advOpen })} style={{ marginTop: 16, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px", borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text)", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT }}><span>Advanced Settings</span><span>{action.advOpen ? "ÃƒÂ¢Ã¢â‚¬â€œÃ‚Â´" : "ÃƒÂ¢Ã¢â‚¬â€œÃ‚Â¾"}</span></button>
                 {action.advOpen && (
                   <div style={{ marginTop: 12, padding: 18, borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface-2)" }}>
                     <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, fontWeight: 800, color: "var(--text)" }}>
@@ -2041,7 +2041,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                       <input value={action.launchAmount || ""} inputMode="decimal" onChange={(e) => updateAction(action.id, { launchAmount: e.target.value.replace(/[^0-9.]/g, "") })} placeholder={action.launchPair === "USDC" ? "1000" : "0.1"} style={INPUT_STYLE} />
                       <label style={LABEL_STYLE}>Pool Fee</label>
                       <select value={action.launchFee || "10000"} onChange={(e) => updateAction(action.id, { launchFee: e.target.value })} style={INPUT_STYLE}><option value="500">0.05%</option><option value="3000">0.3%</option><option value="10000">1%</option></select>
-                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 10, lineHeight: 1.6 }}>Initial market cap â‰ˆ <span style={{ fontWeight: 800, color: "var(--text)" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
+                      {Number(action.launchAmount) > 0 && Number(action.launchPct || "80") > 0 && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 10, lineHeight: 1.6 }}>Initial market cap Ã¢â€°Ë† <span style={{ fontWeight: 800, color: "var(--text)" }}>{(Number(action.launchAmount) / (Number(action.launchPct || "80") / 100)).toLocaleString("en-US", { maximumFractionDigits: 4 })} {action.launchPair || "ETH"}</span>. The LP position goes to your wallet.</div>}
                     </>)}
                   </div>
                 )}

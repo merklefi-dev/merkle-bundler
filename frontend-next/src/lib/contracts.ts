@@ -19,6 +19,7 @@ const SEPOLIA = {
   mockVault: "0xb7C1B7658dB42126fDaC9b67Dbee6BE9013C2419",
   nvdax: "0x0F19989b827Bc031e68ac5D06642BfB118800EFA",
   morpho: "0x06bd880749D3799565276C075CDc82104d9B61EB", morphoAdapter: "0xc2cEE5864d7D4a989ED59c3031E0c1703814132D", morphoOracle: "0xC0ab029A4A64DE6410c5F3734fB343c832198bc5", morphoIrm: "0x1ed4e6C7Ffb0EB01B2a12d79e970928362d419bE",
+  aavePool: "0xBfC91D59fdAA134A4ED45f7B584cAf96D7792Eff", aaveAdapter: "0x894519B7974FfABdfAb5Ded4c8061A7EC0417757", aaveUsdc: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d", aaveWeth: "0x1dF462e2712496373A347f8ad10802a5E95f053D",
 };
 
 const MAINNET: typeof SEPOLIA = {
@@ -37,7 +38,7 @@ const MAINNET: typeof SEPOLIA = {
   uniAdapter: process.env.NEXT_PUBLIC_UNI_ADAPTER || ZERO,
   mockVault: ZERO,
   nvdax: ZERO,
-  morpho: ZERO, morphoAdapter: ZERO, morphoOracle: ZERO, morphoIrm: ZERO,
+  morpho: ZERO, morphoAdapter: ZERO, morphoOracle: ZERO, morphoIrm: ZERO, aavePool: ZERO, aaveAdapter: ZERO, aaveUsdc: ZERO, aaveWeth: ZERO,
 };
 
 
@@ -49,7 +50,7 @@ const EMPTY: ChainContracts = {
   ...SEPOLIA,
   bundler: ZERO, paymaster: ZERO, paymasterLegacy: ZERO, tokenFactory: ZERO,
   batchSender: ZERO, coinRegistry: ZERO, vanityRegistry: ZERO, metadataRegistry: ZERO,
-  lpLocker: ZERO, merkle7702Impl: ZERO, uniQuoter: ZERO, uniAdapter: ZERO, mockVault: ZERO, nvdax: ZERO, morpho: ZERO, morphoAdapter: ZERO, morphoOracle: ZERO, morphoIrm: ZERO,
+  lpLocker: ZERO, merkle7702Impl: ZERO, uniQuoter: ZERO, uniAdapter: ZERO, mockVault: ZERO, nvdax: ZERO, morpho: ZERO, morphoAdapter: ZERO, morphoOracle: ZERO, morphoIrm: ZERO, aavePool: ZERO, aaveAdapter: ZERO, aaveUsdc: ZERO, aaveWeth: ZERO,
   weth: ZERO, usdc: ZERO, usdcDecimals: 6, oracle: ZERO,
 };
 

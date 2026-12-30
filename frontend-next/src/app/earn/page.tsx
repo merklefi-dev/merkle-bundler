@@ -39,6 +39,22 @@ const AAVE_ADAPTER = CONTRACTS.aaveAdapter;
 const AAVE_USDC = CONTRACTS.aaveUsdc;
 const AAVE_WETH = CONTRACTS.aaveWeth;
 const MAINNET_AAVE_POOL = "0x794a61358D6845594F94dc1DB02A252b5b4814aD";
+const MAINNET_COMETS = [
+  { name: "cUSDCv3", comet: "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf" },
+  { name: "cUSDCev3", comet: "0xA5EDBDD9646f8dFF606d7448e414884C7d905dCA" },
+  { name: "cWETHv3", comet: "0x6f7D514bbD4aFf3BcD1140B7344b32f063dEe486" },
+  { name: "cUSDTv3", comet: "0xd98Be00b5D27fc98112BdE293e487f8D4cA57d07" },
+];
+const COMET_ABI = [
+  "function baseToken() view returns (address)",
+  "function getUtilization() view returns (uint256)",
+  "function getSupplyRate(uint256) view returns (uint64)",
+  "function getBorrowRate(uint256) view returns (uint64)",
+  "function totalSupply() view returns (uint256)",
+  "function totalBorrow() view returns (uint256)",
+  "function numAssets() view returns (uint8)",
+  "function getAssetInfo(uint8) view returns (tuple(uint8,address,address,uint64,uint64,uint64,uint128))",
+];
 const AAVE_POOL_ABI = [
   "function getReservesList() view returns (address[])",
   "function getReserveData(address asset) view returns (tuple(uint256,uint128,uint128,uint128,uint128,uint128,uint40,uint16,address,address,address,address,uint128,uint128,uint128))",
@@ -348,8 +364,8 @@ export default function EarnPage() {
           utilization: (m.state.utilization * 100).toFixed(1) + "%",
           liqUsd: m.state.liquidityAssetsUsd,
         }));
-      if (AAVE_ADAPTER !== ZERO) {
-        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true });
+      try { if (AAVE_ADAPTER !== ZERO) {
+        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
         const pool = new ethers.Contract(MAINNET_AAVE_POOL, AAVE_POOL_ABI, rpc);
         const reserves: string[] = await pool.getReservesList();
         const ray = (r: any) => Number(r.toString()) / 1e25;
@@ -382,10 +398,49 @@ export default function EarnPage() {
           };
         }));
         rows.push(...aaveRows.filter((r: any) => r.supplyApyNum > 0 || r.borrowApyNum > 0));
-      }
+      } } catch (e) { console.warn("aave rows", e); }
+      try {
+        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const apy = (r: any) => (Math.exp(Number(r.toString()) / 1e18 * 31536000) - 1) * 100;
+        const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
+        const compoundRows = await Promise.all(MAINNET_COMETS.map(async ({ name, comet }) => {
+          const c = new ethers.Contract(comet, COMET_ABI, rpc);
+          const base = await c.baseToken();
+          const token = new ethers.Contract(base, TOKEN_ABI, rpc);
+          const [symbolRaw, dec, util, ts, tb, na] = await Promise.all([
+            token.symbol(), token.decimals(), c.getUtilization(), c.totalSupply(), c.totalBorrow(), c.numAssets(),
+          ]);
+          const [sr, br] = await Promise.all([c.getSupplyRate(util), c.getBorrowRate(util)]);
+          const colls: { symbol: string; factor: number }[] = [];
+          for (let i = 0; i < Number(na); i++) {
+            const info = await c.getAssetInfo(i);
+            const factor = Number(info[4].toString()) / 1e16;
+            if (factor <= 0) continue;
+            const ct = new ethers.Contract(info[1], TOKEN_ABI, rpc);
+            colls.push({ symbol: String(await ct.symbol()).replace("\u20ae", "T"), factor });
+          }
+          colls.sort((a, b) => b.factor - a.factor);
+          const symbol = name === "cUSDCev3" ? "USDC.e" : String(symbolRaw).replace("\u20ae", "T");
+          const supN = Number(ethers.formatUnits(ts, dec));
+          const borN = Number(ethers.formatUnits(tb, dec));
+          return {
+            id: "compound-" + comet, protocol: "Compound", loan: symbol,
+            collateral: colls.slice(0, 2).map((x) => x.symbol).join("/") + (colls.length > 2 ? "+" + (colls.length - 2) : ""),
+            collSymbol: colls[0]?.symbol || "-",
+            lltv: colls.length ? colls[0].factor.toFixed(0) + "%" : "-",
+            supplyApy: apy(sr).toFixed(2) + "%", borrowApy: apy(br).toFixed(2) + "%",
+            supplyApyNum: apy(sr), borrowApyNum: apy(br),
+            liquidity: compact(Math.max(supN - borN, 0)) + " " + symbol,
+            utilization: (Number(util.toString()) / 1e16).toFixed(1) + "%",
+            liqUsd: Math.max(supN - borN, 0),
+            actionable: false,
+          };
+        }));
+        rows.push(...compoundRows);
+      } catch (e) { console.warn("compound rows", e); }
       rows.sort((a: any, b: any) => b.supplyApyNum - a.supplyApyNum);
       setMarkets(rows);
-    } catch (e) { console.error("loadMarkets", e); }
+    } catch (e) { console.warn("loadMarkets", e); }
   }
   async function loadVaults() {
     try {

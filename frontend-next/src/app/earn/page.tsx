@@ -60,6 +60,44 @@ const FLUID_ABI = [
   "function getAllFTokens() view returns (address[])",
   "function getFTokenDetails(address) view returns (tuple(address,bool,bool,string,string,uint256,address,uint256,uint256,uint256,uint256,uint256,uint256,int256))",
 ];
+const cleanSym = (sym: string) => String(sym || "")
+  .replace(/\s*\[.*\]\s*$/, "")
+  .replace(/-\d{1,2}[A-Z]{3}\d{4}$/, "");
+const EULER_VAULTS = [
+  "0x44C10DA836d2aBe881b77bbB0b3DCE5f85C0C1Cc",
+  "0x6aFB8d3F6D4A34e9cB2f217317f4dc8e05Aa673b",
+  "0x0a1eCC5Fe8C9be3C809844fcBe615B46A869b899",
+  "0x37512F45B4ba8808910632323b73783Ca938CD51",
+  "0x78E3E051D32157AACD550fBB78458762d8f7edFF",
+  "0xA8616E4D9f3f0aa01aff1d7c3b66249f8a5f1A58",
+  "0x889E1c458B2469b70aCcdfb5B59726dC1668896C",
+];
+const EULER_ABI = [
+  "function asset() view returns (address)",
+  "function totalAssets() view returns (uint256)",
+  "function totalBorrows() view returns (uint256)",
+  "function interestRate() view returns (uint256)",
+  "function interestFee() view returns (uint16)",
+  "function decimals() view returns (uint8)",
+];
+const SILO_CONFIGS = [
+  "0x6A00c0A19b51F55C1fa8B21fE956aA1B339073CC",
+  "0xB6C4FCEbf4b865A2234Cd32B4d5f69A471260dE3",
+  "0xE6eb6926e17E504f71F46adf60443EC2f716De99",
+  "0x8c6d73d9Dd667CfD0f0e7405cE0BA92c36D3361E",
+];
+const SILO_LENS = "0xBDD37B244E5e02FdE2e3F0510AB0bF3Fd621d089";
+const SILO_CFG_ABI = [
+  "function getSilos() view returns (address,address)",
+  "function getConfig(address) view returns (tuple(uint256 daoFee,uint256 deployerFee,address silo,address token,address protectedShareToken,address collateralShareToken,address debtShareToken,address solvencyOracle,address maxLtvOracle,address interestRateModel,uint256 maxLtv,uint256 lt,uint256 liquidationTargetLtv,uint256 liquidationFee,uint256 flashloanFee,address hookReceiver,bool callBeforeQuote))",
+];
+const SILO_LENS_ABI = [
+  "function getDepositAPR(address) view returns (uint256)",
+  "function getBorrowAPR(address) view returns (uint256)",
+  "function getUtilization(address) view returns (uint256)",
+  "function liquidity(address) view returns (uint256)",
+  "function totalDepositsWithInterest(address) view returns (uint256)",
+];
 const AAVE_POOL_ABI = [
   "function getReservesList() view returns (address[])",
   "function getReserveData(address asset) view returns (tuple(uint256,uint128,uint128,uint128,uint128,uint128,uint40,uint16,address,address,address,address,uint128,uint128,uint128))",
@@ -466,6 +504,70 @@ export default function EarnPage() {
         }));
         rows.push(...fluidRows.filter(Boolean));
       } catch (e) { console.warn("fluid rows", e); }
+      try {
+        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
+        const eulerRows = await Promise.all(EULER_VAULTS.map(async (vault) => {
+          const v = new ethers.Contract(vault, EULER_ABI, rpc);
+          const [asset, ta, tb, ir, fee, dec] = await Promise.all([v.asset(), v.totalAssets(), v.totalBorrows(), v.interestRate(), v.interestFee(), v.decimals()]);
+          const token = new ethers.Contract(asset, TOKEN_ABI, rpc);
+          const symbol = String(await token.symbol()).replace("\u20ae", "T");
+          const totalN = Number(ethers.formatUnits(ta, dec));
+          const borN = Number(ethers.formatUnits(tb, dec));
+          const util = totalN > 0 ? borN / totalN : 0;
+          const borrowApy = (Math.exp(Number(ir) / 1e27 * 31536000) - 1) * 100;
+          const supplyApy = borrowApy * util * (1 - Number(fee) / 10000);
+          return {
+            id: "euler-" + vault, protocol: "Euler", loan: symbol,
+            collateral: "-", collSymbol: "-", lltv: "-",
+            supplyApy: supplyApy.toFixed(2) + "%", borrowApy: borrowApy.toFixed(2) + "%",
+            supplyApyNum: supplyApy, borrowApyNum: borrowApy,
+            liquidity: compact(Math.max(totalN - borN, 0)) + " " + symbol,
+            utilization: (util * 100).toFixed(1) + "%",
+            liqUsd: Math.max(totalN - borN, 0), actionable: false,
+          };
+        }));
+        rows.push(...eulerRows);
+      } catch (e) { console.warn("euler rows", e); }
+      try {
+        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
+        const lens = new ethers.Contract(SILO_LENS, SILO_LENS_ABI, rpc);
+        const siloRows: any[] = [];
+        await Promise.all(SILO_CONFIGS.map(async (cfgAddr) => {
+          const cfg = new ethers.Contract(cfgAddr, SILO_CFG_ABI, rpc);
+          const [s0, s1] = await cfg.getSilos();
+          const sides = await Promise.all([s0, s1].map(async (silo: string) => {
+            const c = await cfg.getConfig(silo);
+            const token = new ethers.Contract(c.token, TOKEN_ABI, rpc);
+            const [symbol, dec, dep, bor, util, liq, tot] = await Promise.all([
+              token.symbol(), token.decimals(),
+              lens.getDepositAPR(silo), lens.getBorrowAPR(silo), lens.getUtilization(silo),
+              lens.liquidity(silo), lens.totalDepositsWithInterest(silo),
+            ]);
+            return { silo, symbol: String(symbol).replace("\u20ae", "T"), dec: Number(dec), maxLtv: Number(c.maxLtv) / 1e18, dep, bor, util, liq, tot };
+          }));
+          sides.forEach((side, i) => {
+            const other = sides[1 - i];
+            const totalN = Number(ethers.formatUnits(side.tot, side.dec));
+            if (totalN <= 0) return;
+            const liqN = Number(ethers.formatUnits(side.liq, side.dec));
+            const supplyApy = (Math.exp(Number(side.dep) / 1e18) - 1) * 100;
+            const borrowApy = (Math.exp(Number(side.bor) / 1e18) - 1) * 100;
+            siloRows.push({
+              id: "silo-" + side.silo, protocol: "Silo", loan: side.symbol,
+              collateral: other.symbol, collSymbol: other.symbol,
+              lltv: other.maxLtv > 0 ? (other.maxLtv * 100).toFixed(0) + "%" : "-",
+              supplyApy: supplyApy.toFixed(2) + "%", borrowApy: borrowApy.toFixed(2) + "%",
+              supplyApyNum: supplyApy, borrowApyNum: borrowApy,
+              liquidity: compact(liqN) + " " + side.symbol,
+              utilization: (Number(side.util) / 1e16).toFixed(1) + "%",
+              liqUsd: liqN, actionable: false,
+            });
+          });
+        }));
+        rows.push(...siloRows);
+      } catch (e) { console.warn("silo rows", e); }
       rows.sort((a: any, b: any) => b.supplyApyNum - a.supplyApyNum);
       setMarkets(rows);
     } catch (e) { console.warn("loadMarkets", e); }
@@ -620,7 +722,7 @@ export default function EarnPage() {
                 ))}
               </div>
             <div style={{ ...CARD, padding: 0, overflow: "hidden" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1.8fr 0.9fr 0.6fr 1fr 1fr 1fr 0.9fr 1.3fr", gap: 12, padding: "16px 22px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, color: "var(--muted)", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "2.2fr 0.85fr 0.55fr 0.95fr 0.95fr 0.95fr 0.95fr 1fr", gap: 12, padding: "16px 22px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, color: "var(--muted)", borderBottom: "1px solid var(--border)", whiteSpace: "nowrap" }}>
                 <span>MARKET</span><span>PROTOCOL</span><span>LLTV</span>
                 <span onClick={() => setSortKey("supply")} style={{ cursor: "pointer", color: sortKey === "supply" ? "var(--accent)" : "var(--muted)" }}>SUPPLY APY{sortKey === "supply" ? " \u2193" : ""}</span>
                 <span onClick={() => setSortKey("borrow")} style={{ cursor: "pointer", color: sortKey === "borrow" ? "var(--accent)" : "var(--muted)" }}>BORROW APY{sortKey === "borrow" ? " \u2193" : ""}</span>
@@ -628,10 +730,10 @@ export default function EarnPage() {
               </div>
               {visibleMarkets.map((row) => (
                 <div key={row.id} onClick={() => { setSelectedMarket(row); setStatus(""); if (wallet) loadLending(wallet, row.protocol, row); }}
-                  style={{ display: "grid", gridTemplateColumns: "1.8fr 0.9fr 0.6fr 1fr 1fr 1fr 0.9fr 1.3fr", gap: 12, padding: "20px 22px", alignItems: "center", cursor: "pointer", fontSize: 14.5 }}
+                  style={{ display: "grid", gridTemplateColumns: "2.2fr 0.85fr 0.55fr 0.95fr 0.95fr 0.95fr 0.95fr 1fr", gap: 12, padding: "20px 22px", alignItems: "center", cursor: "pointer", fontSize: 14.5 }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(var(--accent-rgb),0.06)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-                  <span style={{ fontWeight: 800, fontSize: 16, whiteSpace: "nowrap" }}>{row.loan} <span style={{ color: "var(--muted)", fontWeight: 700 }}>/ {row.collateral}</span></span>
+                  <span title={row.loan + " / " + row.collateral} style={{ fontWeight: 800, fontSize: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{cleanSym(row.loan)} <span style={{ color: "var(--muted)", fontWeight: 700 }}>/ {cleanSym(row.collateral)}</span></span>
                   <span style={{ color: "var(--accent)", fontWeight: 700 }}>{row.protocol}</span>
                   <span>{row.lltv}</span>
                   <span style={{ color: "#3DD68C", fontWeight: 800 }}>{row.supplyApy || "..."}</span>
@@ -657,7 +759,7 @@ export default function EarnPage() {
               <button onClick={() => setSelectedMarket(null)} style={{ ...BTN_OUTLINE, justifySelf: "start", padding: "9px 18px", fontSize: 13 }}>Back to Markets</button>
               <div style={{ ...CARD, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
                 <div>
-                  <div style={{ fontSize: 19, fontWeight: 800 }}>{selectedMarket.loan} <span style={{ color: "var(--muted)" }}>/ {selectedMarket.collateral}</span> <span style={{ fontSize: 13, color: "var(--accent)", fontWeight: 700 }}>{selectedMarket.protocol} - LLTV {selectedMarket.lltv}</span></div>
+                  <div style={{ fontSize: 19, fontWeight: 800 }}>{cleanSym(selectedMarket.loan)} <span style={{ color: "var(--muted)" }}>/ {cleanSym(selectedMarket.collateral)}</span> <span style={{ fontSize: 13, color: "var(--accent)", fontWeight: 700 }}>{selectedMarket.protocol} - LLTV {selectedMarket.lltv}</span></div>
                   <div style={{ marginTop: 10, display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13.5, color: "var(--muted)" }}>
                     <span>Supply APY <b style={{ color: "#3DD68C" }}>{selectedMarket.supplyApy}</b></span>
                     <span>Borrow APY <b style={{ color: "var(--text)" }}>{selectedMarket.borrowApy}</b></span>

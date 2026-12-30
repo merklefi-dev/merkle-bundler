@@ -55,6 +55,11 @@ const COMET_ABI = [
   "function numAssets() view returns (uint8)",
   "function getAssetInfo(uint8) view returns (tuple(uint8,address,address,uint64,uint64,uint64,uint128))",
 ];
+const FLUID_RESOLVER = "0x48D32f49aFeAEC7AE66ad7B9264f446fc11a1569";
+const FLUID_ABI = [
+  "function getAllFTokens() view returns (address[])",
+  "function getFTokenDetails(address) view returns (tuple(address,bool,bool,string,string,uint256,address,uint256,uint256,uint256,uint256,uint256,uint256,int256))",
+];
 const AAVE_POOL_ABI = [
   "function getReservesList() view returns (address[])",
   "function getReserveData(address asset) view returns (tuple(uint256,uint128,uint128,uint128,uint128,uint128,uint40,uint16,address,address,address,address,uint128,uint128,uint128))",
@@ -438,6 +443,29 @@ export default function EarnPage() {
         }));
         rows.push(...compoundRows);
       } catch (e) { console.warn("compound rows", e); }
+      try {
+        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
+        const resolver = new ethers.Contract(FLUID_RESOLVER, FLUID_ABI, rpc);
+        const fTokens: string[] = await resolver.getAllFTokens();
+        const fluidRows = await Promise.all(fTokens.map(async (fToken) => {
+          const d = await resolver.getFTokenDetails(fToken);
+          const totalN = Number(ethers.formatUnits(d[7], Number(d[5])));
+          if (totalN <= 0) return null;
+          const token = new ethers.Contract(d[6], TOKEN_ABI, rpc);
+          const symbol = String(await token.symbol()).replace("\u20ae", "T");
+          const sup = (Number(d[12]) + Number(d[11])) / 100;
+          return {
+            id: "fluid-" + fToken, protocol: "Fluid", loan: symbol,
+            collateral: "-", collSymbol: "-", lltv: "-",
+            supplyApy: sup.toFixed(2) + "%", borrowApy: "-",
+            supplyApyNum: sup, borrowApyNum: 0,
+            liquidity: compact(totalN) + " " + symbol,
+            utilization: "-", liqUsd: totalN, actionable: false,
+          };
+        }));
+        rows.push(...fluidRows.filter(Boolean));
+      } catch (e) { console.warn("fluid rows", e); }
       rows.sort((a: any, b: any) => b.supplyApyNum - a.supplyApyNum);
       setMarkets(rows);
     } catch (e) { console.warn("loadMarkets", e); }

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { CONTRACTS } from "../../lib/contracts";
@@ -209,7 +209,7 @@ export default function SweeperPage() {
   return (
     <main style={PAGE}>
       <div style={CONTAINER}>
-        <h1 style={HERO_TITLE}>Merkle <span style={{ color: "#2EA8FF" }}>Sweeper</span></h1>
+        <h1 style={HERO_TITLE}>Merkle <span style={{ color: "var(--accent)" }}>Sweeper</span></h1>
         <p style={HERO_DESC}>
           Move many ERC20 coins from this wallet to one destination in a single transaction. Max {MAX_COINS} coins per sweep, protocol fee 0.000005 ETH per coin. Runs on Arbitrum Sepolia.
         </p>
@@ -227,7 +227,7 @@ export default function SweeperPage() {
           <div style={{ padding: "26px 28px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
               <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.01em" }}>Sweep coins</span>
-              <span style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "#9BA3AF" }}>{wallet ? wallet.slice(0, 6) + "..." + wallet.slice(-4) : "Not connected"}</span>
+              <span style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--muted)" }}>{wallet ? wallet.slice(0, 6) + "..." + wallet.slice(-4) : "Not connected"}</span>
             </div>
 
             <label style={label}>Destination address</label>
@@ -236,7 +236,7 @@ export default function SweeperPage() {
 
             <div style={{ display: "flex", gap: 10, marginTop: 22, flexWrap: "wrap", alignItems: "center" }}>
               <span style={{ fontSize: 15, fontWeight: 800 }}>Your coins</span>
-              <span style={{ fontSize: 12.5, fontWeight: 700, color: "#9BA3AF" }}>{loading ? "Scanning..." : coins.length + " found, " + chosen.length + " selected"}</span>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--muted)" }}>{loading ? "Scanning..." : coins.length + " found, " + chosen.length + " selected"}</span>
               <span style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
                 <button style={{ ...btnGhost, padding: "8px 14px", fontSize: 12.5 }} onClick={selectVisible}>Select shown</button>
                 <button style={{ ...btnGhost, padding: "8px 14px", fontSize: 12.5 }} onClick={() => setSelected({})}>Clear</button>
@@ -245,23 +245,23 @@ export default function SweeperPage() {
             </div>
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search symbol or address" spellCheck={false} autoComplete="off" style={{ ...input, marginTop: 12 }} />
 
-            <div style={{ marginTop: 12, border: "1px solid #1E2023", borderRadius: 14, overflow: "hidden", maxHeight: 420, overflowY: "auto" }}>
+            <div style={{ marginTop: 12, border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden", maxHeight: 420, overflowY: "auto" }}>
               {visible.length === 0 && (
-                <div style={{ padding: "22px 16px", fontSize: 13.5, color: "#9BA3AF", background: "#0D0E10" }}>{loading ? "Scanning wallet coins..." : wallet ? "No ERC20 balance found in this wallet." : "Connect wallet first."}</div>
+                <div style={{ padding: "22px 16px", fontSize: 13.5, color: "var(--muted)", background: "var(--surface)" }}>{loading ? "Scanning wallet coins..." : wallet ? "No ERC20 balance found in this wallet." : "Connect wallet first."}</div>
               )}
               {visible.map((coin) => {
                 const key = coin.address.toLowerCase();
                 const on = !!selected[key];
                 return (
-                  <div key={coin.address} style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid #1E2023", padding: "12px 16px", background: on ? "rgba(46,168,255,0.10)" : "#0D0E10" }}>
-                    <input type="checkbox" checked={on} onChange={() => toggle(coin)} style={{ width: 17, height: 17, accentColor: "#2EA8FF", cursor: "pointer", flex: "none" }} />
+                  <div key={coin.address} style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid var(--border)", padding: "12px 16px", background: on ? "rgba(var(--accent-rgb),0.10)" : "var(--surface)" }}>
+                    <input type="checkbox" checked={on} onChange={() => toggle(coin)} style={{ width: 17, height: 17, accentColor: "var(--accent)", cursor: "pointer", flex: "none" }} />
                     <span style={{ minWidth: 0, flex: 1 }}>
-                      <span style={{ display: "block", fontSize: 14.5, fontWeight: 800, color: "#F5F7FA" }}>{coin.symbol}</span>
-                      <span style={{ display: "block", fontSize: 12, color: "#9BA3AF", fontFamily: FONT }}>{coin.address.slice(0, 6)}...{coin.address.slice(-4)} - balance {fmtBalance(coin.balance)}</span>
+                      <span style={{ display: "block", fontSize: 14.5, fontWeight: 800, color: "var(--text)" }}>{coin.symbol}</span>
+                      <span style={{ display: "block", fontSize: 12, color: "var(--muted)", fontFamily: FONT }}>{coin.address.slice(0, 6)}...{coin.address.slice(-4)} - balance {fmtBalance(coin.balance)}</span>
                     </span>
                     {on && (
                       <span style={{ display: "flex", gap: 6, alignItems: "center", flex: "none" }}>
-                        <input value={amounts[key] || ""} onChange={(e) => setAmounts((prev) => ({ ...prev, [key]: fmtAmount(e.target.value.replace(/[^0-9.]/g, "")) }))} inputMode="decimal" style={{ ...input, width: 220, padding: "9px 12px", fontSize: 12.5, borderRadius: 12, background: "#0D0E10", border: "1px solid #2A2D31", textAlign: "right" }} />
+                        <input value={amounts[key] || ""} onChange={(e) => setAmounts((prev) => ({ ...prev, [key]: fmtAmount(e.target.value.replace(/[^0-9.]/g, "")) }))} inputMode="decimal" style={{ ...input, width: 220, padding: "9px 12px", fontSize: 12.5, borderRadius: 12, background: "var(--surface)", border: "1px solid var(--border)", textAlign: "right" }} />
                         <button style={{ ...btnGhost, padding: "8px 12px", fontSize: 12 }} onClick={() => setAmounts((prev) => ({ ...prev, [key]: coin.balance }))}>MAX</button>
                       </span>
                     )}
@@ -270,18 +270,18 @@ export default function SweeperPage() {
               })}
             </div>
 
-            <div style={{ marginTop: 18, border: "1px solid #1E2023", borderRadius: 14, background: "#050506", padding: "15px 18px", fontSize: 13.5, lineHeight: 1.7, color: "#C7CDD6" }}>
-              <div>Selected: <b style={{ color: "#F5F7FA" }}>{chosen.length} coins</b>{chosen.length > MAX_COINS ? <span style={{ color: "#FF8A8A" }}> - over the {MAX_COINS} coin limit, deselect {chosen.length - MAX_COINS}</span> : null}</div>
-              <div>Protocol fee: <b style={{ color: "#F5F7FA" }}>{ethers.formatEther(feeWei)} ETH</b> <span style={{ color: "#9BA3AF" }}>(0.000005 ETH per coin)</span></div>
-              <div style={{ color: "#9BA3AF", fontSize: 12.5 }}>Coins without allowance need one approve each first. The sweep itself is a single transaction.</div>
+            <div style={{ marginTop: 18, border: "1px solid var(--border)", borderRadius: 14, background: "var(--bg)", padding: "15px 18px", fontSize: 13.5, lineHeight: 1.7, color: "var(--text)" }}>
+              <div>Selected: <b style={{ color: "var(--text)" }}>{chosen.length} coins</b>{chosen.length > MAX_COINS ? <span style={{ color: "#FF8A8A" }}> - over the {MAX_COINS} coin limit, deselect {chosen.length - MAX_COINS}</span> : null}</div>
+              <div>Protocol fee: <b style={{ color: "var(--text)" }}>{ethers.formatEther(feeWei)} ETH</b> <span style={{ color: "var(--muted)" }}>(0.000005 ETH per coin)</span></div>
+              <div style={{ color: "var(--muted)", fontSize: 12.5 }}>Coins without allowance need one approve each first. The sweep itself is a single transaction.</div>
             </div>
 
             <button onClick={executeSweep} disabled={running || chosen.length === 0} style={{ ...btnPrimary, marginTop: 16, opacity: running || chosen.length === 0 ? 0.55 : 1, cursor: running || chosen.length === 0 ? "not-allowed" : "pointer" }}>
               {running ? "Working..." : "Sweep " + chosen.length + " coins"}
             </button>
 
-            {status && <p style={{ margin: "14px 0 0", padding: "11px 14px", background: "rgba(46,168,255,0.12)", border: "1px solid rgba(46,168,255,0.35)", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "#2EA8FF", lineHeight: 1.55 }}>{status}</p>}
-            {txHash && <p style={{ margin: "10px 0 0", fontSize: 13, fontWeight: 700 }}>Sweep tx: <a href={EXPLORER + "/tx/" + txHash} target="_blank" rel="noreferrer" style={{ color: "#2EA8FF", textDecoration: "none" }}>{txHash.slice(0, 10)}...{txHash.slice(-8)}</a></p>}
+            {status && <p style={{ margin: "14px 0 0", padding: "11px 14px", background: "rgba(var(--accent-rgb),0.12)", border: "1px solid rgba(var(--accent-rgb),0.35)", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "var(--accent)", lineHeight: 1.55 }}>{status}</p>}
+            {txHash && <p style={{ margin: "10px 0 0", fontSize: 13, fontWeight: 700 }}>Sweep tx: <a href={EXPLORER + "/tx/" + txHash} target="_blank" rel="noreferrer" style={{ color: "var(--accent)", textDecoration: "none" }}>{txHash.slice(0, 10)}...{txHash.slice(-8)}</a></p>}
             {error && <p style={{ margin: "14px 0 0", padding: "11px 14px", background: "rgba(255,92,92,0.10)", border: "1px solid rgba(255,92,92,0.35)", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "#FF8A8A", lineHeight: 1.55 }}>{error}</p>}
           </div>
         </div>

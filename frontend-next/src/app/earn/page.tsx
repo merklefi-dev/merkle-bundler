@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useState, useEffect } from "react";
 import { ethers } from "ethers";
 import { CONTRACTS } from "../../lib/contracts";
@@ -381,17 +381,17 @@ export default function EarnPage() {
     } catch (e: any) { setStatus(e?.shortMessage || e?.message || action + " failed"); }
     setBusy("");
   }
-  const tabBtn = (active: boolean): React.CSSProperties => ({ padding: "10px 22px", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT, background: active ? "#2EA8FF" : "transparent", color: active ? "#fff" : "#9BA3AF" });
+  const tabBtn = (active: boolean): React.CSSProperties => ({ padding: "10px 22px", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 800, fontFamily: FONT, background: active ? "var(--accent)" : "transparent", color: active ? "#fff" : "var(--muted)" });
 
   return (
     <div style={PAGE}>
       <div style={CONTAINER}>
         <div style={{ padding: "36px 0 8px" }}>
-          <h1 style={HERO_TITLE}>Earn From Your<br />Positions in <span style={{ color: "#2EA8FF" }}>One Place.</span></h1>
+          <h1 style={HERO_TITLE}>Earn From Your<br />Positions in <span style={{ color: "var(--accent)" }}>One Place.</span></h1>
           <p style={HERO_DESC}>Claim LP fees, supply to lending markets, and deposit into vaults. Every action runs through the bundler, so claims can compound in a single transaction.</p>
         </div>
         <div style={{ maxWidth: 860, margin: "0 auto" }}>
-          <div style={{ marginTop: 24, display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: "#0D0E10", border: "1px solid #1E2023" }}>
+          <div style={{ marginTop: 24, display: "inline-flex", gap: 4, padding: 4, borderRadius: 999, background: "var(--surface)", border: "1px solid var(--border)" }}>
             <button onClick={() => setTab("lp")} style={tabBtn(tab === "lp")}>LP Fees</button>
             <button onClick={() => setTab("lending")} style={tabBtn(tab === "lending")}>Lending</button>
             <button onClick={() => setTab("vaults")} style={tabBtn(tab === "vaults")}>Vaults</button>
@@ -401,20 +401,20 @@ export default function EarnPage() {
             <div><button onClick={connect} disabled={loading} style={{ ...BTN_PRIMARY, marginTop: 24 }}>{loading ? "Connecting..." : "Connect Wallet"}</button></div>
           ) : (
             <div style={{ marginTop: 24, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-              <span style={{ fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 999, background: "rgba(46,168,255,0.12)", color: "#2EA8FF" }}>{wallet.slice(0, 6)}...{wallet.slice(-4)}</span>
+              <span style={{ fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 999, background: "rgba(var(--accent-rgb),0.12)", color: "var(--accent)" }}>{wallet.slice(0, 6)}...{wallet.slice(-4)}</span>
               <button onClick={() => load(wallet)} disabled={loading} style={BTN_OUTLINE}>{loading ? "Scanning..." : "Refresh"}</button>
             </div>
           )}
 
-          {status && <div style={{ marginTop: 20, fontSize: 14, padding: "14px 18px", borderRadius: 16, background: "#0D0E10", border: "1px solid #1E2023", lineHeight: 1.6, wordBreak: "break-all" }}>{status}</div>}
+          {status && <div style={{ marginTop: 20, fontSize: 14, padding: "14px 18px", borderRadius: 16, background: "var(--surface)", border: "1px solid var(--border)", lineHeight: 1.6, wordBreak: "break-all" }}>{status}</div>}
 
           {tab === "lp" && wallet && (
             <div style={{ marginTop: 20, display: "grid", gap: 12 }}>
               {positions.map((p) => (
                 <div key={p.tokenId} style={{ ...CARD, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
                   <div>
-                    <div style={{ fontSize: 16, fontWeight: 800 }}>{p.symbol0}/{p.symbol1} <span style={{ color: "#9BA3AF", fontWeight: 700 }}>#{p.tokenId} - fee {p.fee / 10000}%</span></div>
-                    <div style={{ marginTop: 6, fontSize: 13.5, color: "#9BA3AF" }}>Claimable: <span style={{ color: "#F5F7FA", fontWeight: 700 }}>{p.fee0} {p.symbol0} + {p.fee1} {p.symbol1}</span></div>
+                    <div style={{ fontSize: 16, fontWeight: 800 }}>{p.symbol0}/{p.symbol1} <span style={{ color: "var(--muted)", fontWeight: 700 }}>#{p.tokenId} - fee {p.fee / 10000}%</span></div>
+                    <div style={{ marginTop: 6, fontSize: 13.5, color: "var(--muted)" }}>Claimable: <span style={{ color: "var(--text)", fontWeight: 700 }}>{p.fee0} {p.symbol0} + {p.fee1} {p.symbol1}</span></div>
                   </div>
                   <button onClick={() => claim(p)} disabled={!p.hasFees || claiming === p.tokenId} style={{ ...BTN_PRIMARY, padding: "12px 26px", fontSize: 14, opacity: !p.hasFees ? 0.4 : 1 }}>
                     {claiming === p.tokenId ? "Claiming..." : "Claim Fees"}
@@ -426,22 +426,22 @@ export default function EarnPage() {
 
           {tab === "lending" && !selectedMarket && (
             <div style={{ ...CARD, marginTop: 20, padding: 0, overflow: "hidden" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "2fr 0.9fr 0.6fr 0.9fr 0.9fr 1fr 0.9fr 1.3fr", gap: 12, padding: "16px 22px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, color: "#9BA3AF", borderBottom: "1px solid #1E2023" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 0.9fr 0.6fr 0.9fr 0.9fr 1fr 0.9fr 1.3fr", gap: 12, padding: "16px 22px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, color: "var(--muted)", borderBottom: "1px solid var(--border)" }}>
                 <span>MARKET</span><span>PROTOCOL</span><span>LLTV</span><span>SUPPLY APY</span><span>BORROW APY</span><span>LIQUIDITY</span><span>UTILIZATION</span><span>YOUR POSITION</span>
               </div>
               {markets.map((row) => (
                 <div key={row.id} onClick={() => setSelectedMarket(row)}
                   style={{ display: "grid", gridTemplateColumns: "2fr 0.9fr 0.6fr 0.9fr 0.9fr 1fr 0.9fr 1.3fr", gap: 12, padding: "20px 22px", alignItems: "center", cursor: "pointer", fontSize: 14.5 }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(46,168,255,0.06)"; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(var(--accent-rgb),0.06)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
-                  <span style={{ fontWeight: 800, fontSize: 16 }}>{row.loan} <span style={{ color: "#9BA3AF", fontWeight: 700 }}>/ {row.collateral}</span></span>
-                  <span style={{ color: "#2EA8FF", fontWeight: 700 }}>{row.protocol}</span>
+                  <span style={{ fontWeight: 800, fontSize: 16 }}>{row.loan} <span style={{ color: "var(--muted)", fontWeight: 700 }}>/ {row.collateral}</span></span>
+                  <span style={{ color: "var(--accent)", fontWeight: 700 }}>{row.protocol}</span>
                   <span>{row.lltv}</span>
                   <span style={{ color: "#3DD68C", fontWeight: 800 }}>{row.supplyApy || "..."}</span>
                   <span style={{ fontWeight: 700 }}>{row.borrowApy || "..."}</span>
                   <span>{row.liquidity || "..."}</span>
                   <span>{row.utilization || "..."}</span>
-                  <span style={{ fontSize: 13, color: "#9BA3AF", lineHeight: 1.5 }}>
+                  <span style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.5 }}>
                     {!(row.loan === "USDC" && row.collateral === "WETH") ? "-" : !wallet ? "Connect wallet" : !lend ? "..." :
                       (lend.supply !== "0" || lend.collateral !== "0" || lend.borrow !== "0")
                         ? [lend.supply !== "0" ? "Lent " + lend.supply + " USDC" : "", lend.collateral !== "0" ? "Collateral " + lend.collateral + " WETH" : "", lend.borrow !== "0" ? "Borrowed " + lend.borrow + " USDC" : ""].filter(Boolean).join(" - ")
@@ -456,19 +456,19 @@ export default function EarnPage() {
               <button onClick={() => setSelectedMarket(null)} style={{ ...BTN_OUTLINE, justifySelf: "start", padding: "9px 18px", fontSize: 13 }}>Back to Markets</button>
               <div style={{ ...CARD, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
                 <div>
-                  <div style={{ fontSize: 19, fontWeight: 800 }}>{selectedMarket.loan} <span style={{ color: "#9BA3AF" }}>/ {selectedMarket.collateral}</span> <span style={{ fontSize: 13, color: "#2EA8FF", fontWeight: 700 }}>{selectedMarket.protocol} - LLTV {selectedMarket.lltv}</span></div>
-                  <div style={{ marginTop: 10, display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13.5, color: "#9BA3AF" }}>
+                  <div style={{ fontSize: 19, fontWeight: 800 }}>{selectedMarket.loan} <span style={{ color: "var(--muted)" }}>/ {selectedMarket.collateral}</span> <span style={{ fontSize: 13, color: "var(--accent)", fontWeight: 700 }}>{selectedMarket.protocol} - LLTV {selectedMarket.lltv}</span></div>
+                  <div style={{ marginTop: 10, display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13.5, color: "var(--muted)" }}>
                     <span>Supply APY <b style={{ color: "#3DD68C" }}>{selectedMarket.supplyApy}</b></span>
-                    <span>Borrow APY <b style={{ color: "#F5F7FA" }}>{selectedMarket.borrowApy}</b></span>
-                    <span>Liquidity <b style={{ color: "#F5F7FA" }}>{selectedMarket.liquidity}</b></span>
-                    <span>Utilization <b style={{ color: "#F5F7FA" }}>{selectedMarket.utilization}</b></span>
+                    <span>Borrow APY <b style={{ color: "var(--text)" }}>{selectedMarket.borrowApy}</b></span>
+                    <span>Liquidity <b style={{ color: "var(--text)" }}>{selectedMarket.liquidity}</b></span>
+                    <span>Utilization <b style={{ color: "var(--text)" }}>{selectedMarket.utilization}</b></span>
                     
                   </div>
                   {lend && (
-                    <div style={{ marginTop: 8, display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13.5, color: "#9BA3AF" }}>
-                      <span>Lent <b style={{ color: "#F5F7FA" }}>{lend.supply} USDC</b></span>
-                      <span>Collateral <b style={{ color: "#F5F7FA" }}>{lend.collateral} WETH</b></span>
-                      <span>Borrowed <b style={{ color: "#F5F7FA" }}>{lend.borrow} USDC</b></span>
+                    <div style={{ marginTop: 8, display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13.5, color: "var(--muted)" }}>
+                      <span>Lent <b style={{ color: "var(--text)" }}>{lend.supply} USDC</b></span>
+                      <span>Collateral <b style={{ color: "var(--text)" }}>{lend.collateral} WETH</b></span>
+                      <span>Borrowed <b style={{ color: "var(--text)" }}>{lend.borrow} USDC</b></span>
                     </div>
                   )}
                 </div>
@@ -479,20 +479,20 @@ export default function EarnPage() {
                 )}
               </div>
               {!wallet ? (
-                <div style={{ ...CARD, color: "#9BA3AF", fontSize: 14 }}>Connect your wallet to supply or borrow in this market.</div>
+                <div style={{ ...CARD, color: "var(--muted)", fontSize: 14 }}>Connect your wallet to supply or borrow in this market.</div>
               ) : !lend ? (
-                <div style={{ ...CARD, color: "#9BA3AF", fontSize: 14 }}>Loading position...</div>
+                <div style={{ ...CARD, color: "var(--muted)", fontSize: 14 }}>Loading position...</div>
               ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
                   <div style={CARD}>
-                    <div style={{ display: "flex", gap: 4, padding: 4, borderRadius: 999, background: "#0D0E10", border: "1px solid #1E2023" }}>
+                    <div style={{ display: "flex", gap: 4, padding: 4, borderRadius: 999, background: "var(--surface)", border: "1px solid var(--border)" }}>
                       {(["supply", "withdraw"] as const).map((mode) => (
-                        <button key={mode} onClick={() => setSupplyMode(mode)} style={{ flex: 1, padding: "9px 0", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 13.5, fontWeight: 800, fontFamily: FONT, background: supplyMode === mode ? "#2EA8FF" : "transparent", color: supplyMode === mode ? "#fff" : "#9BA3AF" }}>
+                        <button key={mode} onClick={() => setSupplyMode(mode)} style={{ flex: 1, padding: "9px 0", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 13.5, fontWeight: 800, fontFamily: FONT, background: supplyMode === mode ? "var(--accent)" : "transparent", color: supplyMode === mode ? "#fff" : "var(--muted)" }}>
                           {mode === "supply" ? "Lend" : "Withdraw"}
                         </button>
                       ))}
                     </div>
-                    <div style={{ marginTop: 18, fontSize: 13, color: "#9BA3AF" }}>{supplyMode === "supply" ? "Wallet balance" : "Lent"}: <b style={{ color: "#F5F7FA" }}>{supplyMode === "supply" ? lend.loanBal : lend.supply} USDC</b></div>
+                    <div style={{ marginTop: 18, fontSize: 13, color: "var(--muted)" }}>{supplyMode === "supply" ? "Wallet balance" : "Lent"}: <b style={{ color: "var(--text)" }}>{supplyMode === "supply" ? lend.loanBal : lend.supply} USDC</b></div>
                     <div style={{ marginTop: 10, display: "flex", gap: 10 }}>
                       <input value={amounts[supplyMode] || ""} onChange={(e) => setAmounts((prev) => ({ ...prev, [supplyMode]: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder="0.0 USDC" style={{ ...INPUT, flex: 1, padding: "13px 15px", fontSize: 15, borderRadius: 14 }} />
                       <button onClick={() => setAmounts((prev) => ({ ...prev, [supplyMode]: (supplyMode === "supply" ? lend.loanBal : lend.supply).replace(/,/g, "") }))} style={{ ...BTN_OUTLINE, padding: "0 18px", fontSize: 13 }}>MAX</button>
@@ -502,18 +502,18 @@ export default function EarnPage() {
                     </button>
                   </div>
                   <div style={CARD}>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, padding: 4, borderRadius: 18, background: "#0D0E10", border: "1px solid #1E2023" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, padding: 4, borderRadius: 18, background: "var(--surface)", border: "1px solid var(--border)" }}>
                       {([["supplyCollateral", "Add Collateral"], ["borrow", "Borrow"], ["repay", "Repay"], ["withdrawCollateral", "Remove Collateral"]] as const).map(([mode, label]) => (
-                        <button key={mode} onClick={() => setBorrowMode(mode)} style={{ padding: "9px 0", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT, background: borrowMode === mode ? "#2EA8FF" : "transparent", color: borrowMode === mode ? "#fff" : "#9BA3AF" }}>
+                        <button key={mode} onClick={() => setBorrowMode(mode)} style={{ padding: "9px 0", borderRadius: 999, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 800, fontFamily: FONT, background: borrowMode === mode ? "var(--accent)" : "transparent", color: borrowMode === mode ? "#fff" : "var(--muted)" }}>
                           {label}
                         </button>
                       ))}
                     </div>
-                    <div style={{ marginTop: 18, fontSize: 13, color: "#9BA3AF" }}>
-                      {borrowMode === "supplyCollateral" && <>Wallet balance: <b style={{ color: "#F5F7FA" }}>{lend.collBal} WETH</b></>}
-                      {borrowMode === "borrow" && <>Collateral: <b style={{ color: "#F5F7FA" }}>{lend.collateral} WETH</b> - Borrowed: <b style={{ color: "#F5F7FA" }}>{lend.borrow} USDC</b></>}
-                      {borrowMode === "repay" && <>Borrowed: <b style={{ color: "#F5F7FA" }}>{lend.borrow} USDC</b> - Wallet: <b style={{ color: "#F5F7FA" }}>{lend.loanBal} USDC</b></>}
-                      {borrowMode === "withdrawCollateral" && <>Collateral: <b style={{ color: "#F5F7FA" }}>{lend.collateral} WETH</b></>}
+                    <div style={{ marginTop: 18, fontSize: 13, color: "var(--muted)" }}>
+                      {borrowMode === "supplyCollateral" && <>Wallet balance: <b style={{ color: "var(--text)" }}>{lend.collBal} WETH</b></>}
+                      {borrowMode === "borrow" && <>Collateral: <b style={{ color: "var(--text)" }}>{lend.collateral} WETH</b> - Borrowed: <b style={{ color: "var(--text)" }}>{lend.borrow} USDC</b></>}
+                      {borrowMode === "repay" && <>Borrowed: <b style={{ color: "var(--text)" }}>{lend.borrow} USDC</b> - Wallet: <b style={{ color: "var(--text)" }}>{lend.loanBal} USDC</b></>}
+                      {borrowMode === "withdrawCollateral" && <>Collateral: <b style={{ color: "var(--text)" }}>{lend.collateral} WETH</b></>}
                     </div>
                     <div style={{ marginTop: 10, display: "flex", gap: 10 }}>
                       <input value={amounts[borrowMode] || ""} onChange={(e) => setAmounts((prev) => ({ ...prev, [borrowMode]: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder={borrowMode === "supplyCollateral" || borrowMode === "withdrawCollateral" ? "0.0 WETH" : "0.0 USDC"} style={{ ...INPUT, flex: 1, padding: "13px 15px", fontSize: 15, borderRadius: 14 }} />
@@ -531,23 +531,23 @@ export default function EarnPage() {
           )}
           {tab === "vaults" && !selectedVault && (
             <div style={{ ...CARD, marginTop: 20, padding: 0, overflow: "hidden" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "2.4fr 1fr 0.8fr 1fr 1fr 1.3fr", gap: 12, padding: "16px 22px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, color: "#9BA3AF", borderBottom: "1px solid #1E2023" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "2.4fr 1fr 0.8fr 1fr 1fr 1.3fr", gap: 12, padding: "16px 22px", fontSize: 12, fontWeight: 800, letterSpacing: 0.6, color: "var(--muted)", borderBottom: "1px solid var(--border)" }}>
                 <span>VAULT</span><span>PROTOCOL</span><span>ASSET</span><span>APY</span><span>TVL</span><span>YOUR POSITION</span>
               </div>
               {vaults.length === 0 && (
-                <div style={{ padding: "20px 22px", color: "#9BA3AF", fontSize: 14 }}>Loading vaults...</div>
+                <div style={{ padding: "20px 22px", color: "var(--muted)", fontSize: 14 }}>Loading vaults...</div>
               )}
               {vaults.map((row) => (
                 <div key={row.id} onClick={() => setSelectedVault(row)}
                   style={{ display: "grid", gridTemplateColumns: "2.4fr 1fr 0.8fr 1fr 1fr 1.3fr", gap: 12, padding: "20px 22px", alignItems: "center", cursor: "pointer", fontSize: 14.5 }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(46,168,255,0.06)"; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(var(--accent-rgb),0.06)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}>
                   <span style={{ fontWeight: 800, fontSize: 15.5 }}>{row.name}</span>
-                  <span style={{ color: "#2EA8FF", fontWeight: 700 }}>{row.protocol}</span>
+                  <span style={{ color: "var(--accent)", fontWeight: 700 }}>{row.protocol}</span>
                   <span>{row.asset}</span>
                   <span style={{ color: "#3DD68C", fontWeight: 800 }}>{row.apy}</span>
                   <span>{row.tvl}</span>
-                  <span style={{ fontSize: 13, color: "#9BA3AF" }}>-</span>
+                  <span style={{ fontSize: 13, color: "var(--muted)" }}>-</span>
                 </div>
               ))}
             </div>
@@ -556,13 +556,13 @@ export default function EarnPage() {
             <div style={{ marginTop: 20, display: "grid", gap: 14 }}>
               <button onClick={() => setSelectedVault(null)} style={{ ...BTN_OUTLINE, justifySelf: "start", padding: "9px 18px", fontSize: 13 }}>Back to Vaults</button>
               <div style={CARD}>
-                <div style={{ fontSize: 19, fontWeight: 800 }}>{selectedVault.name} <span style={{ fontSize: 13, color: "#2EA8FF", fontWeight: 700 }}>{selectedVault.protocol}</span></div>
-                <div style={{ marginTop: 10, display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13.5, color: "#9BA3AF" }}>
-                  <span>Asset <b style={{ color: "#F5F7FA" }}>{selectedVault.asset}</b></span>
+                <div style={{ fontSize: 19, fontWeight: 800 }}>{selectedVault.name} <span style={{ fontSize: 13, color: "var(--accent)", fontWeight: 700 }}>{selectedVault.protocol}</span></div>
+                <div style={{ marginTop: 10, display: "flex", gap: 24, flexWrap: "wrap", fontSize: 13.5, color: "var(--muted)" }}>
+                  <span>Asset <b style={{ color: "var(--text)" }}>{selectedVault.asset}</b></span>
                   <span>APY <b style={{ color: "#3DD68C" }}>{selectedVault.apy}</b></span>
-                  <span>TVL <b style={{ color: "#F5F7FA" }}>{selectedVault.tvl}</b></span>
+                  <span>TVL <b style={{ color: "var(--text)" }}>{selectedVault.tvl}</b></span>
                 </div>
-                <div style={{ marginTop: 14, fontSize: 13.5, color: "#9BA3AF", lineHeight: 1.65 }}>
+                <div style={{ marginTop: 14, fontSize: 13.5, color: "var(--muted)", lineHeight: 1.65 }}>
                   Deposits run through the bundler as a single ERC-4626 vault action. Vault data is live from Arbitrum One, deposit and withdraw open at mainnet launch.
                 </div>
               </div>

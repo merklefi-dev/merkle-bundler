@@ -62,8 +62,8 @@ const input = INPUT;
 const hint = HINT;
 const btnPrimary = BTN_PRIMARY_BLOCK;
 const btnGhost = BTN_OUTLINE_BLOCK;
-const icoWrap: React.CSSProperties = { width: 34, height: 34, borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" };
-function Ico({ children }: { children: React.ReactNode }) { return (<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">{children}</svg>); }
+const icoWrap: React.CSSProperties = { width: 34, height: 34, borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" };
+function Ico({ children }: { children: React.ReactNode }) { return (<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">{children}</svg>); }
 const IcoCoin = () => (<Ico><circle cx="12" cy="12" r="9" /><path d="M15.5 9.2c-.7-.9-2-1.4-3.5-1.4-2 0-3.5 1-3.5 2.4 0 3.4 7 1.8 7 4.6 0 1.4-1.6 2.4-3.5 2.4-1.6 0-3-.6-3.7-1.6" /><path d="M12 5.5v13" /></Ico>);
 const IcoList = () => (<Ico><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></Ico>);
 const IcoSend = () => (<Ico><path d="M21 3 10.5 13.5" /><path d="M21 3 14 21l-3.5-7.5L3 10Z" /></Ico>);
@@ -328,7 +328,7 @@ export default function BatchSenderPage() {
   return (
     <main style={PAGE}>
       <div style={CONTAINER}>
-        <h1 style={HERO_TITLE}>Batch <span style={{ color: "#2EA8FF" }}>Sender</span></h1>
+        <h1 style={HERO_TITLE}>Batch <span style={{ color: "var(--accent)" }}>Sender</span></h1>
         <p style={HERO_DESC}>
           Send ERC20 to many addresses. Max {MAX_PER_CHUNK} addresses per chunk, auto-split into multiple chunks. Runs on Arbitrum Sepolia. ETH is not supported.
         </p>
@@ -346,21 +346,21 @@ export default function BatchSenderPage() {
         <div className="mf-card" style={{ maxWidth: 860, margin: "20px auto 0", padding: 0, overflow: "hidden" }}>
           <div style={{ padding: "26px 28px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-              <span style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, flex: "none" }}><IcoCoin /></span>
-              <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.01em" }}>Choose token</span><span style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "#9BA3AF" }}>ERC20 only</span>
+              <span style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, flex: "none" }}><IcoCoin /></span>
+              <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.01em" }}>Choose token</span><span style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--muted)" }}>ERC20 only</span>
             </div>
             <label style={label}>{"\u25C9"} Your tokens</label>
             <button onClick={() => setTokenOpen(!tokenOpen)} style={{ ...input, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", fontWeight: 800, padding: "15px 16px" }}>
               <span>{loadingTokens ? "Loading balances..." : tokenSymbol ? tokenSymbol + " - " + tokenAddress.slice(0, 6) + "..." + tokenAddress.slice(-4) : walletTokens.length ? "Select token (" + walletTokens.length + " found)" : wallet ? "No ERC20 balance found" : "Connect wallet first"}</span>
-              <span style={{ color: "#2EA8FF" }}>{tokenOpen ? "\u25B2" : "\u25BC"}</span>
+              <span style={{ color: "var(--accent)" }}>{tokenOpen ? "\u25B2" : "\u25BC"}</span>
             </button>
             {tokenOpen && walletTokens.length > 0 && (
-              <div style={{ marginTop: 8, border: "1px solid #1E2023", borderRadius: 14, overflow: "hidden", maxHeight: 320, overflowY: "auto" }}>
+              <div style={{ marginTop: 8, border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden", maxHeight: 320, overflowY: "auto" }}>
                 {walletTokens.map((t) => (
-                  <button key={t.address} onClick={() => { setTokenAddress(t.address); setTokenSymbol(t.symbol); setDecimals(String(t.decimals)); setTokenOpen(false); }} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", border: "none", borderBottom: "1px solid #1E2023", padding: "13px 16px", background: tokenAddress.toLowerCase() === t.address.toLowerCase() ? "rgba(46,168,255,0.12)" : "#0D0E10", color: "#F5F7FA", fontFamily: FONT, cursor: "pointer", textAlign: "left" }}>
+                  <button key={t.address} onClick={() => { setTokenAddress(t.address); setTokenSymbol(t.symbol); setDecimals(String(t.decimals)); setTokenOpen(false); }} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", border: "none", borderBottom: "1px solid var(--border)", padding: "13px 16px", background: tokenAddress.toLowerCase() === t.address.toLowerCase() ? "rgba(var(--accent-rgb),0.12)" : "var(--surface)", color: "var(--text)", fontFamily: FONT, cursor: "pointer", textAlign: "left" }}>
                     <span>
                       <span style={{ display: "block", fontSize: 14.5, fontWeight: 800 }}>{t.symbol}</span>
-                      <span style={{ display: "block", fontSize: 12, color: "#9BA3AF", fontFamily: FONT }}>{t.address.slice(0, 6)}...{t.address.slice(-4)}</span>
+                      <span style={{ display: "block", fontSize: 12, color: "var(--muted)", fontFamily: FONT }}>{t.address.slice(0, 6)}...{t.address.slice(-4)}</span>
                     </span>
                     <span style={{ fontSize: 14.5, fontWeight: 800 }}>{Number(t.balance).toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
                   </button>
@@ -375,19 +375,19 @@ export default function BatchSenderPage() {
             </div>
           </div>
 
-          <div style={{ height: 1, background: "#1E2023" }} />
+          <div style={{ height: 1, background: "var(--border)" }} />
 
           <div style={{ padding: "26px 28px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-              <span style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, flex: "none" }}><IcoList /></span>
-              <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.01em" }}>Add recipients</span><span style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "#9BA3AF" }}>Max 1000 per chunk</span>
+              <span style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, flex: "none" }}><IcoList /></span>
+              <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.01em" }}>Add recipients</span><span style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--muted)" }}>Max 1000 per chunk</span>
             </div>
             <label style={label}>{"\u2261"} Amount per recipient</label>
             <input value={amountPerRecipient} onChange={(e) => setAmountPerRecipient(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.001" inputMode="decimal" style={{ ...input, padding: "15px 16px", fontSize: 16, fontWeight: 700 }} />
             <p style={hint}>Used for lines without their own amount.</p>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 20 }}>
               <label style={{ ...label, marginBottom: 0 }}>{"\u2630"} Recipient list</label>
-              <button onClick={() => fileRef.current?.click()} style={{ border: "1px solid #1E2023", borderRadius: 999, padding: "7px 16px", background: "#0D0E10", fontSize: 12.5, fontWeight: 800, fontFamily: FONT, cursor: "pointer", color: "#2EA8FF" }}>
+              <button onClick={() => fileRef.current?.click()} style={{ border: "1px solid var(--border)", borderRadius: 999, padding: "7px 16px", background: "var(--surface)", fontSize: 12.5, fontWeight: 800, fontFamily: FONT, cursor: "pointer", color: "var(--accent)" }}>
                 {"\u2191"} Import CSV / TXT
               </button>
               <input ref={fileRef} type="file" accept=".csv,.txt" style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ""; }} />
@@ -412,18 +412,18 @@ export default function BatchSenderPage() {
             </div>
           </div>
 
-          <div style={{ height: 1, background: "#1E2023" }} />
+          <div style={{ height: 1, background: "var(--border)" }} />
 
-          <div style={{ padding: "26px 28px", background: "#050506" }}>
+          <div style={{ padding: "26px 28px", background: "var(--bg)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-              <span style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, flex: "none" }}><IcoSend /></span>
-              <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.01em" }}>Review and send</span><span style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "#9BA3AF" }}>One signature per chunk</span>
+              <span style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, flex: "none" }}><IcoSend /></span>
+              <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.01em" }}>Review and send</span><span style={{ marginLeft: "auto", fontSize: 12.5, fontWeight: 700, color: "var(--muted)" }}>One signature per chunk</span>
             </div>
             <button onClick={buildChunks} style={btnGhost}>{"\u25A6"} Build Chunks ({previewChunks.length} chunks)</button>
             {chunks.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 14 }}>
                 {chunks.map((chunk) => (
-                  <div key={chunk.index} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, border: "1px solid #1E2023", borderRadius: 14, background: "#0D0E10", padding: "15px 18px" }}>
+                  <div key={chunk.index} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, border: "1px solid var(--border)", borderRadius: 14, background: "var(--surface)", padding: "15px 18px" }}>
                     <div style={{ minWidth: 0 }}>
                       <p style={{ fontSize: 14.5, fontWeight: 800, margin: 0 }}>Chunk {chunk.index + 1} - {chunk.entries.length} addresses</p>
                       <p style={{ ...hint, wordBreak: "break-all" }}>

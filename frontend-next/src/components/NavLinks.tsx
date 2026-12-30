@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,7 +17,7 @@ const LINKS = [
 
 
 
-function EarnLabel() { return (<span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "#2EA8FF", fontWeight: 800 }}>Earn<span style={{ fontSize: 11 }}>{String.fromCharCode(10022)}</span><span style={{ fontSize: 8, marginLeft: -3, alignSelf: "flex-start" }}>{String.fromCharCode(10022)}</span></span>); }
+function EarnLabel() { return (<span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--accent)", fontWeight: 800 }}>Earn<span style={{ fontSize: 11 }}>{String.fromCharCode(10022)}</span><span style={{ fontSize: 8, marginLeft: -3, alignSelf: "flex-start" }}>{String.fromCharCode(10022)}</span></span>); }
 
 export function NavLinks() {
   const pathname = usePathname() || "";
@@ -29,7 +29,7 @@ export function NavLinks() {
         {LINKS.map((l) => {
           const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
           return (
-            <Link key={l.href} href={l.href} style={{ color: active ? "#2561E5" : "#687487", fontWeight: active ? 800 : 700, textDecoration: "none", whiteSpace: "nowrap" }}>
+            <Link key={l.href} href={l.href} style={{ color: active ? "var(--accent)" : "var(--muted)", fontWeight: active ? 800 : 700, textDecoration: "none", whiteSpace: "nowrap" }}>
               {l.href === "/earn" ? <EarnLabel /> : l.label}
             </Link>
           );
@@ -45,9 +45,9 @@ export function NavLinks() {
           {LINKS.map((l) => {
             const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
             return (
-              <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="mf-mobile-menu-item" style={{ color: active ? "#2561E5" : "#0F2340", fontWeight: active ? 800 : 700 }}>
+              <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="mf-mobile-menu-item" style={{ color: active ? "var(--accent)" : "var(--text)", fontWeight: active ? 800 : 700 }}>
                 {l.href === "/earn" ? <EarnLabel /> : l.label}
-                {active && <span style={{ marginLeft: "auto", color: "#2561E5", fontWeight: 900 }}>{"\u2713"}</span>}
+                {active && <span style={{ marginLeft: "auto", color: "var(--accent)", fontWeight: 900 }}>{"\u2713"}</span>}
               </Link>
             );
           })}

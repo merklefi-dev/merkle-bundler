@@ -17,8 +17,9 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: "try{var c=localStorage.getItem('merklefi-chain');document.documentElement.dataset.chainTheme=(c==='4663'||c==='46630')?'robinhood':'arbitrum'}catch(e){}" }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -27,9 +28,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         style={{
           margin: 0,
           padding: 0,
-          background: "#050506",
+          background: "var(--bg)",
           fontFamily: "'Manrope', system-ui, -apple-system, sans-serif",
-          color: "#F5F7FA",
+          color: "var(--text)",
           display: "flex",
           flexDirection: "column",
           minHeight: "100vh",
@@ -38,8 +39,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ScrollReveal />
         <header
           style={{
-            borderBottom: "1px solid #1E2023",
-            background: "rgba(5,5,6,0.92)",
+            borderBottom: "1px solid var(--border)",
+            background: "rgba(var(--bg-rgb),0.92)",
             position: "sticky",
             top: 0,
             zIndex: 50,
@@ -49,8 +50,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Link href="/" style={{ textDecoration: "none", flexShrink: 0, display: "flex", alignItems: "center", gap: 8 }}>
             <img src="/merklefi-mark.png" alt="" style={{ height: 24, width: "auto", display: "block" }} />
             <span className="mf-logo-text" style={{ fontWeight: 800, fontSize: 24, letterSpacing: "0.06em" }}>
-              <span style={{ color: "#F5F7FA" }}>MERKLE</span>
-              <span style={{ color: "#2EA8FF" }}>FI</span>
+              <span style={{ color: "var(--text)" }}>MERKLE</span>
+              <span style={{ color: "var(--accent)" }}>FI</span>
             </span>
           </Link>
 

@@ -150,9 +150,9 @@ export default function BridgePage() {
           {quote && (
             <div style={{ marginTop: 18, fontSize: 14, lineHeight: 1.9 }}>
               <div>You receive <b>{fmt(quote.expectedOutputAmount)} ETH</b></div>
-              <div style={{ color: "#9BA3AF" }}>Bridge fee {fmt(bridgeFee)} ETH</div>
-              <div style={{ color: "#9BA3AF" }}>MerkleFi fee {fmt(appFee)} ETH</div>
-              <div style={{ color: "#9BA3AF" }}>Estimated fill {quote.expectedFillTime}s</div>
+              <div style={{ color: "var(--muted)" }}>Bridge fee {fmt(bridgeFee)} ETH</div>
+              <div style={{ color: "var(--muted)" }}>MerkleFi fee {fmt(appFee)} ETH</div>
+              <div style={{ color: "var(--muted)" }}>Estimated fill {quote.expectedFillTime}s</div>
             </div>
           )}
           <div style={{ marginTop: 22 }}>
@@ -163,7 +163,7 @@ export default function BridgePage() {
                 </button>}
           </div>
           {status && <div style={HINT}>{status}</div>}
-          {txHash && <div style={HINT}><a href={from.explorer + "/tx/" + txHash} target="_blank" rel="noreferrer" style={{ color: "#2EA8FF" }}>View deposit transaction</a></div>}
+          {txHash && <div style={HINT}><a href={from.explorer + "/tx/" + txHash} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>View deposit transaction</a></div>}
           <div style={{ ...HINT, fontFamily: FONT }}>Mainnet only. Native ETH in, native ETH out.</div>
         </div>
       </div>

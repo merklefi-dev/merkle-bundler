@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONTRACTS } from "../../lib/contracts";
@@ -774,14 +774,14 @@ const report = (delta: number) => {
   }
 
   return (
-    <main className="mf-wormhole-bg" style={{ minHeight: "100vh", width: "100%", backgroundColor: "#050506", color: "#F5F7FA", colorScheme: "dark", fontFamily: FONT }}>
+    <main className="mf-wormhole-bg" style={{ minHeight: "100vh", width: "100%", backgroundColor: "var(--bg)", color: "var(--text)", colorScheme: "dark", fontFamily: FONT }}>
       <div style={CONTAINER}>
-        <div style={{ padding: "36px 0 8px" }}><h1 style={HERO_TITLE}>Smart Wallet<br /><span style={{ color: "#2EA8FF" }}>Generator.</span></h1>
+        <div style={{ padding: "36px 0 8px" }}><h1 style={HERO_TITLE}>Smart Wallet<br /><span style={{ color: "var(--accent)" }}>Generator.</span></h1>
         {confirmState && (
           <div style={{ position: "fixed", inset: 0, background: "rgba(15,35,64,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, zIndex: 80 }} onClick={() => setConfirmState(null)}>
             <div style={{ ...card, maxWidth: 440, width: "100%", padding: 26 }} onClick={(e) => e.stopPropagation()}>
-              <div style={{ fontSize: 18, fontWeight: 900, color: "#F5F7FA" }}>{confirmState.title}</div>
-              <p style={{ margin: "10px 0 20px", lineHeight: 1.65, color: "#9BA3AF", fontSize: 14.5 }}>{confirmState.body}</p>
+              <div style={{ fontSize: 18, fontWeight: 900, color: "var(--text)" }}>{confirmState.title}</div>
+              <p style={{ margin: "10px 0 20px", lineHeight: 1.65, color: "var(--muted)", fontSize: 14.5 }}>{confirmState.body}</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                 <button style={btnGhost} onClick={() => setConfirmState(null)}>Cancel</button>
                 <button style={btnPrimary} onClick={() => { const a = confirmState.action; setConfirmState(null); a(); }}>{confirmState.single ? "Got it" : "Continue"}</button>
@@ -800,45 +800,45 @@ const report = (delta: number) => {
             ["02", "Merkle Local Wallet", "Created and stored on this device, protected by your password. MerkleFi never sees the private key and cannot recover it."],
             ["03", "Export anytime", "Export the private key whenever you want and import it into MetaMask, Rabby, or another compatible wallet extension. Same address, same funds."],
           ].map(([n, t, d]) => (
-            <div key={n} style={{ borderTop: "1px solid #1E2023", paddingTop: 16 }}>
-              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#2EA8FF" }}>{n}</div>
-              <div style={{ marginTop: 8, fontSize: 15, fontWeight: 800, color: "#F5F7FA" }}>{t}</div>
+            <div key={n} style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
+              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "var(--accent)" }}>{n}</div>
+              <div style={{ marginTop: 8, fontSize: 15, fontWeight: 800, color: "var(--text)" }}>{t}</div>
               <p style={{ ...hint, fontSize: 13.5, marginTop: 8, lineHeight: 1.65 }}>{d}</p>
             </div>
           ))}
         </div>
         {connectedAccount ? (<>
-        {focusMode !== "choice" && <button style={{ marginTop: 18, padding: "6px 2px", fontSize: 13, fontWeight: 700, color: "#9BA3AF", background: "transparent", border: "none", cursor: "pointer" }} onClick={() => setFocusMode("choice")}>&#8592; Back</button>}
+        {focusMode !== "choice" && <button style={{ marginTop: 18, padding: "6px 2px", fontSize: 13, fontWeight: 700, color: "var(--muted)", background: "transparent", border: "none", cursor: "pointer" }} onClick={() => setFocusMode("choice")}>&#8592; Back</button>}
         <div style={{ display: "grid", gridTemplateColumns: focusMode === "left" ? "1fr 0fr" : focusMode === "right" ? "0fr 1fr" : "1fr 1fr", gap: focusMode === "choice" ? 16 : 0, marginTop: 18, alignItems: "start", maxWidth: focusMode === "choice" ? 1180 : 760, marginLeft: "auto", marginRight: "auto", transition: "grid-template-columns 420ms ease, max-width 420ms ease, gap 420ms ease" }}>
-        <div onMouseEnter={() => setHovered("left")} onMouseLeave={() => setHovered("none")} onFocus={() => setFocusMode("left")} onClick={(e) => { if (!(e.target as HTMLElement).closest("button,input,select,a")) setFocusMode("left"); }} style={{ minWidth: 0, overflow: "hidden", opacity: focusMode === "right" ? 0 : hovered === "right" && focusMode === "choice" ? 0.55 : 1, filter: hovered === "left" && focusMode === "choice" ? "drop-shadow(0 0 0.75rem rgba(46,168,255,0.25))" : "none", transform: hovered === "right" && focusMode === "choice" ? "scale(0.98)" : hovered === "left" && focusMode === "choice" ? "translateY(-4px)" : "scale(1)", transition: "opacity 350ms ease, filter 350ms ease, transform 350ms ease", visibility: focusMode === "right" ? "hidden" : "visible" }}>
+        <div onMouseEnter={() => setHovered("left")} onMouseLeave={() => setHovered("none")} onFocus={() => setFocusMode("left")} onClick={(e) => { if (!(e.target as HTMLElement).closest("button,input,select,a")) setFocusMode("left"); }} style={{ minWidth: 0, overflow: "hidden", opacity: focusMode === "right" ? 0 : hovered === "right" && focusMode === "choice" ? 0.55 : 1, filter: hovered === "left" && focusMode === "choice" ? "drop-shadow(0 0 0.75rem rgba(var(--accent-rgb),0.25))" : "none", transform: hovered === "right" && focusMode === "choice" ? "scale(0.98)" : hovered === "left" && focusMode === "choice" ? "translateY(-4px)" : "scale(1)", transition: "opacity 350ms ease, filter 350ms ease, transform 350ms ease", visibility: focusMode === "right" ? "hidden" : "visible" }}>
           {focusMode === "choice" ? (
           <div style={{ ...card, minHeight: 380, display: "flex", flexDirection: "column", cursor: "pointer", padding: 28 }}>
-            <div style={{ fontSize: 26, fontWeight: 800, color: "#F5F7FA", lineHeight: 1.2 }}>Manage Merkle Local Wallet</div>
+            <div style={{ fontSize: 26, fontWeight: 800, color: "var(--text)", lineHeight: 1.2 }}>Manage Merkle Local Wallet</div>
             <p style={{ ...hint, fontSize: 14.5, marginTop: 12, lineHeight: 1.65 }}>You already created a Merkle Local Wallet in this browser. Pick it, unlock it, and upgrade it to the MerkleFi implementation. Your address never changes, and gas is paid in USDC.</p>
-            <div style={{ borderTop: "1px solid #1E2023", marginTop: 22, paddingTop: 18, display: "grid", gap: 12 }}>
+            <div style={{ borderTop: "1px solid var(--border)", marginTop: 22, paddingTop: 18, display: "grid", gap: 12 }}>
               {["Pick your local wallet", "Unlock it with your password", "Sign the upgrade, your address never changes"].map((s, i) => (
-                <div key={s} style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 13.5, color: "#C7CDD6" }}><span style={{ width: 22, height: 22, borderRadius: 999, border: "1px solid #1E2023", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 800, color: "#2EA8FF", flexShrink: 0 }}>{i + 1}</span>{s}</div>
+                <div key={s} style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 13.5, color: "var(--text)" }}><span style={{ width: 22, height: 22, borderRadius: 999, border: "1px solid var(--border)", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 800, color: "var(--accent)", flexShrink: 0 }}>{i + 1}</span>{s}</div>
               ))}
             </div>
-            <div style={{ marginTop: "auto", paddingTop: 24, fontSize: 14, fontWeight: 800, color: "#2EA8FF" }}>Manage this wallet &#8594;</div>
+            <div style={{ marginTop: "auto", paddingTop: 24, fontSize: 14, fontWeight: 800, color: "var(--accent)" }}>Manage this wallet &#8594;</div>
           </div>
           ) : (<>
         {wallets.length === 0 && (
         <div style={{ ...card, textAlign: "center", padding: 32 }}>
-          <div style={{ fontSize: 18, fontWeight: 800, color: "#F5F7FA" }}>No local wallet on this device yet</div>
+          <div style={{ fontSize: 18, fontWeight: 800, color: "var(--text)" }}>No local wallet on this device yet</div>
           <p style={{ ...hint, fontSize: 14, marginTop: 10 }}>Generate a vanity wallet or create a free instant wallet first, then upgrade it here or in the Bundler.</p>
           <button style={{ ...btnPrimary, marginTop: 16 }} onClick={() => setFocusMode("right")}>Generate a wallet</button>
           <button style={{ ...btnGhost, marginTop: 16, marginLeft: 10, padding: "12px 20px", fontSize: 13.5 }} onClick={() => setImportOpen(!importOpen)}>{importOpen ? "Close Import" : "Import Wallet"}</button>
           <div style={{ textAlign: "left", marginTop: 4 }}>
             {importOpen && (
-              <div style={{ marginTop: 12, border: "1px solid #1E2023", borderRadius: 14, background: "#050506", padding: "16px 18px" }}>
-                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#2EA8FF", marginBottom: 8 }}>IMPORT WALLET</div>
+              <div style={{ marginTop: 12, border: "1px solid var(--border)", borderRadius: 14, background: "var(--bg)", padding: "16px 18px" }}>
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "var(--accent)", marginBottom: 8 }}>IMPORT WALLET</div>
                 <textarea value={importValue} onChange={(e) => setImportValue(e.target.value)} rows={3} placeholder="Paste a private key or 12/24-word recovery phrase" autoComplete="off" spellCheck={false} style={{ ...input, width: "100%", resize: "vertical", fontFamily: "monospace", fontSize: 13 }} />
                 <p style={{ ...hint, fontSize: 12.5, marginTop: 8 }}>The key is encrypted with your local wallet password and stored only in this browser. MerkleFi never sees it. Only import wallets you own, and never paste a phrase from a compromised wallet here.</p>
                 {!isLocalWalletUnlocked() && <input type="password" value={importPw} onChange={(e) => setImportPw(e.target.value)} placeholder={hasLocalVault() ? "Local wallet password" : "Set a local wallet password"} autoComplete="off" style={{ ...input, marginTop: 10 }} />}
                 <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#fff", fontSize: 13, fontWeight: 800, cursor: importing ? "not-allowed" : "pointer", opacity: importing ? 0.6 : 1 }} disabled={importing} onClick={doImportWallet}>{importing ? "Importing..." : "Import and save"}</button>
-                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 700, cursor: "pointer" }} onClick={() => { setImportOpen(false); setImportValue(""); setImportPw(""); }}>Cancel</button>
+                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "var(--accent)", color: "#fff", fontSize: 13, fontWeight: 800, cursor: importing ? "not-allowed" : "pointer", opacity: importing ? 0.6 : 1 }} disabled={importing} onClick={doImportWallet}>{importing ? "Importing..." : "Import and save"}</button>
+                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontSize: 13, fontWeight: 700, cursor: "pointer" }} onClick={() => { setImportOpen(false); setImportValue(""); setImportPw(""); }}>Cancel</button>
                 </div>
               </div>
             )}
@@ -848,27 +848,27 @@ const report = (delta: number) => {
         {wallets.length > 0 && (
           <div id="local-wallet-card" style={{ ...card, scrollMarginTop: 96 }}>
             <div style={{ marginBottom: 20 }}>
-              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#2EA8FF" }}>SMART WALLET UPGRADE</div>
-              <div style={{ marginTop: 6, fontSize: 22, fontWeight: 800, color: "#F5F7FA" }}>Upgrade your local wallet</div>
-              <div style={{ marginTop: 6, fontSize: 13.5, color: "#9BA3AF", lineHeight: 1.6, maxWidth: 640 }}>Delegate your local wallet to the MerkleFi implementation. Same address, batch actions in one transaction, gas paid in USDC.</div>
+              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "var(--accent)" }}>SMART WALLET UPGRADE</div>
+              <div style={{ marginTop: 6, fontSize: 22, fontWeight: 800, color: "var(--text)" }}>Upgrade your local wallet</div>
+              <div style={{ marginTop: 6, fontSize: 13.5, color: "var(--muted)", lineHeight: 1.6, maxWidth: 640 }}>Delegate your local wallet to the MerkleFi implementation. Same address, batch actions in one transaction, gas paid in USDC.</div>
             </div>
             <label style={label}>Merkle Local Wallet</label>
             <div style={{ position: "relative" }}>
-              <button onClick={() => setWalletMenuOpen(!walletMenuOpen)} style={{ width: "100%", height: 52, display: "flex", alignItems: "center", gap: 10, padding: "0 14px", borderRadius: 12, background: "#0D0E10", border: "1px solid #1E2023", cursor: "pointer", textAlign: "left" }}>
-                <span style={{ width: 8, height: 8, borderRadius: 999, background: "#2EA8FF", flexShrink: 0 }} />
-                <span style={{ fontSize: 14, fontWeight: 700, color: "#F5F7FA", fontFamily: "monospace" }}>{existing.slice(0, 6)}...{existing.slice(-4)}</span>
-                <span style={{ marginLeft: "auto" }}>{delegatedMap[existing.toLowerCase()] ? <span style={{ fontSize: 11, fontWeight: 800, color: "#2EA8FF", background: "rgba(46,168,255,0.12)", border: "1px solid rgba(46,168,255,0.35)", padding: "3px 9px", borderRadius: 999 }}>Smart Wallet</span> : <span style={{ fontSize: 11, fontWeight: 700, color: "#9BA3AF", border: "1px solid #1E2023", padding: "3px 9px", borderRadius: 999 }}>Not upgraded</span>}</span>
-                <span style={{ color: "#9BA3AF", fontSize: 12 }}>&#9662;</span>
+              <button onClick={() => setWalletMenuOpen(!walletMenuOpen)} style={{ width: "100%", height: 52, display: "flex", alignItems: "center", gap: 10, padding: "0 14px", borderRadius: 12, background: "var(--surface)", border: "1px solid var(--border)", cursor: "pointer", textAlign: "left" }}>
+                <span style={{ width: 8, height: 8, borderRadius: 999, background: "var(--accent)", flexShrink: 0 }} />
+                <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", fontFamily: "monospace" }}>{existing.slice(0, 6)}...{existing.slice(-4)}</span>
+                <span style={{ marginLeft: "auto" }}>{delegatedMap[existing.toLowerCase()] ? <span style={{ fontSize: 11, fontWeight: 800, color: "var(--accent)", background: "rgba(var(--accent-rgb),0.12)", border: "1px solid rgba(var(--accent-rgb),0.35)", padding: "3px 9px", borderRadius: 999 }}>Smart Wallet</span> : <span style={{ fontSize: 11, fontWeight: 700, color: "var(--muted)", border: "1px solid var(--border)", padding: "3px 9px", borderRadius: 999 }}>Not upgraded</span>}</span>
+                <span style={{ color: "var(--muted)", fontSize: 12 }}>&#9662;</span>
               </button>
               {walletMenuOpen && (<>
                 <div onClick={() => setWalletMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 40 }} />
-                <div style={{ position: "absolute", top: 58, left: 0, right: 0, zIndex: 41, background: "#0D0E10", border: "1px solid #1E2023", borderRadius: 12, padding: 6, maxHeight: 264, overflowY: "auto", boxShadow: "0 18px 40px rgba(0,0,0,0.5)" }}>
+                <div style={{ position: "absolute", top: 58, left: 0, right: 0, zIndex: 41, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: 6, maxHeight: 264, overflowY: "auto", boxShadow: "0 18px 40px rgba(0,0,0,0.5)" }}>
                   {wallets.map((w) => (
-                    <button key={w.address} onClick={() => { setActiveLocalWallet(w.address); setExisting(w.address); setRevealedPk(""); setWalletStatus("Active Merkle local wallet: " + w.address); setWalletMenuOpen(false); }} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "10px 10px", borderRadius: 9, background: w.address.toLowerCase() === existing.toLowerCase() ? "rgba(46,168,255,0.10)" : "transparent", border: "none", cursor: "pointer", textAlign: "left" }}>
-                      <span style={{ width: 8, height: 8, borderRadius: 999, background: "#2EA8FF", flexShrink: 0 }} />
-                      <span style={{ fontSize: 13.5, fontWeight: 700, color: "#F5F7FA", fontFamily: "monospace" }}>{w.address.slice(0, 6)}...{w.address.slice(-4)}</span>
-                      <span style={{ marginLeft: "auto" }}>{delegatedMap[w.address.toLowerCase()] ? <span style={{ fontSize: 11, fontWeight: 800, color: "#2EA8FF", background: "rgba(46,168,255,0.12)", border: "1px solid rgba(46,168,255,0.35)", padding: "3px 9px", borderRadius: 999 }}>Smart Wallet</span> : <span style={{ fontSize: 11, fontWeight: 700, color: "#9BA3AF", border: "1px solid #1E2023", padding: "3px 9px", borderRadius: 999 }}>Not upgraded</span>}</span>
-                      {w.address.toLowerCase() === existing.toLowerCase() && <span style={{ color: "#2EA8FF", fontSize: 13, fontWeight: 800 }}>&#10003;</span>}
+                    <button key={w.address} onClick={() => { setActiveLocalWallet(w.address); setExisting(w.address); setRevealedPk(""); setWalletStatus("Active Merkle local wallet: " + w.address); setWalletMenuOpen(false); }} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "10px 10px", borderRadius: 9, background: w.address.toLowerCase() === existing.toLowerCase() ? "rgba(var(--accent-rgb),0.10)" : "transparent", border: "none", cursor: "pointer", textAlign: "left" }}>
+                      <span style={{ width: 8, height: 8, borderRadius: 999, background: "var(--accent)", flexShrink: 0 }} />
+                      <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--text)", fontFamily: "monospace" }}>{w.address.slice(0, 6)}...{w.address.slice(-4)}</span>
+                      <span style={{ marginLeft: "auto" }}>{delegatedMap[w.address.toLowerCase()] ? <span style={{ fontSize: 11, fontWeight: 800, color: "var(--accent)", background: "rgba(var(--accent-rgb),0.12)", border: "1px solid rgba(var(--accent-rgb),0.35)", padding: "3px 9px", borderRadius: 999 }}>Smart Wallet</span> : <span style={{ fontSize: 11, fontWeight: 700, color: "var(--muted)", border: "1px solid var(--border)", padding: "3px 9px", borderRadius: 999 }}>Not upgraded</span>}</span>
+                      {w.address.toLowerCase() === existing.toLowerCase() && <span style={{ color: "var(--accent)", fontSize: 13, fontWeight: 800 }}>&#10003;</span>}
                     </button>
                   ))}
                 </div>
@@ -877,18 +877,18 @@ const report = (delta: number) => {
             {!delegatedMap[existing.toLowerCase()] && <p style={{ ...hint, fontSize: 14, marginTop: 12 }}>This wallet upgrades to a Smart Wallet automatically on its first bundle in the bundler. One transaction in the bundle is enough, and gas is paid in USDC.</p>}
           {needPw && <input type="password" value={upgradePw} onChange={(e) => setUpgradePw(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") upgradeExistingLocalWallet(); }} placeholder="Local wallet password" autoFocus style={{ ...input, marginTop: 14 }} />}
           <button style={{ ...btnPrimary, marginTop: 14, opacity: upgrading || delegatedMap[existing.toLowerCase()] ? 0.55 : 1, cursor: upgrading || delegatedMap[existing.toLowerCase()] ? "not-allowed" : "pointer" }} disabled={upgrading || !!delegatedMap[existing.toLowerCase()]} onClick={upgradeExistingLocalWallet}>{delegatedMap[existing.toLowerCase()] ? "Smart Wallet active" : upgrading ? "Upgrading..." : needPw ? "Unlock and upgrade" : "Upgrade this wallet now"}</button>
-          {walletStatus && <p style={{ margin: "12px 0 0", padding: "11px 14px", background: "rgba(46,168,255,0.12)", border: "1px solid rgba(46,168,255,0.35)", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "#2EA8FF", lineHeight: 1.55 }}>{walletStatus}</p>}
-            <div style={{ marginTop: 12, border: "1px solid #1E2023", borderRadius: 14, background: "#050506", padding: "16px 18px", fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 15, fontWeight: 700, color: "#F5F7FA", wordBreak: "break-all" }}>
+          {walletStatus && <p style={{ margin: "12px 0 0", padding: "11px 14px", background: "rgba(var(--accent-rgb),0.12)", border: "1px solid rgba(var(--accent-rgb),0.35)", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "var(--accent)", lineHeight: 1.55 }}>{walletStatus}</p>}
+            <div style={{ marginTop: 12, border: "1px solid var(--border)", borderRadius: 14, background: "var(--bg)", padding: "16px 18px", fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 15, fontWeight: 700, color: "var(--text)", wordBreak: "break-all" }}>
               <div>{existing}</div>
-              {upgradeTx && <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700 }}><span style={{ color: "#9BA3AF" }}>Upgrade tx: </span><a href={EXPLORER + "/tx/" + upgradeTx} target="_blank" rel="noreferrer" style={{ color: "#2EA8FF", textDecoration: "none" }}>{upgradeTx.slice(0, 10)}...{upgradeTx.slice(-8)}</a></div>}
+              {upgradeTx && <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700 }}><span style={{ color: "var(--muted)" }}>Upgrade tx: </span><a href={EXPLORER + "/tx/" + upgradeTx} target="_blank" rel="noreferrer" style={{ color: "var(--accent)", textDecoration: "none" }}>{upgradeTx.slice(0, 10)}...{upgradeTx.slice(-8)}</a></div>}
               {revealedPk && (
-                <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #1E2023" }}>
+                <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
                   <div style={{ fontFamily: "inherit", fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#FF8A8A", marginBottom: 4 }}>PRIVATE KEY - NEVER SHARE THIS</div>
                   <div style={{ color: "#FF8A8A" }}>{revealedPk}</div>
                   <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-                    <button style={{ padding: "7px 14px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer" }} onClick={async () => { try { await navigator.clipboard.writeText(revealedPk); setStatus("Private key copied. Paste it somewhere safe, then clear your clipboard."); } catch { setStatus("Copy failed. Select the private key and copy it manually."); } }}>Copy private key</button>
-                    <button style={{ padding: "7px 14px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 12, fontWeight: 800, cursor: "pointer" }} onClick={() => { const blob = new Blob(["Merkle Local Wallet backup\nAddress: " + existing + "\nPrivate key: " + revealedPk + "\n"], { type: "text/plain" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "merkle-wallet-" + existing.slice(2, 10) + ".txt"; a.click(); URL.revokeObjectURL(url); setStatus("Backup downloaded for " + existing + ". Store it offline."); }}>Download backup</button>
-                    <button style={{ padding: "7px 14px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 12, fontWeight: 700, cursor: "pointer" }} onClick={() => setRevealedPk("")}>Hide</button>
+                    <button style={{ padding: "7px 14px", borderRadius: 999, border: "none", background: "var(--accent)", color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer" }} onClick={async () => { try { await navigator.clipboard.writeText(revealedPk); setStatus("Private key copied. Paste it somewhere safe, then clear your clipboard."); } catch { setStatus("Copy failed. Select the private key and copy it manually."); } }}>Copy private key</button>
+                    <button style={{ padding: "7px 14px", borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontSize: 12, fontWeight: 800, cursor: "pointer" }} onClick={() => { const blob = new Blob(["Merkle Local Wallet backup\nAddress: " + existing + "\nPrivate key: " + revealedPk + "\n"], { type: "text/plain" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "merkle-wallet-" + existing.slice(2, 10) + ".txt"; a.click(); URL.revokeObjectURL(url); setStatus("Backup downloaded for " + existing + ". Store it offline."); }}>Download backup</button>
+                    <button style={{ padding: "7px 14px", borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontSize: 12, fontWeight: 700, cursor: "pointer" }} onClick={() => setRevealedPk("")}>Hide</button>
                   </div>
                 </div>
               )}
@@ -928,14 +928,14 @@ const report = (delta: number) => {
               }}>Delete Wallet</button>
             </div>
             {importOpen && (
-              <div style={{ marginTop: 12, border: "1px solid #1E2023", borderRadius: 14, background: "#050506", padding: "16px 18px" }}>
-                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#2EA8FF", marginBottom: 8 }}>IMPORT WALLET</div>
+              <div style={{ marginTop: 12, border: "1px solid var(--border)", borderRadius: 14, background: "var(--bg)", padding: "16px 18px" }}>
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "var(--accent)", marginBottom: 8 }}>IMPORT WALLET</div>
                 <textarea value={importValue} onChange={(e) => setImportValue(e.target.value)} rows={3} placeholder="Paste a private key or 12/24-word recovery phrase" autoComplete="off" spellCheck={false} style={{ ...input, width: "100%", resize: "vertical", fontFamily: "monospace", fontSize: 13 }} />
                 <p style={{ ...hint, fontSize: 12.5, marginTop: 8 }}>The key is encrypted with your local wallet password and stored only in this browser. MerkleFi never sees it. Only import wallets you own, and never paste a phrase from a compromised wallet here.</p>
                 {!isLocalWalletUnlocked() && <input type="password" value={importPw} onChange={(e) => setImportPw(e.target.value)} placeholder={hasLocalVault() ? "Local wallet password" : "Set a local wallet password"} autoComplete="off" style={{ ...input, marginTop: 10 }} />}
                 <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#fff", fontSize: 13, fontWeight: 800, cursor: importing ? "not-allowed" : "pointer", opacity: importing ? 0.6 : 1 }} disabled={importing} onClick={doImportWallet}>{importing ? "Importing..." : "Import and save"}</button>
-                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 700, cursor: "pointer" }} onClick={() => { setImportOpen(false); setImportValue(""); setImportPw(""); }}>Cancel</button>
+                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "var(--accent)", color: "#fff", fontSize: 13, fontWeight: 800, cursor: importing ? "not-allowed" : "pointer", opacity: importing ? 0.6 : 1 }} disabled={importing} onClick={doImportWallet}>{importing ? "Importing..." : "Import and save"}</button>
+                  <button style={{ padding: "9px 18px", borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontSize: 13, fontWeight: 700, cursor: "pointer" }} onClick={() => { setImportOpen(false); setImportValue(""); setImportPw(""); }}>Cancel</button>
                 </div>
               </div>
             )}
@@ -944,35 +944,35 @@ const report = (delta: number) => {
         )}
           </>)}
         </div>
-        <div onMouseEnter={() => setHovered("right")} onMouseLeave={() => setHovered("none")} onFocus={() => setFocusMode("right")} onClick={(e) => { if (!(e.target as HTMLElement).closest("button,input,select,a")) setFocusMode("right"); }} style={{ minWidth: 0, overflow: "hidden", opacity: focusMode === "left" ? 0 : hovered === "left" && focusMode === "choice" ? 0.55 : 1, filter: hovered === "right" && focusMode === "choice" ? "drop-shadow(0 0 0.75rem rgba(46,168,255,0.25))" : "none", transform: hovered === "left" && focusMode === "choice" ? "scale(0.98)" : hovered === "right" && focusMode === "choice" ? "translateY(-4px)" : "scale(1)", transition: "opacity 350ms ease, filter 350ms ease, transform 350ms ease", visibility: focusMode === "left" ? "hidden" : "visible" }}>
+        <div onMouseEnter={() => setHovered("right")} onMouseLeave={() => setHovered("none")} onFocus={() => setFocusMode("right")} onClick={(e) => { if (!(e.target as HTMLElement).closest("button,input,select,a")) setFocusMode("right"); }} style={{ minWidth: 0, overflow: "hidden", opacity: focusMode === "left" ? 0 : hovered === "left" && focusMode === "choice" ? 0.55 : 1, filter: hovered === "right" && focusMode === "choice" ? "drop-shadow(0 0 0.75rem rgba(var(--accent-rgb),0.25))" : "none", transform: hovered === "left" && focusMode === "choice" ? "scale(0.98)" : hovered === "right" && focusMode === "choice" ? "translateY(-4px)" : "scale(1)", transition: "opacity 350ms ease, filter 350ms ease, transform 350ms ease", visibility: focusMode === "left" ? "hidden" : "visible" }}>
           {focusMode === "choice" ? (
           <div style={{ ...card, minHeight: 380, display: "flex", flexDirection: "column", cursor: "pointer", padding: 28 }}>
-            <div style={{ fontSize: 26, fontWeight: 800, color: "#F5F7FA", lineHeight: 1.2 }}>Create Merkle Local Wallet</div>
+            <div style={{ fontSize: 26, fontWeight: 800, color: "var(--text)", lineHeight: 1.2 }}>Create Merkle Local Wallet</div>
             <p style={{ ...hint, fontSize: 14.5, marginTop: 12, lineHeight: 1.65 }}>Generate a brand new wallet with an address that starts or ends exactly how you want. Your unique address, ground on your own device, keys never leave your browser, and you can export the key into MetaMask or Rabby anytime. Vanity up to 4 characters is free.</p>
-            <div style={{ borderTop: "1px solid #1E2023", marginTop: 22, paddingTop: 18, display: "grid", gap: 12 }}>
+            <div style={{ borderTop: "1px solid var(--border)", marginTop: 22, paddingTop: 18, display: "grid", gap: 12 }}>
               {["Choose your pattern, prefix or suffix", "Grind until your address appears", "Set a password and save it locally"].map((s, i) => (
-                <div key={s} style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 13.5, color: "#C7CDD6" }}><span style={{ width: 22, height: 22, borderRadius: 999, border: "1px solid #1E2023", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 800, color: "#2EA8FF", flexShrink: 0 }}>{i + 1}</span>{s}</div>
+                <div key={s} style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 13.5, color: "var(--text)" }}><span style={{ width: 22, height: 22, borderRadius: 999, border: "1px solid var(--border)", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 800, color: "var(--accent)", flexShrink: 0 }}>{i + 1}</span>{s}</div>
               ))}
             </div>
-            <div style={{ marginTop: "auto", paddingTop: 24, fontSize: 14, fontWeight: 800, color: "#2EA8FF" }}>Create my wallet &#8594;</div>
+            <div style={{ marginTop: "auto", paddingTop: 24, fontSize: 14, fontWeight: 800, color: "var(--accent)" }}>Create my wallet &#8594;</div>
           </div>
           ) : (<>
         <div id="grind-card" style={{ ...card, scrollMarginTop: 96 }}>
           <div style={{ marginBottom: 20 }}>
-            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#2EA8FF" }}>VANITY GENERATOR</div>
-            <div style={{ marginTop: 6, fontSize: 22, fontWeight: 800, color: "#F5F7FA" }}>Generate a vanity wallet</div>
-            <div style={{ marginTop: 6, fontSize: 13.5, color: "#9BA3AF", lineHeight: 1.6, maxWidth: 640 }}>Grind a local wallet address with your own prefix or suffix. Up to 4 characters are free, longer patterns use a paid tier credit.</div>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "var(--accent)" }}>VANITY GENERATOR</div>
+            <div style={{ marginTop: 6, fontSize: 22, fontWeight: 800, color: "var(--text)" }}>Generate a vanity wallet</div>
+            <div style={{ marginTop: 6, fontSize: 13.5, color: "var(--muted)", lineHeight: 1.6, maxWidth: 640 }}>Grind a local wallet address with your own prefix or suffix. Up to 4 characters are free, longer patterns use a paid tier credit.</div>
           </div>
-          {status && (connectedAccount || !status.startsWith("Saved progress")) && <p style={{ margin: "0 0 20px", padding: "11px 14px", background: "rgba(46,168,255,0.12)", border: "1px solid rgba(46,168,255,0.35)", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "#2EA8FF", lineHeight: 1.55 }}>{status}</p>}
+          {status && (connectedAccount || !status.startsWith("Saved progress")) && <p style={{ margin: "0 0 20px", padding: "11px 14px", background: "rgba(var(--accent-rgb),0.12)", border: "1px solid rgba(var(--accent-rgb),0.35)", borderRadius: 12, fontSize: 13, fontWeight: 700, color: "var(--accent)", lineHeight: 1.55 }}>{status}</p>}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid rgba(46,168,255,0.35)", borderRadius: 999, background: "rgba(46,168,255,0.12)", padding: "10px 16px", fontSize: 14, fontWeight: 800, color: "#F5F7FA" }}>
-            <span style={{ width: 7, height: 7, borderRadius: 999, background: "#2EA8FF", display: "inline-block" }} />
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid rgba(var(--accent-rgb),0.35)", borderRadius: 999, background: "rgba(var(--accent-rgb),0.12)", padding: "10px 16px", fontSize: 14, fontWeight: 800, color: "var(--text)" }}>
+            <span style={{ width: 7, height: 7, borderRadius: 999, background: "var(--accent)", display: "inline-block" }} />
             Up to 4 free
           </span>
           {[5, 6, 7, 8].map((tier) => (
-            <span key={tier} style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid " + ((!locked && creditsByTier[tier] > 0) ? "rgba(46,168,255,0.35)" : "#1E2023"), borderRadius: 999, background: (!locked && creditsByTier[tier] > 0) ? "rgba(46,168,255,0.12)" : "#0D0E10", padding: "10px 16px", fontSize: 14, fontWeight: 800, color: (!locked && creditsByTier[tier] > 0) ? "#F5F7FA" : "#9BA3AF" }}>
+            <span key={tier} style={{ display: "inline-flex", alignItems: "center", gap: 6, border: "1px solid " + ((!locked && creditsByTier[tier] > 0) ? "rgba(var(--accent-rgb),0.35)" : "var(--border)"), borderRadius: 999, background: (!locked && creditsByTier[tier] > 0) ? "rgba(var(--accent-rgb),0.12)" : "var(--surface)", padding: "10px 16px", fontSize: 14, fontWeight: 800, color: (!locked && creditsByTier[tier] > 0) ? "var(--text)" : "var(--muted)" }}>
               {tier}-digit
-              <span style={{ borderRadius: 999, background: (!locked && creditsByTier[tier] > 0) ? "#2EA8FF" : "#26282C", color: (!locked && creditsByTier[tier] > 0) ? "#FFFFFF" : "#9BA3AF", padding: "2px 9px", fontSize: 12.5, fontWeight: 800 }}>
+              <span style={{ borderRadius: 999, background: (!locked && creditsByTier[tier] > 0) ? "var(--accent)" : "var(--surface-2)", color: (!locked && creditsByTier[tier] > 0) ? "#FFFFFF" : "var(--muted)", padding: "2px 9px", fontSize: 12.5, fontWeight: 800 }}>
                 x{locked ? 0 : creditsByTier[tier]}
               </span>
             </span>
@@ -991,8 +991,8 @@ const report = (delta: number) => {
             </div>
           </div>
 
-          <div style={{ marginTop: 20, border: "1px solid #1E2023", borderRadius: 18, background: "#050506", padding: "22px 24px" }}>
-            <div style={{ fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 17, fontWeight: 700, wordBreak: "break-all", color: "#F5F7FA" }}>{preview}</div>
+          <div style={{ marginTop: 20, border: "1px solid var(--border)", borderRadius: 18, background: "var(--bg)", padding: "22px 24px" }}>
+            <div style={{ fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 17, fontWeight: 700, wordBreak: "break-all", color: "var(--text)" }}>{preview}</div>
           </div>
 
           {needsPayment && otherTierCredits.length > 0 && !running && (
@@ -1017,7 +1017,7 @@ const report = (delta: number) => {
           )}
 
           {!locked && running && (
-            <div style={{ marginTop: 16, border: "1px solid #1E2023", borderRadius: 14, background: "#050506", padding: "16px 18px", display: "grid", gap: 8 }}>
+            <div style={{ marginTop: 16, border: "1px solid var(--border)", borderRadius: 14, background: "var(--bg)", padding: "16px 18px", display: "grid", gap: 8 }}>
               {[
                 ["Attempts", attempts.toLocaleString()],
                 ["Elapsed", formatDuration(elapsed)],
@@ -1028,8 +1028,8 @@ const report = (delta: number) => {
                 ["ETA (average)", rate && expected ? formatEta(expected / rate) + " total" : "-"],
               ].filter((r) => r[1]).map((r, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 13.5 }}>
-                  <span style={{ color: "#9BA3AF" }}>{r[0]}</span>
-                  <span style={{ color: "#F5F7FA", fontWeight: 700, fontFamily: "'MF Digits', ui-monospace, monospace" }}>{r[1]}</span>
+                  <span style={{ color: "var(--muted)" }}>{r[0]}</span>
+                  <span style={{ color: "var(--text)", fontWeight: 700, fontFamily: "'MF Digits', ui-monospace, monospace" }}>{r[1]}</span>
                 </div>
               ))}
             </div>
@@ -1038,8 +1038,8 @@ const report = (delta: number) => {
         </div>
 
         {!locked && result && (
-          <div style={{ marginTop: 24, border: "1px solid rgba(46,168,255,0.35)", borderRadius: 18, background: "rgba(46,168,255,0.12)", padding: "20px 22px" }}>
-            <div style={{ width: 48, height: 48, borderRadius: 999, border: "1px solid #1E2023", display: "flex", alignItems: "center", justifyContent: "center", color: "#2EA8FF" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18" /></svg></div><div style={{ fontSize: 20, fontWeight: 900 }}>Congratulations, your vanity wallet is ready</div>
+          <div style={{ marginTop: 24, border: "1px solid rgba(var(--accent-rgb),0.35)", borderRadius: 18, background: "rgba(var(--accent-rgb),0.12)", padding: "20px 22px" }}>
+            <div style={{ width: 48, height: 48, borderRadius: 999, border: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--accent)" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18" /></svg></div><div style={{ fontSize: 20, fontWeight: 900 }}>Congratulations, your vanity wallet is ready</div>
             <p style={{ margin: "8px 0 14px", lineHeight: 1.6 }}>Back up the private key first, then upgrade this wallet to the MerkleFi implementation for EIP-7702 delegation and USDC gas.</p>
             <button style={{ ...btnPrimary, opacity: upgrading ? 0.6 : 1 }} disabled={upgrading} onClick={upgradeToMerkle}>{upgrading ? "Upgrading..." : "Upgrade to MerkleFi Wallet"}</button>
           </div>
@@ -1047,7 +1047,7 @@ const report = (delta: number) => {
         {!locked && result && (
           <div style={{ ...card, marginTop: 20 }}>
             <label style={label}>Your vanity address</label>
-            <div style={{ fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 15, fontWeight: 800, wordBreak: "break-all", border: "1px solid rgba(46,168,255,0.35)", borderRadius: 14, background: "rgba(46,168,255,0.12)", padding: "15px 18px" }}>{result.address}</div>
+            <div style={{ fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 15, fontWeight: 800, wordBreak: "break-all", border: "1px solid rgba(var(--accent-rgb),0.35)", borderRadius: 14, background: "rgba(var(--accent-rgb),0.12)", padding: "15px 18px" }}>{result.address}</div>
 
             <label style={{ ...label, marginTop: 20 }}>Private key</label>
             <div style={{ fontFamily: "'MF Digits', ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13.5, fontWeight: 700, wordBreak: "break-all", border: "1px solid rgba(245,158,11,0.35)", borderRadius: 14, background: "rgba(245,158,11,0.12)", padding: "15px 18px" }}>
@@ -1079,8 +1079,8 @@ const report = (delta: number) => {
         </div>
         </>) : (
           <div style={{ ...card, marginTop: 28, textAlign: "center", padding: 40 }}>
-            <div style={{ fontSize: 20, fontWeight: 800, color: "#F5F7FA" }}>Connect your wallet to continue</div>
-            <p style={{ fontSize: 16, lineHeight: 1.65, color: "#9BA3AF", marginTop: 12 }}>The generator and your local wallets open after you connect.</p><button style={{ ...btnPrimary, width: "auto", minWidth: 260, marginTop: 20 }} onClick={connectWallet}>Connect Wallet</button>
+            <div style={{ fontSize: 20, fontWeight: 800, color: "var(--text)" }}>Connect your wallet to continue</div>
+            <p style={{ fontSize: 16, lineHeight: 1.65, color: "var(--muted)", marginTop: 12 }}>The generator and your local wallets open after you connect.</p><button style={{ ...btnPrimary, width: "auto", minWidth: 260, marginTop: 20 }} onClick={connectWallet}>Connect Wallet</button>
           </div>
         )}
         <p style={{ ...hint, marginTop: 20, textAlign: "center" }}>

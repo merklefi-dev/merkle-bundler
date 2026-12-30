@@ -1,10 +1,10 @@
-﻿import type { CSSProperties } from "react";
+import type { CSSProperties } from "react";
 
 export const FONT = "'MF Digits', 'Manrope', system-ui, -apple-system, sans-serif";
-export const NAVY = "#F5F7FA";
-export const BLUE = "#2EA8FF";
-export const MUTED = "#9BA3AF";
-export const PAGE_BG = "#050506";
+export const NAVY = "var(--text)";
+export const BLUE = "var(--accent)";
+export const MUTED = "var(--muted)";
+export const PAGE_BG = "var(--bg)";
 
 export const PAGE: CSSProperties = {
   minHeight: "100vh", width: "100%", background: PAGE_BG, color: NAVY,
@@ -21,27 +21,27 @@ export const HERO_TITLE: CSSProperties = {
 };
 
 export const HERO_DESC: CSSProperties = {
-  color: "#9BA3AF", fontSize: 17, marginTop: 18, lineHeight: 1.65, maxWidth: 640,
+  color: "var(--muted)", fontSize: 17, marginTop: 18, lineHeight: 1.65, maxWidth: 640,
 };
 
 export const CARD: CSSProperties = {
-  border: "1px solid #1E2023", borderRadius: 16, padding: 20, background: "#0D0E10",
-  boxShadow: "none", boxSizing: "border-box", color: "#F5F7FA",
+  border: "1px solid var(--border)", borderRadius: 16, padding: 20, background: "var(--surface)",
+  boxShadow: "none", boxSizing: "border-box", color: "var(--text)",
 };
 
 export const INPUT: CSSProperties = {
-  width: "100%", padding: "14px 16px", borderRadius: 14, border: "1px solid #26282C",
-  boxSizing: "border-box", marginTop: 6, background: "#050506", color: "#F5F7FA",
+  width: "100%", padding: "14px 16px", borderRadius: 14, border: "1px solid var(--surface-2)",
+  boxSizing: "border-box", marginTop: 6, background: "var(--bg)", color: "var(--text)",
   fontSize: 14, outline: "none", fontFamily: FONT,
 };
 
 export const LABEL: CSSProperties = {
   display: "block", marginTop: 16, fontSize: 12, fontWeight: 800,
-  letterSpacing: "0.08em", textTransform: "uppercase", color: "#9BA3AF",
+  letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted)",
 };
 
 export const HINT: CSSProperties = {
-  marginTop: 7, fontSize: 12.5, fontWeight: 600, color: "#9BA3AF", lineHeight: 1.5,
+  marginTop: 7, fontSize: 12.5, fontWeight: 600, color: "var(--muted)", lineHeight: 1.5,
 };
 
 export const BTN_PRIMARY: CSSProperties = {
@@ -54,8 +54,8 @@ export const BTN_PRIMARY_BLOCK: CSSProperties = {
 };
 
 export const BTN_OUTLINE: CSSProperties = {
-  padding: "11px 18px", borderRadius: 999, border: "1px solid #26282C",
-  background: "#0D0E10", color: "#F5F7FA", cursor: "pointer", fontWeight: 700,
+  padding: "11px 18px", borderRadius: 999, border: "1px solid var(--surface-2)",
+  background: "var(--surface)", color: "var(--text)", cursor: "pointer", fontWeight: 700,
   fontFamily: FONT, fontSize: 14,
 };
 

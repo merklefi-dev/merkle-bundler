@@ -15,8 +15,8 @@ const iconBtn: CSSProperties = {
   width: 36,
   height: 36,
   borderRadius: 999,
-  border: "1px solid #1E2023",
-  background: "#0D0E10",
+  border: "1px solid var(--border)",
+  background: "var(--surface)",
   cursor: "pointer",
   flexShrink: 0,
 };
@@ -307,40 +307,40 @@ export function WalletBar() {
     <span style={{ position: "relative", display: "inline-flex", gap: 6, alignItems: "center" }}>
       {addr ? (
         <>
-          <button onClick={toggleOpen} style={{ padding: "9px 14px", borderRadius: 999, border: "none", background: "rgba(46,168,255,0.12)", color: "#2EA8FF", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
-            {mode === "LOCAL" ? <img src="/merkle-favicon.ico" alt="" width={18} height={18} style={{ background: "#0D0E10", borderRadius: 999, padding: 2, border: "1px solid #1E2023", boxSizing: "content-box", marginRight: 6, objectFit: "contain", flexShrink: 0, verticalAlign: -4 }} /> : walletIcon ? <img src={walletIcon} alt="" width={18} height={18} style={{ borderRadius: 5, marginRight: 6, verticalAlign: -4 }} /> : null}{addr.slice(0, 6)}...{addr.slice(-4)} {"\u25BE"}
+          <button onClick={toggleOpen} style={{ padding: "9px 14px", borderRadius: 999, border: "none", background: "rgba(var(--accent-rgb),0.12)", color: "var(--accent)", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+            {mode === "LOCAL" ? <img src="/merkle-favicon.ico" alt="" width={18} height={18} style={{ background: "var(--surface)", borderRadius: 999, padding: 2, border: "1px solid var(--border)", boxSizing: "content-box", marginRight: 6, objectFit: "contain", flexShrink: 0, verticalAlign: -4 }} /> : walletIcon ? <img src={walletIcon} alt="" width={18} height={18} style={{ borderRadius: 5, marginRight: 6, verticalAlign: -4 }} /> : null}{addr.slice(0, 6)}...{addr.slice(-4)} {"\u25BE"}
           </button>
-          <button onClick={copyAddress} title={copied ? "Copied" : "Copy address"} style={{ ...iconBtn, background: copied ? "rgba(46,168,255,0.12)" : "#0D0E10", color: copied ? "#2EA8FF" : "#9BA3AF", fontSize: 15, fontWeight: 800 }}>
-            {copied ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2EA8FF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9BA3AF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>}</button>
+          <button onClick={copyAddress} title={copied ? "Copied" : "Copy address"} style={{ ...iconBtn, background: copied ? "rgba(var(--accent-rgb),0.12)" : "var(--surface)", color: copied ? "var(--accent)" : "var(--muted)", fontSize: 15, fontWeight: 800 }}>
+            {copied ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>}</button>
           <button onClick={disconnect} title="Disconnect" style={{ ...iconBtn, border: "1px solid rgba(255,92,92,0.35)", background: "rgba(255,92,92,0.08)", color: "#FF5C5C", fontSize: 15, fontWeight: 800 }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF5C5C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></svg></button>
-          <button onClick={() => window.dispatchEvent(new Event("merklefi:toggle-portfolio"))} title="Portfolio" style={{ ...iconBtn, color: "#F5F7FA", fontSize: 15, fontWeight: 800 }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5F7FA" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" /><path d="M3 5v14a2 2 0 0 0 2 2h16v-5" /><path d="M18 12a2 2 0 0 0 0 4h4v-4Z" /></svg></button>
+          <button onClick={() => window.dispatchEvent(new Event("merklefi:toggle-portfolio"))} title="Portfolio" style={{ ...iconBtn, color: "var(--text)", fontSize: 15, fontWeight: 800 }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" /><path d="M3 5v14a2 2 0 0 0 2 2h16v-5" /><path d="M18 12a2 2 0 0 0 0 4h4v-4Z" /></svg></button>
         </>
       ) : (
-        <button onClick={toggleOpen} style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+        <button onClick={toggleOpen} style={{ padding: "9px 18px", borderRadius: 999, border: "none", background: "var(--accent)", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
           Connect Wallet {"\u25BE"}
         </button>
       )}
       {open && (
-        <span style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, background: "#0D0E10", border: "1px solid #1E2023", borderRadius: 18, display: "flex", flexDirection: "column", width: 320, maxWidth: "calc(100vw - 24px)", maxHeight: "min(80vh, 640px)", boxShadow: "0 16px 40px rgba(15,35,64,0.16)", zIndex: 60, overflow: "hidden" }}>
+        <span style={{ position: "absolute", top: "calc(100% + 8px)", right: 0, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18, display: "flex", flexDirection: "column", width: 320, maxWidth: "calc(100vw - 24px)", maxHeight: "min(80vh, 640px)", boxShadow: "0 16px 40px rgba(15,35,64,0.16)", zIndex: 60, overflow: "hidden" }}>
           <span style={{ display: "flex", flexDirection: "column", gap: 2, padding: 8, overflowY: "auto" }}>
-            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#9BA3AF", padding: "4px 12px 6px" }}>ACCOUNT TYPE</span>
+            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "var(--muted)", padding: "4px 12px 6px" }}>ACCOUNT TYPE</span>
             {accountRows.map((r) => (
-              <button key={r.key} onClick={() => pick(r.key)} style={{ ...rowBtn, background: mode === r.key && addr ? "rgba(46,168,255,0.12)" : "transparent" }}>
-                {r.key === "LOCAL" ? <img src="/merkle-favicon.ico" alt="" width={22} height={22} style={{ background: "#0D0E10", borderRadius: 999, padding: 2, border: "1px solid #1E2023", boxSizing: "content-box", marginRight: 6, objectFit: "contain", flexShrink: 0, verticalAlign: -4 }} /> : walletIcon ? <img src={walletIcon} alt="" width={22} height={22} style={{ borderRadius: 6, flexShrink: 0 }} /> : <span style={{ width: 22, flexShrink: 0 }} />}
-                <span style={{ fontSize: 14, fontWeight: 800, color: "#F5F7FA" }}>{r.label}</span>
-                <span style={{ marginLeft: "auto", fontSize: 12, color: "#9BA3AF" }}>{r.hint}</span>
-                <span style={{ width: 16, textAlign: "center", color: "#2EA8FF", fontSize: 14, fontWeight: 800 }}>{mode === r.key && addr ? "\u2713" : ""}</span>
+              <button key={r.key} onClick={() => pick(r.key)} style={{ ...rowBtn, background: mode === r.key && addr ? "rgba(var(--accent-rgb),0.12)" : "transparent" }}>
+                {r.key === "LOCAL" ? <img src="/merkle-favicon.ico" alt="" width={22} height={22} style={{ background: "var(--surface)", borderRadius: 999, padding: 2, border: "1px solid var(--border)", boxSizing: "content-box", marginRight: 6, objectFit: "contain", flexShrink: 0, verticalAlign: -4 }} /> : walletIcon ? <img src={walletIcon} alt="" width={22} height={22} style={{ borderRadius: 6, flexShrink: 0 }} /> : <span style={{ width: 22, flexShrink: 0 }} />}
+                <span style={{ fontSize: 14, fontWeight: 800, color: "var(--text)" }}>{r.label}</span>
+                <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>{r.hint}</span>
+                <span style={{ width: 16, textAlign: "center", color: "var(--accent)", fontSize: 14, fontWeight: 800 }}>{mode === r.key && addr ? "\u2713" : ""}</span>
               </button>
             ))}
             {localWallets.length > 1 && (
               <span style={{ display: "flex", flexDirection: "column", gap: 6, padding: "4px 12px 8px" }}>
-                <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "#9BA3AF" }}>LOCAL WALLET</span>
+                <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.08em", color: "var(--muted)" }}>LOCAL WALLET</span>
                 <select
                   value={localAddr}
                   onChange={(e) => pickLocalWallet(e.target.value)}
-                  style={{ width: "100%", padding: "10px 12px", borderRadius: 12, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 700, fontFamily: "inherit", cursor: "pointer" }}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontSize: 13, fontWeight: 700, fontFamily: "inherit", cursor: "pointer" }}
                 >
                   {localWallets.map((w) => (
                     <option key={w.address} value={w.address}>
@@ -355,28 +355,28 @@ export function WalletBar() {
                 <span style={{ fontSize: 12, lineHeight: 1.55, color: "#F5C542" }}>
                   This wallet is not a Smart Wallet yet. Upgrade it to the MerkleFi implementation to pay gas in USDC through the paymaster.
                 </span>
-                <button onClick={() => { window.location.href = "/smart-wallet"; }} style={{ padding: "8px 12px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#FFFFFF", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Upgrade in Smart Wallet</button>
+                <button onClick={() => { window.location.href = "/smart-wallet"; }} style={{ padding: "8px 12px", borderRadius: 999, border: "none", background: "var(--accent)", color: "#FFFFFF", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Upgrade in Smart Wallet</button>
               </span>
             )}
             {localAddr && (
               <>
-                <span style={{ height: 1, background: "#1E2023", margin: "8px 4px" }} />
+                <span style={{ height: 1, background: "var(--border)", margin: "8px 4px" }} />
                 <button onClick={() => { setShowBackup(!showBackup); setRevealedKey(""); }} style={rowBtn}>
-                  <span style={{ fontSize: 14, fontWeight: 800, color: "#F5F7FA" }}>Backup local wallet</span>
-                  <span style={{ marginLeft: "auto", width: 16, textAlign: "center", color: "#9BA3AF", fontSize: 14 }}>{showBackup ? "\u25BE" : "\u203A"}</span>
+                  <span style={{ fontSize: 14, fontWeight: 800, color: "var(--text)" }}>Backup local wallet</span>
+                  <span style={{ marginLeft: "auto", width: 16, textAlign: "center", color: "var(--muted)", fontSize: 14 }}>{showBackup ? "\u25BE" : "\u203A"}</span>
                 </button>
                 {showBackup && (
                   <span style={{ display: "flex", flexDirection: "column", gap: 8, padding: "4px 12px 10px" }}>
-                    <span style={{ fontSize: 12, lineHeight: 1.55, color: "#9BA3AF" }}>
+                    <span style={{ fontSize: 12, lineHeight: 1.55, color: "var(--muted)" }}>
                       This wallet exists only in this browser, encrypted with your password. Save its private key somewhere safe before funding it. Clearing browser data or forgetting the password without a backup loses the funds permanently.
                     </span>
-                    <span style={{ fontSize: 12, color: "#F5F7FA", wordBreak: "break-all" }}>{localAddr}</span>
+                    <span style={{ fontSize: 12, color: "var(--text)", wordBreak: "break-all" }}>{localAddr}</span>
                     {revealedKey ? (
                       <>
                         <span style={{ fontSize: 12, fontFamily: "monospace", color: "#FF5C5C", background: "rgba(255,92,92,0.08)", border: "1px solid rgba(255,92,92,0.35)", borderRadius: 10, padding: "8px 10px", wordBreak: "break-all" }}>{revealedKey}</span>
                         <span style={{ display: "flex", gap: 6 }}>
-                          <button onClick={copyKey} style={{ flex: 1, padding: "9px 12px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{keyCopied ? "Copied" : "Copy private key"}</button>
-                          <button onClick={() => setRevealedKey("")} style={{ padding: "9px 14px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Hide</button>
+                          <button onClick={copyKey} style={{ flex: 1, padding: "9px 12px", borderRadius: 999, border: "none", background: "var(--accent)", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{keyCopied ? "Copied" : "Copy private key"}</button>
+                          <button onClick={() => setRevealedKey("")} style={{ padding: "9px 14px", borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Hide</button>
                         </span>
                       </>
                     ) : (
@@ -388,11 +388,11 @@ export function WalletBar() {
             )}
             {wallets.length > 0 && (
               <>
-                <span style={{ height: 1, background: "#1E2023", margin: "8px 4px" }} />
+                <span style={{ height: 1, background: "var(--border)", margin: "8px 4px" }} />
                 <button onClick={() => setShowSwitch(!showSwitch)} style={rowBtn}>
-                  <span style={{ fontSize: 14, fontWeight: 800, color: "#F5F7FA" }}>{addr ? "Switch wallet" : "Choose wallet"}</span>
-                  <span style={{ marginLeft: "auto", fontSize: 12, color: "#9BA3AF" }}>{wallets.length} found</span>
-                  <span style={{ width: 16, textAlign: "center", color: "#9BA3AF", fontSize: 14 }}>{showSwitch ? "\u25BE" : "\u203A"}</span>
+                  <span style={{ fontSize: 14, fontWeight: 800, color: "var(--text)" }}>{addr ? "Switch wallet" : "Choose wallet"}</span>
+                  <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--muted)" }}>{wallets.length} found</span>
+                  <span style={{ width: 16, textAlign: "center", color: "var(--muted)", fontSize: 14 }}>{showSwitch ? "\u25BE" : "\u203A"}</span>
                 </button>
                 {showSwitch && (
                   <>
@@ -405,14 +405,14 @@ export function WalletBar() {
                     )}
                     <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: "4px 4px 0" }}>
                       {visibleWallets.map((w) => (
-                        <button key={w.uuid} onClick={() => pickWallet(w)} style={{ display: "flex", alignItems: "center", gap: 8, textAlign: "left", padding: "10px", borderRadius: 12, border: "1px solid #1E2023", background: "#0D0E10", cursor: "pointer", fontFamily: "inherit", minWidth: 0 }}>
+                        <button key={w.uuid} onClick={() => pickWallet(w)} style={{ display: "flex", alignItems: "center", gap: 8, textAlign: "left", padding: "10px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--surface)", cursor: "pointer", fontFamily: "inherit", minWidth: 0 }}>
                           <img src={w.icon} alt="" width={22} height={22} style={{ borderRadius: 6, flexShrink: 0 }} />
-                          <span style={{ fontSize: 13, fontWeight: 800, color: "#F5F7FA", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{w.name}</span>
+                          <span style={{ fontSize: 13, fontWeight: 800, color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{w.name}</span>
                         </button>
                       ))}
                     </span>
                     {wallets.length > 6 && (
-                      <button onClick={() => setShowAllWallets(!showAllWallets)} style={{ padding: "8px 10px", borderRadius: 10, border: "none", background: "transparent", color: "#2EA8FF", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+                      <button onClick={() => setShowAllWallets(!showAllWallets)} style={{ padding: "8px 10px", borderRadius: 10, border: "none", background: "transparent", color: "var(--accent)", fontSize: 12, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
                         {showAllWallets ? "Show less" : "Show all " + wallets.length + " wallets"}
                       </button>
                     )}
@@ -425,33 +425,33 @@ export function WalletBar() {
       )}
       {vaultAction && (
         <span style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, zIndex: 95 }} onClick={() => setVaultAction("")}>
-          <span style={{ background: "#0D0E10", borderRadius: 18, maxWidth: 420, width: "100%", padding: 24, boxShadow: "0 16px 40px rgba(15,35,64,0.2)" }} onClick={(e) => e.stopPropagation()}>
-            <span style={{ display: "block", fontSize: 17, fontWeight: 900, color: "#F5F7FA" }}>{vaultAction === "setup" ? "Encrypt local wallet" : "Unlock local wallet"}</span>
-            <span style={{ display: "block", margin: "10px 0 16px", lineHeight: 1.65, color: "#C7CDD6", fontSize: 14 }}>
+          <span style={{ background: "var(--surface)", borderRadius: 18, maxWidth: 420, width: "100%", padding: 24, boxShadow: "0 16px 40px rgba(15,35,64,0.2)" }} onClick={(e) => e.stopPropagation()}>
+            <span style={{ display: "block", fontSize: 17, fontWeight: 900, color: "var(--text)" }}>{vaultAction === "setup" ? "Encrypt local wallet" : "Unlock local wallet"}</span>
+            <span style={{ display: "block", margin: "10px 0 16px", lineHeight: 1.65, color: "var(--text)", fontSize: 14 }}>
               {vaultAction === "setup" ? "Set a password to encrypt the private key stored in this browser. You will enter it each time you reload. If you forget it, only your private key backup can recover the wallet." : "Enter your password to unlock the local wallet for this session."}
             </span>
-            <input type="password" value={vaultPassword} onChange={(e) => setVaultPassword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && vaultAction === "unlock") submitVault(); }} placeholder="Password" autoFocus style={{ width: "100%", padding: "11px 14px", borderRadius: 12, border: "1px solid #1E2023", fontSize: 14, fontFamily: "inherit", boxSizing: "border-box", marginBottom: 10 }} />
+            <input type="password" value={vaultPassword} onChange={(e) => setVaultPassword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && vaultAction === "unlock") submitVault(); }} placeholder="Password" autoFocus style={{ width: "100%", padding: "11px 14px", borderRadius: 12, border: "1px solid var(--border)", fontSize: 14, fontFamily: "inherit", boxSizing: "border-box", marginBottom: 10 }} />
             {vaultAction === "setup" && (
-              <input type="password" value={vaultPassword2} onChange={(e) => setVaultPassword2(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submitVault(); }} placeholder="Repeat password" style={{ width: "100%", padding: "11px 14px", borderRadius: 12, border: "1px solid #1E2023", fontSize: 14, fontFamily: "inherit", boxSizing: "border-box", marginBottom: 10 }} />
+              <input type="password" value={vaultPassword2} onChange={(e) => setVaultPassword2(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submitVault(); }} placeholder="Repeat password" style={{ width: "100%", padding: "11px 14px", borderRadius: 12, border: "1px solid var(--border)", fontSize: 14, fontFamily: "inherit", boxSizing: "border-box", marginBottom: 10 }} />
             )}
             {vaultError && <span style={{ display: "block", marginBottom: 10, fontSize: 13, fontWeight: 700, color: "#FF5C5C" }}>{vaultError}</span>}
             <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <button onClick={() => setVaultAction("")} style={{ padding: "11px 14px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
-              <button onClick={submitVault} style={{ padding: "11px 14px", borderRadius: 999, border: "none", background: "#2EA8FF", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{vaultAction === "setup" ? "Encrypt wallet" : "Unlock"}</button>
+              <button onClick={() => setVaultAction("")} style={{ padding: "11px 14px", borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
+              <button onClick={submitVault} style={{ padding: "11px 14px", borderRadius: 999, border: "none", background: "var(--accent)", color: "#FFFFFF", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{vaultAction === "setup" ? "Encrypt wallet" : "Unlock"}</button>
             </span>
           </span>
         </span>
       )}
       {confirmAction && (
         <span style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, zIndex: 90 }} onClick={() => setConfirmAction("")}>
-          <span style={{ background: "#0D0E10", borderRadius: 18, maxWidth: 420, width: "100%", padding: 24, boxShadow: "0 16px 40px rgba(15,35,64,0.2)" }} onClick={(e) => e.stopPropagation()}>
-            <span style={{ display: "block", fontSize: 17, fontWeight: 900, color: "#F5F7FA" }}>{confirmAction === "create" ? "Create Merkle local wallet" : "Reveal private key"}</span>
-            <span style={{ display: "block", margin: "10px 0 20px", lineHeight: 1.65, color: "#C7CDD6", fontSize: 14 }}>
+          <span style={{ background: "var(--surface)", borderRadius: 18, maxWidth: 420, width: "100%", padding: 24, boxShadow: "0 16px 40px rgba(15,35,64,0.2)" }} onClick={(e) => e.stopPropagation()}>
+            <span style={{ display: "block", fontSize: 17, fontWeight: 900, color: "var(--text)" }}>{confirmAction === "create" ? "Create Merkle local wallet" : "Reveal private key"}</span>
+            <span style={{ display: "block", margin: "10px 0 20px", lineHeight: 1.65, color: "var(--text)", fontSize: 14 }}>
               {confirmAction === "create" ? "A Merkle local wallet will be created in this browser. Its private key is stored only on this device. Back it up from the wallet menu before funding it. If you clear browser data without a backup, the funds are lost permanently." : "Anyone with this private key controls the wallet and its funds. Never share it. Reveal it now?"}
             </span>
             <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <button onClick={() => setConfirmAction("")} style={{ padding: "11px 14px", borderRadius: 999, border: "1px solid #1E2023", background: "#0D0E10", color: "#F5F7FA", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
-              <button onClick={async () => { const a = confirmAction; setConfirmAction(""); if (a === "create") { if (!hasLocalVault()) { setPendingAfterVault("create"); setVaultError(""); setVaultAction("setup"); return; } const w = await createLocalWallet(); setLocalAddr(w.address); setLocalWallets(getLocalWallets()); pick("LOCAL"); } else { const lw = getLocalWallet(); if (lw) setRevealedKey(lw.privateKey); } }} style={{ padding: "11px 14px", borderRadius: 999, border: "none", background: confirmAction === "reveal" ? "#FF5C5C" : "#2EA8FF", color: "#0D0E10", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{confirmAction === "create" ? "Create wallet" : "Reveal key"}</button>
+              <button onClick={() => setConfirmAction("")} style={{ padding: "11px 14px", borderRadius: 999, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>Cancel</button>
+              <button onClick={async () => { const a = confirmAction; setConfirmAction(""); if (a === "create") { if (!hasLocalVault()) { setPendingAfterVault("create"); setVaultError(""); setVaultAction("setup"); return; } const w = await createLocalWallet(); setLocalAddr(w.address); setLocalWallets(getLocalWallets()); pick("LOCAL"); } else { const lw = getLocalWallet(); if (lw) setRevealedKey(lw.privateKey); } }} style={{ padding: "11px 14px", borderRadius: 999, border: "none", background: confirmAction === "reveal" ? "#FF5C5C" : "var(--accent)", color: "var(--surface)", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{confirmAction === "create" ? "Create wallet" : "Reveal key"}</button>
             </span>
           </span>
         </span>

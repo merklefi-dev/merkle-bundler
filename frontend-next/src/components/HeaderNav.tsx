@@ -13,7 +13,7 @@ export function HeaderNav() {
         className="mf-btn"
         style={{
           textDecoration: "none",
-          background: "#2EA8FF",
+          background: "var(--accent)",
           color: "#FFFFFF",
           fontWeight: 800,
           fontSize: 14,

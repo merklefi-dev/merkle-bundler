@@ -8,7 +8,7 @@ export function HeaderActions() {
   const pathname = usePathname() || "";
   if (pathname.startsWith("/docs")) {
     return (
-      <Link href="/" className="mf-btn" style={{ textDecoration: "none", background: "#2EA8FF", color: "#FFFFFF", fontWeight: 800, fontSize: 14, padding: "10px 20px", borderRadius: 999, whiteSpace: "nowrap" }}>
+      <Link href="/" className="mf-btn" style={{ textDecoration: "none", background: "var(--accent)", color: "#FFFFFF", fontWeight: 800, fontSize: 14, padding: "10px 20px", borderRadius: 999, whiteSpace: "nowrap" }}>
         Back Home
       </Link>
     );

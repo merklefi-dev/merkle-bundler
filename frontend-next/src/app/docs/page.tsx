@@ -240,15 +240,15 @@ const SECTIONS: Section[] = [
 function CodeBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div style={{ position: "relative", marginTop: 16, overflow: "hidden", borderRadius: 16, background: "#F5F7FA" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, borderBottom: "1px solid rgba(255,255,255,0.1)", padding: "12px 20px" }}>
+    <div style={{ position: "relative", marginTop: 16, overflow: "hidden", borderRadius: 16, background: "var(--text)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, borderBottom: "1px solid rgba(var(--ink-rgb),0.1)", padding: "12px 20px" }}>
         <span style={{ width: 10, height: 10, borderRadius: 999, background: "#FF5F57" }} />
         <span style={{ width: 10, height: 10, borderRadius: 999, background: "#FEBC2E" }} />
         <span style={{ width: 10, height: 10, borderRadius: 999, background: "#28C840" }} />
-        <span style={{ marginLeft: 12, fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.5)" }}>TypeScript</span>
+        <span style={{ marginLeft: 12, fontSize: 12, fontWeight: 700, color: "rgba(var(--ink-rgb),0.5)" }}>TypeScript</span>
         <button
           onClick={() => { navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1600); }}
-          style={{ marginLeft: "auto", border: "none", borderRadius: 999, background: copied ? "#2EA8FF" : "rgba(255,255,255,0.1)", padding: "4px 12px", fontSize: 12, fontWeight: 700, color: "#fff" }}
+          style={{ marginLeft: "auto", border: "none", borderRadius: 999, background: copied ? "var(--accent)" : "rgba(var(--ink-rgb),0.1)", padding: "4px 12px", fontSize: 12, fontWeight: 700, color: "#fff" }}
         >
           {copied ? "Copied" : "Copy"}
         </button>
@@ -264,18 +264,18 @@ export default function DocsPage() {
   const [navOpen, setNavOpen] = useState(false);
   return (
     <div className="mf-docs-hero" style={{ maxWidth: 1280, margin: "0 auto", padding: "64px 32px 96px" }}>
-      <p style={{ margin: 0, fontSize: 12, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: "#2EA8FF" }}>MerkleFi / Docs</p>
-      <h1 className="mf-docs-title" style={{ margin: "16px 0 0", fontSize: 44, fontWeight: 800, lineHeight: 1.04, letterSpacing: "-0.03em", color: "#F5F7FA" }}>Documentation</h1>
-      <p style={{ margin: "20px 0 0", maxWidth: 760, fontSize: 20, lineHeight: 1.7, color: "#9BA3AF" }}>The full documentation: what MerkleFi is, the mechanism, every tool in detail, fees, contracts, and copy-paste SDK code for builders.</p>
+      <p style={{ margin: 0, fontSize: 12, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--accent)" }}>MerkleFi / Docs</p>
+      <h1 className="mf-docs-title" style={{ margin: "16px 0 0", fontSize: 44, fontWeight: 800, lineHeight: 1.04, letterSpacing: "-0.03em", color: "var(--text)" }}>Documentation</h1>
+      <p style={{ margin: "20px 0 0", maxWidth: 760, fontSize: 20, lineHeight: 1.7, color: "var(--muted)" }}>The full documentation: what MerkleFi is, the mechanism, every tool in detail, fees, contracts, and copy-paste SDK code for builders.</p>
       <button className="mf-docs-hamburger" onClick={() => setNavOpen(!navOpen)} aria-label="Docs menu" aria-expanded={navOpen}><span /><span /><span /></button><div className="mf-docs-layout" style={{ marginTop: 48, display: "grid", gridTemplateColumns: "290px 1fr", gap: 40, alignItems: "start" }}>
         <aside className={navOpen ? "mf-docs-aside open" : "mf-docs-aside"}>
-          <nav className="mf-docs-nav" style={{ position: "sticky", top: 112, display: "grid", gap: 16, borderRadius: 16, border: "1px solid #1E2023", background: "#0D0E10", padding: 16 }}>
+          <nav className="mf-docs-nav" style={{ position: "sticky", top: 112, display: "grid", gap: 16, borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: 16 }}>
             {groups.map((g) => (
               <div key={g}>
-                <p style={{ margin: 0, padding: "0 12px", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: SECTIONS.some((s) => s.group === g && s.id === openId) ? "#2EA8FF" : "#F5F7FA" }}>{g}</p>
+                <p style={{ margin: 0, padding: "0 12px", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: SECTIONS.some((s) => s.group === g && s.id === openId) ? "var(--accent)" : "var(--text)" }}>{g}</p>
                 <div style={{ marginTop: 4, display: "grid", gap: 2 }}>
                   {SECTIONS.filter((s) => s.group === g).map((s) => (
-                    <a key={s.id} href={"#" + s.id} onClick={() => { setOpenId(s.id); setNavOpen(false); }} style={{ borderRadius: 8, padding: "6px 12px", fontSize: 16, fontWeight: openId === s.id ? 800 : 600, color: openId === s.id ? "#fff" : "#9BA3AF", background: openId === s.id ? "#2EA8FF" : "transparent", boxShadow: openId === s.id ? "0 10px 20px rgba(37,97,229,0.28)" : "none", textDecoration: "none" }}>{s.title}</a>
+                    <a key={s.id} href={"#" + s.id} onClick={() => { setOpenId(s.id); setNavOpen(false); }} style={{ borderRadius: 8, padding: "6px 12px", fontSize: 16, fontWeight: openId === s.id ? 800 : 600, color: openId === s.id ? "#fff" : "var(--muted)", background: openId === s.id ? "var(--accent)" : "transparent", boxShadow: openId === s.id ? "0 10px 20px rgba(37,97,229,0.28)" : "none", textDecoration: "none" }}>{s.title}</a>
                   ))}
                 </div>
               </div>
@@ -284,22 +284,22 @@ export default function DocsPage() {
         </aside>
         <div style={{ display: "grid", gap: 24 }} data-docs-main="1">
           {SECTIONS.filter((s) => s.id === openId).map((s) => (
-            <section key={s.id} id={s.id} className="mf-docs-card" style={{ scrollMarginTop: 112, borderRadius: 16, border: "1px solid #1E2023", background: "#0D0E10", padding: 40 }}>
+            <section key={s.id} id={s.id} className="mf-docs-card" style={{ scrollMarginTop: 112, borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: 40 }}>
               <details className="mf-docs-details" open={openId === s.id}>
                 <summary className="mf-docs-summary" onClick={(e) => { e.preventDefault(); setOpenId(s.id); }} style={{ listStyle: "none" }}>
-                  <p style={{ margin: 0, fontSize: 12, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: "#2EA8FF" }}>{s.group}</p>
-                  <h2 style={{ margin: "8px 0 0", fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em", color: "#F5F7FA" }}>{s.title}</h2>
+                  <p style={{ margin: 0, fontSize: 12, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--accent)" }}>{s.group}</p>
+                  <h2 style={{ margin: "8px 0 0", fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em", color: "var(--text)" }}>{s.title}</h2>
                 </summary>
                 <div className="mf-docs-body">
                   {s.blocks.map((b, i) => (
                     <div key={i}>
-                      {b.h && <h3 style={{ margin: "24px 0 0", fontSize: 20, fontWeight: 800, color: "#F5F7FA" }}>{b.h}</h3>}
-                      {b.p && <p style={{ margin: "12px 0 0", fontSize: 17, lineHeight: 1.8, color: "#9BA3AF" }}>{b.p}</p>}
+                      {b.h && <h3 style={{ margin: "24px 0 0", fontSize: 20, fontWeight: 800, color: "var(--text)" }}>{b.h}</h3>}
+                      {b.p && <p style={{ margin: "12px 0 0", fontSize: 17, lineHeight: 1.8, color: "var(--muted)" }}>{b.p}</p>}
                       {b.list && (
                         <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 8 }}>
                           {b.list.map((item, j) => (
-                            <li key={j} style={{ display: "flex", gap: 12, fontSize: 17, lineHeight: 1.8, color: "#9BA3AF" }}>
-                              <span style={{ marginTop: 12, width: 6, height: 6, flexShrink: 0, borderRadius: 999, background: "#2EA8FF" }} />
+                            <li key={j} style={{ display: "flex", gap: 12, fontSize: 17, lineHeight: 1.8, color: "var(--muted)" }}>
+                              <span style={{ marginTop: 12, width: 6, height: 6, flexShrink: 0, borderRadius: 999, background: "var(--accent)" }} />
                               <span>{item}</span>
                             </li>
                           ))}

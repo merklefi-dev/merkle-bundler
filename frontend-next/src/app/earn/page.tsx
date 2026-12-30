@@ -595,6 +595,65 @@ export default function EarnPage() {
           tvl: usd(v.state.totalAssetsUsd),
           tvlUsd: v.state.totalAssetsUsd,
         }));
+      try {
+        const q2 = "{ vaultV2s(first: 50, where: { chainId_in: [42161] }, orderBy: TotalAssetsUsd, orderDirection: Desc) { items { address name asset { symbol decimals address } totalAssetsUsd apy netApy } } }";
+        const res2 = await fetch("https://api.morpho.org/graphql", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ query: q2 }),
+        });
+        const json2 = await res2.json();
+        for (const v of json2.data?.vaultV2s?.items || []) {
+          if (!v.totalAssetsUsd || v.totalAssetsUsd <= 10000) continue;
+          if (rows.some((r: any) => r.name.toLowerCase() === v.name.toLowerCase() && r.asset === v.asset.symbol)) continue;
+          rows.push({
+            id: v.address, protocol: "Morpho", name: v.name,
+            asset: v.asset.symbol, assetAddress: v.asset.address, assetDecimals: v.asset.decimals,
+            apy: ((v.netApy ?? v.apy) * 100).toFixed(2) + "%",
+            tvl: usd(v.totalAssetsUsd), tvlUsd: v.totalAssetsUsd,
+          });
+        }
+      } catch (e) { console.warn("morpho v2 vaults", e); }
+      try {
+        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const EARN = "0xe4783824593a50Bfe9dc873204CEc171ebC62dE0";
+        const earn = new ethers.Contract(EARN, [
+          "function withdrawQueueLength() view returns (uint256)",
+          "function withdrawQueue(uint256) view returns (address)",
+          "function totalAssets() view returns (uint256)",
+          "function asset() view returns (address)",
+        ], rpc);
+        const [totalRaw, assetAddr, qLen] = await Promise.all([earn.totalAssets(), earn.asset(), earn.withdrawQueueLength()]);
+        const total = Number(ethers.formatUnits(totalRaw, 6));
+        let weighted = 0;
+        await Promise.all(Array.from({ length: Number(qLen) }, (_, i) => i).map(async (i) => {
+          const strat = await earn.withdrawQueue(i);
+          const v = new ethers.Contract(strat, [
+            "function balanceOf(address) view returns (uint256)",
+            "function convertToAssets(uint256) view returns (uint256)",
+            "function totalAssets() view returns (uint256)",
+            "function totalBorrows() view returns (uint256)",
+            "function interestRate() view returns (uint256)",
+            "function interestFee() view returns (uint16)",
+          ], rpc);
+          const shares = await v.balanceOf(EARN);
+          if (shares === 0n) return;
+          const [allocRaw, taRaw, tbRaw, ir, fee] = await Promise.all([
+            v.convertToAssets(shares), v.totalAssets(), v.totalBorrows(), v.interestRate(), v.interestFee()]);
+          const alloc = Number(ethers.formatUnits(allocRaw, 6));
+          const ta = Number(ethers.formatUnits(taRaw, 6));
+          const tb = Number(ethers.formatUnits(tbRaw, 6));
+          const util = ta > 0 ? tb / ta : 0;
+          const borrowApy = (Math.exp(Number(ir) / 1e27 * 31536000) - 1) * 100;
+          weighted += alloc * borrowApy * util * (1 - Number(fee) / 10000);
+        }));
+        const apyNum = total > 0 ? weighted / total : 0;
+        rows.push({
+          id: EARN, protocol: "Euler Earn", name: "Euler Earn USDC",
+          asset: "USDC", assetAddress: assetAddr, assetDecimals: 6,
+          apy: apyNum.toFixed(2) + "%", tvl: usd(total), tvlUsd: total,
+        });
+      } catch (e) { console.warn("euler earn row", e); }
       rows.sort((a: any, b: any) => b.tvlUsd - a.tvlUsd);
       setVaults(rows);
     } catch (e) { console.error("loadVaults", e); }

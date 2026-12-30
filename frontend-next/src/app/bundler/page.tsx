@@ -34,7 +34,7 @@ const ADAPTERS = {
   UniswapV3: CONTRACTS.uniAdapter,
   CamelotV3: "0x01b5a1cD1c95a7A0c1A23d69F8d28Cb6262635A9",
   CamelotV2: "0xDAB6e916d56A1E10AC00F5b49bDABc127993fc86",
-  PancakeV3: "0x24E1c59afF0AC3648bDE1e6d5a780B4ad660631B",
+  PancakeV3: "0xf8f2aBE70F1358f5A4a43559696599c1B9267806",
   SushiV3: "0x16672cAA148BAf917c8ccF2A403A18049CF87193",
   UniswapV4: ZERO_ADDRESS,
   Fluid: ZERO_ADDRESS,
@@ -408,18 +408,19 @@ export default function BundlerPage() {
     setRouteQuotes({});
   }
 
+  function plainAmount(v: number, sig = 12): string { if (!(v > 0)) return "0"; const dec = Math.max(0, sig - 1 - Math.floor(Math.log10(v))); return v.toFixed(Math.min(dec, 18)).replace(/\.?0+$/, ""); }
   function setPercent(action: Action, pct: number) {
     if (action.kind === "WITHDRAW_VAULT") {
       const meta = vaultMeta[action.id]; const worth = parseFloat((meta?.yourWorth || "").replace(/,/g, "")) || (parseFloat(meta?.yourShares || "0") * parseFloat(meta?.sharePrice || "0"));
       if (!(worth > 0)) return;
-      updateAction(action.id, { amount: (worth * pct / 100).toPrecision(12).replace(/\.?0+$/, "") });
+      updateAction(action.id, { amount: plainAmount(worth * pct / 100, 12) });
       return;
     }
     const tok = action.kind === "WRAP" ? "ETH" : action.kind === "UNWRAP" ? WETH : action.token;
     if (!tok) return;
     const avail = Math.max(0, availableBefore(action.id, tok));
     const v = avail * pct / 100;
-    updateAction(action.id, { amount: v > 0 ? v.toPrecision(12).replace(/\.?0+$/, "") : "0" });
+    updateAction(action.id, { amount: v > 0 ? plainAmount(v, 12) : "0" });
   }
 
   function getBalanceText(addr: string) {
@@ -690,7 +691,7 @@ export default function BundlerPage() {
             if (cp && a.amount && parseFloat(a.amount) > 0) {
               const price = parseFloat(cp.amount);
               const amtB = cp.token === tokenA ? parseFloat(a.amount) * price : parseFloat(a.amount) / price;
-              const amtBStr = amtB > 0 ? amtB.toPrecision(8).replace(/\.?0+$/, "") : "";
+              const amtBStr = amtB > 0 ? plainAmount(amtB, 8) : "";
               const patch2: Partial<Action> = {};
               if (amtBStr && amtBStr !== a.amountB) patch2.amountB = amtBStr;
               if (cp.fee && a.fee !== cp.fee) patch2.fee = cp.fee;
@@ -717,7 +718,7 @@ export default function BundlerPage() {
               ? rawA * (best.sqrtP - sqrtPa) / (1 / best.sqrtP - 1 / sqrtPb)
               : rawA * (1 / best.sqrtP - 1 / sqrtPb) / (best.sqrtP - sqrtPa);
             const amtB = rawB / Math.pow(10, decB);
-            const amtBStr = amtB > 0 ? amtB.toPrecision(8).replace(/\.?0+$/, "") : "";
+            const amtBStr = amtB > 0 ? plainAmount(amtB, 8) : "";
             if (amtBStr && amtBStr !== a.amountB) patch.amountB = amtBStr;
           }
           setLpPoolInfo((st) => ({ ...st, [a.id]: "Pool detected: " + best!.pool.slice(0, 6) + "..." + best!.pool.slice(-4) + " fee " + best!.fee / 10000 + "% on " + a.dex + ". Amount B auto-filled from pool price." }));
@@ -763,7 +764,7 @@ export default function BundlerPage() {
             const wantB = parseFloat(a.poolAmountA) * price;
             const haveB = parseFloat(a.poolAmountB || "0");
             if (!haveB || Math.abs(haveB - wantB) / wantB > 0.001) {
-              updateAction(a.id, { poolAmountB: wantB.toPrecision(10).replace(/\.?0+$/, "") });
+              updateAction(a.id, { poolAmountB: plainAmount(wantB, 10) });
             }
           }
         } catch { setPoolCheck((st) => ({ ...st, [a.id]: null })); }
@@ -836,7 +837,7 @@ export default function BundlerPage() {
     })();
   }, [tokens, spamTokens, wallet]);
 
-  async function loadAllLpPositions(actionId: number) { setLpLoading((st) => ({ ...st, [actionId]: true })); setLpPositions((st) => ({ ...st, [actionId]: [] })); const all: LpPosition[] = []; for (const d of ["UniswapV3", "CamelotV3"] as DexKey[]) { all.push(...((await loadLpPositions(actionId, d, true)) || [])); } all.sort((a, b) => (b.valueUsd || 0) - (a.valueUsd || 0)); setLpPositions((st) => ({ ...st, [actionId]: all })); setLpLoading((st) => ({ ...st, [actionId]: false })); }
+  async function loadAllLpPositions(actionId: number) { setLpLoading((st) => ({ ...st, [actionId]: true })); setLpPositions((st) => ({ ...st, [actionId]: [] })); const all: LpPosition[] = []; for (const d of ["UniswapV3", "CamelotV3", "PancakeV3"] as DexKey[]) { all.push(...((await loadLpPositions(actionId, d, true)) || [])); } all.sort((a, b) => (b.valueUsd || 0) - (a.valueUsd || 0)); setLpPositions((st) => ({ ...st, [actionId]: all })); setLpLoading((st) => ({ ...st, [actionId]: false })); }
   async function loadLpPositions(actionId: number, dex: DexKey, keep = false) {
     const rpcProvider = makeProvider();
     if (!wallet) return;
@@ -1155,7 +1156,6 @@ export default function BundlerPage() {
           rawActions.push({ actionType: 2, adapter: ADAPTERS[dex], tokenA, tokenB, to: actor, amountA, amountB, deadline, data: lpData });
         } else if (a.kind === "REMOVE_LIQUIDITY") {
           const dex = (a.dex && a.dex !== "AUTO" ? a.dex : "UniswapV3") as DexKey;
-          if (dex === "PancakeV3") { failAction(a, ai, "Remove Liquidity for PancakeSwap is not supported yet."); return; }
           const pos = (lpPositions[a.id] || []).find((x) => x.tokenId === a.positionId);
           if (!pos) { failAction(a, ai, "LP position not found. Rescan positions."); return; }
           const adapter = new ethers.Contract(ADAPTERS[dex], ADAPTER_PM_ABI, rpcProvider);
@@ -1902,6 +1902,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                   <option value="ALL">All Positions</option>
                   <option value="UniswapV3">Uniswap V3</option>
                   <option value="CamelotV3">Camelot V3</option>
+                  <option value="PancakeV3">PancakeSwap V3</option>
                 </select>
                 <label style={LABEL_STYLE}>LP Position</label>
                 <select value={action.positionId} onFocus={() => { if (!lpPositions[action.id]) loadAllLpPositions(action.id); }} onChange={(e) => { const pos = (lpPositions[action.id] || []).find((x) => x.tokenId === e.target.value && ((action.dex || "ALL") === "ALL" || x.dex === action.dex)); updateAction(action.id, { positionId: e.target.value, dex: (pos?.dex || action.dex) as DexKey }); }} style={INPUT_STYLE}>

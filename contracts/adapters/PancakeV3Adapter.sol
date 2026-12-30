@@ -273,13 +273,14 @@ contract PancakeV3Adapter {
         return (tokenId, amount0, amount1);
     }
 
-    function removeLiquidity(address tokenA, address tokenB, uint256 tokenId, uint128 liquidity, uint256 minA, uint256 minB, uint256 deadline, bytes calldata data) external returns (uint256, uint256) {
+    function removeLiquidity(address tokenA, address tokenB, uint256 liquidity, uint256 minA, uint256 minB, uint256 deadline, bytes calldata data) external returns (uint256, uint256) {
+        uint256 tokenId = abi.decode(data, (uint256));
         if (liquidity == 0) revert ZeroAmount();
         INonfungiblePositionManager.DecreaseLiquidityParams memory decParams = INonfungiblePositionManager.DecreaseLiquidityParams({
             tokenId: tokenId,
-            liquidity: liquidity,
-            amount0Min: minA,
-            amount1Min: minB,
+            liquidity: uint128(liquidity),
+            amount0Min: tokenA < tokenB ? minA : minB,
+            amount1Min: tokenA < tokenB ? minB : minA,
             deadline: deadline
         });
         INonfungiblePositionManager(positionManager).decreaseLiquidity(decParams);
@@ -291,7 +292,8 @@ contract PancakeV3Adapter {
         });
         (uint256 c0, uint256 c1) = INonfungiblePositionManager(positionManager).collect(colParams);
         emit LiquidityRemoved(tokenA, tokenB, tokenId, c0, c1);
-        return (c0, c1);
+        if (tokenA < tokenB) return (c0, c1);
+        return (c1, c0);
     }
 
     function increaseLiquidity(uint256 tokenId, uint256 amount0Desired, uint256 amount1Desired, uint256 amount0Min, uint256 amount1Min, uint256 deadline) external returns (uint128, uint256, uint256) {

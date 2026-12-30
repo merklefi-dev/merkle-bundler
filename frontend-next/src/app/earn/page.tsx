@@ -451,7 +451,7 @@ export default function EarnPage() {
         const fluidRows = await Promise.all(fTokens.map(async (fToken) => {
           const d = await resolver.getFTokenDetails(fToken);
           const totalN = Number(ethers.formatUnits(d[7], Number(d[5])));
-          if (totalN <= 0) return null;
+          if (totalN <= 0 || String(d[4]).startsWith("ffl")) return null;
           const token = new ethers.Contract(d[6], TOKEN_ABI, rpc);
           const symbol = String(await token.symbol()).replace("\u20ae", "T");
           const sup = (Number(d[12]) + Number(d[11])) / 100;

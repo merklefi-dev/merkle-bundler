@@ -132,7 +132,7 @@ contract CamelotV3Adapter is ISwapAdapter, ILiquidityAdapter, Ownable {
         if (pool == address(0)) revert PoolNotFound();
         IERC20(tokenIn).safeTransferFrom(msg.sender, address(this), amountIn);
         bool zeroForOne = tokenIn == ICamelotV3Pool(pool).token0();
-        uint160 sqrtPriceLimit = zeroForOne ? MIN_SQRT_RATIO : MAX_SQRT_RATIO;
+        uint160 sqrtPriceLimit = zeroForOne ? MIN_SQRT_RATIO + 1 : MAX_SQRT_RATIO - 1;
         (int256 amount0, int256 amount1) = ICamelotV3Pool(pool).swap(
             msg.sender,
             zeroForOne,

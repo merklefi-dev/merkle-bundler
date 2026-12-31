@@ -21,6 +21,8 @@ contract BatchSender is Ownable, ReentrancyGuard {
     event FeeUpdated(uint256 feePerRecipient);
     event TokenFeeUpdated(uint256 feePerToken);
     event TreasuryUpdated(address treasury);
+    event EthRefunded(address indexed to, uint256 amount);
+    event EthRescued(address indexed to, uint256 amount);
 
     error LengthMismatch();
     error EmptyBatch();
@@ -52,12 +54,17 @@ contract BatchSender is Ownable, ReentrancyGuard {
             erc20.safeTransferFrom(msg.sender, recipients[i], amounts[i]);
         }
 
-        if (msg.value > 0) {
-            (bool ok, ) = treasury.call{value: msg.value}("");
+        if (requiredFee > 0) {
+            (bool ok, ) = treasury.call{value: requiredFee}("");
             require(ok, "fee transfer failed");
         }
+        uint256 excess = msg.value - requiredFee;
+        if (excess > 0) {
+            (bool refunded, ) = msg.sender.call{value: excess}("");
+            if (refunded) emit EthRefunded(msg.sender, excess);
+        }
 
-        emit BatchSent(msg.sender, token, len, total, msg.value);
+        emit BatchSent(msg.sender, token, len, total, requiredFee);
     }
 
     function sweep(address to, address[] calldata tokens, uint256[] calldata amounts) external payable nonReentrant {
@@ -88,8 +95,13 @@ contract BatchSender is Ownable, ReentrancyGuard {
 
             if (token == address(0)) {
                 (bool ok, ) = to.call{value: amount}("");
-                if (ok) emit Swept(msg.sender, to, token, amount);
-                else emit SweepFailed(msg.sender, to, token, amount);
+                if (ok) {
+                    emit Swept(msg.sender, to, token, amount);
+                } else {
+                    emit SweepFailed(msg.sender, to, token, amount);
+                    (bool refunded, ) = msg.sender.call{value: amount}("");
+                    if (refunded) emit EthRefunded(msg.sender, amount);
+                }
                 continue;
             }
 
@@ -109,6 +121,15 @@ contract BatchSender is Ownable, ReentrancyGuard {
         }
 
         emit SweepCompleted(msg.sender, to, len, fee);
+    }
+
+    function rescueEth(address to) external onlyOwner {
+        if (to == address(0)) revert ZeroAddress();
+        uint256 bal = address(this).balance;
+        if (bal == 0) return;
+        (bool ok, ) = to.call{value: bal}("");
+        require(ok, "rescue failed");
+        emit EthRescued(to, bal);
     }
 
     function setFeePerRecipient(uint256 _feePerRecipient) external onlyOwner {

@@ -86,7 +86,7 @@ export default defineConfig({
       type: "edr-simulated",
       chainType: "l1",
       chainId: 4663,
-      hardfork: "prague",
+      hardfork: "osaka",
       forking: { url: "https://rpc.mainnet.chain.robinhood.com" },
     },
     arbitrumFork: {

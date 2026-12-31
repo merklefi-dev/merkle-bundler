@@ -16,7 +16,7 @@ export const TSLAx = "0x0fFd5526C3eE0c2346fB5A1Ba61b8DB8165Bc7Ea";
 export const NEW_TOKEN = "0x0000000000000000000000000000000000000001";
 export const UNI_QUOTER = "0x2779a0CC1c3e0E44D2542EC3e79e3864Ae93Ef0B";
 export const CAMELOT_V3_QUOTER = "0xe49ef2F48539EA7498605CC1B3a242042cb5FC83";
-export const CAMELOT_V2_ROUTER = "0xCDe540d7eAFE3678e6fFa8A83cD7A2e1C0d25e1b";
+export const CAMELOT_V2_ROUTER = "0xc873fEcbd354f5A56E00E710B90EF4201db2448d";
 
 export const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
@@ -28,6 +28,12 @@ export const ADAPTERS = {
   SushiV3: "0x16672cAA148BAf917c8ccF2A403A18049CF87193",
   UniswapV4: ZERO_ADDRESS,
   Aero: ZERO_ADDRESS,
+  Ramses: ZERO_ADDRESS,
+    Metric: ZERO_ADDRESS,
+    Giga: ZERO_ADDRESS,
+    Alandale: ZERO_ADDRESS,
+    Fables: ZERO_ADDRESS,
+    Up: ZERO_ADDRESS,
   Fluid: ZERO_ADDRESS,
   Curve: ZERO_ADDRESS,
 };
@@ -36,6 +42,23 @@ export type DexName = keyof typeof ADAPTERS;
 
 export const ADAPTERS_BY_CHAIN: Record<number, Record<DexName, string>> = {
   421614: { ...ADAPTERS },
+  4663: {
+    UniswapV3: ZERO_ADDRESS,
+    CamelotV3: ZERO_ADDRESS,
+    CamelotV2: ZERO_ADDRESS,
+    PancakeV3: ZERO_ADDRESS,
+    SushiV3: ZERO_ADDRESS,
+    UniswapV4: ZERO_ADDRESS,
+    Aero: ZERO_ADDRESS,
+    Ramses: ZERO_ADDRESS,
+    Metric: ZERO_ADDRESS,
+    Giga: ZERO_ADDRESS,
+    Alandale: ZERO_ADDRESS,
+    Fables: ZERO_ADDRESS,
+    Up: ZERO_ADDRESS,
+    Fluid: ZERO_ADDRESS,
+    Curve: ZERO_ADDRESS,
+  },
   42161: {
     UniswapV3: ZERO_ADDRESS,
     CamelotV3: ZERO_ADDRESS,
@@ -44,6 +67,12 @@ export const ADAPTERS_BY_CHAIN: Record<number, Record<DexName, string>> = {
     SushiV3: ZERO_ADDRESS,
     UniswapV4: ZERO_ADDRESS,
     Aero: ZERO_ADDRESS,
+    Ramses: ZERO_ADDRESS,
+    Metric: ZERO_ADDRESS,
+    Giga: ZERO_ADDRESS,
+    Alandale: ZERO_ADDRESS,
+    Fables: ZERO_ADDRESS,
+    Up: ZERO_ADDRESS,
     Fluid: ZERO_ADDRESS,
     Curve: ZERO_ADDRESS,
   },
@@ -61,6 +90,7 @@ export const RPC_BY_CHAIN: Record<number, string> = {
   421614: "https://sepolia-rollup.arbitrum.io/rpc",
   42161: "https://arb1.arbitrum.io/rpc",
   46630: "https://robinhood-sepolia-rpc.publicnode.com",
+  4663: "https://rpc.mainnet.chain.robinhood.com",
   84532: "https://sepolia.base.org",
 };
 
@@ -91,6 +121,7 @@ export const LP_TICK_UPPER = 887220;
 
 export const CONTRACTS_BY_CHAIN: Record<number, { bundler: string; paymaster: string; tokenFactory: string; weth: string; usdc: string; usdcDecimals: number; oracle: string }> = {
   421614: { bundler: BUNDLER, paymaster: PAYMASTER, tokenFactory: TOKEN_FACTORY, weth: WETH, usdc: USDC, usdcDecimals: 18, oracle: ZERO_ADDRESS },
+  4663: { bundler: ZERO_ADDRESS, paymaster: ZERO_ADDRESS, tokenFactory: ZERO_ADDRESS, weth: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73", usdc: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", usdcDecimals: 6, oracle: ZERO_ADDRESS },
   46630: {
     bundler: "0x92B3f5D9c1014645163DA76B945c0081114bfe29",
     paymaster: "0x13064C9C89F2D7EC385A3e324aCD68b1003e5EAA",

@@ -49,6 +49,7 @@ contract FluidAdapter {
     error Slippage();
     error NotOwner();
     error QuoteFailed();
+    error NotSupported();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -122,4 +123,16 @@ contract FluidAdapter {
     }
 
     receive() external payable {}
+
+    function addLiquidity(address, address, uint256, uint256, uint256, uint256, uint256, bytes calldata) external pure returns (uint256, uint256, uint256) {
+        revert NotSupported();
+    }
+
+    function removeLiquidity(address, address, uint256, uint256, uint256, uint256, bytes calldata) external pure returns (uint256, uint256) {
+        revert NotSupported();
+    }
+
+    function claimFees(address, address, uint256, bytes calldata) external pure returns (uint256, uint256) {
+        revert NotSupported();
+    }
 }

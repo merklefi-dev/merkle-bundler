@@ -10,6 +10,7 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 
 interface ICamelotV3Factory {
     function poolByPair(address tokenA, address tokenB) external view returns (address pool);
+    function createPool(address tokenA, address tokenB) external returns (address pool);
 }
 
 interface ICamelotV3Pool {
@@ -17,6 +18,7 @@ interface ICamelotV3Pool {
     function liquidity() external view returns (uint128);
     function token0() external view returns (address);
     function token1() external view returns (address);
+    function initialize(uint160 sqrtPriceX96) external;
     function swap(
         address recipient,
         bool zeroToOne,
@@ -73,6 +75,8 @@ contract CamelotV3Adapter is ISwapAdapter, ILiquidityAdapter, Ownable {
     int24 private constant MAX_TICK = 887272;
 
     event SwapExecuted(address indexed tokenIn, address indexed tokenOut, uint256 amountIn, uint256 amountOut);
+    event PoolCreated(address tokenA, address tokenB, address pool);
+    event FeesClaimed(address tokenA, address tokenB, uint256 tokenId, uint256 amount0, uint256 amount1);
 
     error ZeroAmount();
     error PoolNotFound();
@@ -232,5 +236,29 @@ contract CamelotV3Adapter is ISwapAdapter, ILiquidityAdapter, Ownable {
         amountA = tokenA < tokenB ? a0 : a1;
         amountB = tokenA < tokenB ? a1 : a0;
         return (amountA, amountB);
+    }
+
+    function createPool(address tokenA, address tokenB, uint24, uint160 sqrtPriceX96) external returns (address pool) {
+        if (sqrtPriceX96 == 0) revert ZeroAmount();
+        pool = ICamelotV3Factory(factory).poolByPair(tokenA, tokenB);
+        if (pool == address(0)) {
+            pool = ICamelotV3Factory(factory).createPool(tokenA, tokenB);
+            ICamelotV3Pool(pool).initialize(sqrtPriceX96);
+            emit PoolCreated(tokenA, tokenB, pool);
+        }
+        return pool;
+    }
+
+    function claimFees(address tokenA, address tokenB, uint256, bytes calldata data) external returns (uint256, uint256) {
+        uint256 tokenId = abi.decode(data, (uint256));
+        ICamelotV3PositionManager.CollectParams memory col = ICamelotV3PositionManager.CollectParams({
+            tokenId: tokenId,
+            recipient: msg.sender,
+            amount0Max: type(uint128).max,
+            amount1Max: type(uint128).max
+        });
+        (uint256 c0, uint256 c1) = ICamelotV3PositionManager(positionManager).collect(col);
+        emit FeesClaimed(tokenA, tokenB, tokenId, c0, c1);
+        return (c0, c1);
     }
 }

@@ -51,6 +51,11 @@ export default defineConfig({
       chainType: "l1",
       hardforkHistory: { cancun: { blockNumber: 0 } },
     },
+    4663: {
+      name: "Robinhood Chain",
+      chainType: "l1",
+      hardforkHistory: { osaka: { blockNumber: 0 } },
+    },
     421614: {
       name: "Arbitrum Sepolia",
       chainType: "l1",
@@ -69,6 +74,27 @@ export default defineConfig({
       chainType: "l1",
       chainId: 42161,
       hardfork: "cancun",
+    },
+    robinhood: {
+      type: "http",
+      chainType: "l1",
+      url: "https://rpc.mainnet.chain.robinhood.com",
+      accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [],
+      chainId: 4663,
+    },
+    robinhoodFork: {
+      type: "edr-simulated",
+      chainType: "l1",
+      chainId: 4663,
+      hardfork: "prague",
+      forking: { url: "https://rpc.mainnet.chain.robinhood.com" },
+    },
+    arbitrumFork: {
+      type: "edr-simulated",
+      chainType: "l1",
+      chainId: 42161,
+      hardfork: "cancun",
+      forking: { url: "https://arb1.arbitrum.io/rpc" },
     },
     arbitrumSepolia: {
       type: "http",

@@ -6,6 +6,7 @@ import "@openzeppelin/contracts/utils/math/Math.sol";
 
 interface IUniswapV3Factory {
     function getPool(address tokenA, address tokenB, uint24 fee) external view returns (address pool);
+    function createPool(address tokenA, address tokenB, uint24 fee) external returns (address pool);
 }
 
 interface IUniswapV3Pool {
@@ -15,6 +16,7 @@ interface IUniswapV3Pool {
     function token1() external view returns (address);
     function fee() external view returns (uint24);
     function tickSpacing() external view returns (int24);
+    function initialize(uint160 sqrtPriceX96) external;
     function swap(
         address recipient,
         bool zeroForOne,
@@ -105,6 +107,8 @@ contract PancakeV3Adapter {
     event LiquidityRemoved(address indexed tokenA, address indexed tokenB, uint256 tokenId, uint256 amount0, uint256 amount1);
     event LiquidityIncreased(uint256 indexed tokenId, uint128 liquidity, uint256 amount0, uint256 amount1);
     event FeesCollected(uint256 indexed tokenId, uint256 amount0, uint256 amount1);
+    event PoolCreated(address tokenA, address tokenB, address pool, uint24 fee);
+    event FeesClaimed(address tokenA, address tokenB, uint256 tokenId, uint256 amount0, uint256 amount1);
     event Wrapped(address indexed user, uint256 amount);
     event Unwrapped(address indexed user, uint256 amount);
 
@@ -182,14 +186,27 @@ contract PancakeV3Adapter {
     }
 
     function _bestPool(address tokenIn, address tokenOut, uint256 amountIn) internal view returns (address bestPool, uint24 bestFee, uint256 bestQuote) {
-        uint24[4] memory fees = [uint24(100), uint24(500), uint24(2500), uint24(10000)];
-        for (uint256 i = 0; i < fees.length; i++) {
-            address pool = IUniswapV3Factory(factory).getPool(tokenIn, tokenOut, fees[i]);
-            uint256 quote = _quotePool(pool, tokenIn, amountIn);
+        uint24[4] memory keys = [uint24(100), uint24(500), uint24(2500), uint24(10000)];
+        address[4] memory pools;
+        uint256 maxLiquidity = 0;
+        for (uint256 i = 0; i < keys.length; i++) {
+            try IUniswapV3Factory(factory).getPool(tokenIn, tokenOut, keys[i]) returns (address p) { pools[i] = p; } catch { continue; }
+            if (pools[i] == address(0)) continue;
+            try IUniswapV3Pool(pools[i]).liquidity() returns (uint128 liq) {
+                if (liq > maxLiquidity) maxLiquidity = liq;
+            } catch {}
+        }
+        if (maxLiquidity == 0) return (address(0), 0, 0);
+        for (uint256 i = 0; i < keys.length; i++) {
+            if (pools[i] == address(0)) continue;
+            uint256 liquidity;
+            try IUniswapV3Pool(pools[i]).liquidity() returns (uint128 liq) { liquidity = liq; } catch { continue; }
+            if (liquidity * 100 < maxLiquidity) continue;
+            uint256 quote = _quotePool(pools[i], tokenIn, amountIn);
             if (quote > bestQuote) {
                 bestQuote = quote;
-                bestPool = pool;
-                bestFee = fees[i];
+                bestPool = pools[i];
+                bestFee = keys[i];
             }
         }
     }
@@ -354,6 +371,31 @@ contract PancakeV3Adapter {
         (bool ok, ) = payable(msg.sender).call{value: amount}("");
         if (!ok) revert TransferFailed();
         emit Unwrapped(msg.sender, amount);
+    }
+
+    function createPool(address tokenA, address tokenB, uint24 fee, uint160 sqrtPriceX96) external returns (address pool) {
+        if (fee == 0) revert InvalidFee();
+        if (sqrtPriceX96 == 0) revert ZeroAmount();
+        pool = IUniswapV3Factory(factory).getPool(tokenA, tokenB, fee);
+        if (pool == address(0)) {
+            pool = IUniswapV3Factory(factory).createPool(tokenA, tokenB, fee);
+            IUniswapV3Pool(pool).initialize(sqrtPriceX96);
+            emit PoolCreated(tokenA, tokenB, pool, fee);
+        }
+        return pool;
+    }
+
+    function claimFees(address tokenA, address tokenB, uint256 deadline, bytes calldata data) external returns (uint256, uint256) {
+        uint256 tokenId = abi.decode(data, (uint256));
+        INonfungiblePositionManager.CollectParams memory colParams = INonfungiblePositionManager.CollectParams({
+            tokenId: tokenId,
+            recipient: msg.sender,
+            amount0Max: type(uint128).max,
+            amount1Max: type(uint128).max
+        });
+        (uint256 c0, uint256 c1) = INonfungiblePositionManager(positionManager).collect(colParams);
+        emit FeesClaimed(tokenA, tokenB, tokenId, c0, c1);
+        return (c0, c1);
     }
 
     function rescueToken(address token, uint256 amount, address to) external onlyOwner {

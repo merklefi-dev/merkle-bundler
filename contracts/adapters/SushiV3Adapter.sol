@@ -7,6 +7,7 @@ import "@openzeppelin/contracts/utils/math/Math.sol";
 
 interface ISushiV3Factory {
     function getPool(address tokenA, address tokenB, uint24 fee) external view returns (address pool);
+    function createPool(address tokenA, address tokenB, uint24 fee) external returns (address pool);
 }
 
 interface ISushiV3Pool {
@@ -15,6 +16,7 @@ interface ISushiV3Pool {
     function token0() external view returns (address);
     function token1() external view returns (address);
     function fee() external view returns (uint24);
+    function initialize(uint160 sqrtPriceX96) external;
     function swap(
         address recipient,
         bool zeroForOne,
@@ -24,32 +26,85 @@ interface ISushiV3Pool {
     ) external returns (int256 amount0, int256 amount1);
 }
 
+interface ISushiPositionManager {
+    struct MintParams {
+        address token0;
+        address token1;
+        uint24 fee;
+        int24 tickLower;
+        int24 tickUpper;
+        uint256 amount0Desired;
+        uint256 amount1Desired;
+        uint256 amount0Min;
+        uint256 amount1Min;
+        address recipient;
+        uint256 deadline;
+    }
+    struct IncreaseLiquidityParams {
+        uint256 tokenId;
+        uint256 amount0Desired;
+        uint256 amount1Desired;
+        uint256 amount0Min;
+        uint256 amount1Min;
+        uint256 deadline;
+    }
+    struct DecreaseLiquidityParams {
+        uint256 tokenId;
+        uint128 liquidity;
+        uint256 amount0Min;
+        uint256 amount1Min;
+        uint256 deadline;
+    }
+    struct CollectParams {
+        uint256 tokenId;
+        address recipient;
+        uint128 amount0Max;
+        uint128 amount1Max;
+    }
+    function mint(MintParams calldata params) external payable returns (uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1);
+    function increaseLiquidity(IncreaseLiquidityParams calldata params) external payable returns (uint128 liquidity, uint256 amount0, uint256 amount1);
+    function decreaseLiquidity(DecreaseLiquidityParams calldata params) external payable returns (uint256 amount0, uint256 amount1);
+    function collect(CollectParams calldata params) external payable returns (uint256 amount0, uint256 amount1);
+    function positions(uint256 tokenId) external view returns (uint96 nonce, address operator, address token0, address token1, uint24 fee, int24 tickLower, int24 tickUpper, uint128 liquidity, uint256 feeGrowthInside0LastX128, uint256 feeGrowthInside1LastX128, uint128 tokensOwed0, uint128 tokensOwed1);
+}
+
 contract SushiV3Adapter {
     using SafeERC20 for IERC20;
 
     address public immutable factory;
+    address public immutable positionManager;
     address public owner;
     uint256 public lastSwapOut;
+    uint256 public lastMintedTokenId;
 
     uint160 private constant MIN_SQRT_RATIO = 4295128740;
     uint160 private constant MAX_SQRT_RATIO = 1461446703485210103287273052203988822378723970341;
     uint256 private constant Q96 = 79228162514264337593543950336;
 
     event SwapExecuted(address indexed tokenIn, address indexed tokenOut, uint256 amountIn, uint256 amountOut, uint24 fee);
+    event PoolCreated(address tokenA, address tokenB, address pool, uint24 fee);
+    event LiquidityAdded(address tokenA, address tokenB, uint256 tokenId, uint128 liquidity, uint24 fee);
+    event LiquidityRemoved(address tokenA, address tokenB, uint256 tokenId, uint256 amount0, uint256 amount1);
+    event LiquidityIncreased(uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1);
+    event FeesClaimed(address tokenA, address tokenB, uint256 tokenId, uint256 amount0, uint256 amount1);
+    event FeesCollected(uint256 tokenId, uint256 amount0, uint256 amount1);
 
     error ZeroAmount();
     error PoolNotFound();
     error NotPool();
     error Slippage();
     error NotOwner();
+    error InvalidFee();
+    error InvalidTickRange();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
         _;
     }
 
-    constructor(address _factory) {
+    constructor(address _factory, address _positionManager) {
         factory = _factory;
+        positionManager = _positionManager;
         owner = msg.sender;
     }
 
@@ -67,6 +122,18 @@ contract SushiV3Adapter {
 
     function getPool(address tokenA, address tokenB, uint24 fee) public view returns (address) {
         return ISushiV3Factory(factory).getPool(tokenA, tokenB, fee);
+    }
+
+    function createPool(address tokenA, address tokenB, uint24 fee, uint160 sqrtPriceX96) external returns (address pool) {
+        if (fee == 0) revert InvalidFee();
+        if (sqrtPriceX96 == 0) revert ZeroAmount();
+        pool = ISushiV3Factory(factory).getPool(tokenA, tokenB, fee);
+        if (pool == address(0)) {
+            pool = ISushiV3Factory(factory).createPool(tokenA, tokenB, fee);
+            ISushiV3Pool(pool).initialize(sqrtPriceX96);
+            emit PoolCreated(tokenA, tokenB, pool, fee);
+        }
+        return pool;
     }
 
     function _quotePool(address pool, address tokenIn, uint256 amountIn) internal view returns (uint256) {
@@ -91,14 +158,27 @@ contract SushiV3Adapter {
     }
 
     function _bestPool(address tokenIn, address tokenOut, uint256 amountIn) internal view returns (address bestPool, uint24 bestFee, uint256 bestQuote) {
-        uint24[4] memory fees = [uint24(100), uint24(500), uint24(3000), uint24(10000)];
-        for (uint256 i = 0; i < fees.length; i++) {
-            address pool = ISushiV3Factory(factory).getPool(tokenIn, tokenOut, fees[i]);
-            uint256 quote = _quotePool(pool, tokenIn, amountIn);
+        uint24[4] memory keys = [uint24(100), uint24(500), uint24(3000), uint24(10000)];
+        address[4] memory pools;
+        uint256 maxLiquidity = 0;
+        for (uint256 i = 0; i < keys.length; i++) {
+            try ISushiV3Factory(factory).getPool(tokenIn, tokenOut, keys[i]) returns (address p) { pools[i] = p; } catch { continue; }
+            if (pools[i] == address(0)) continue;
+            try ISushiV3Pool(pools[i]).liquidity() returns (uint128 liq) {
+                if (liq > maxLiquidity) maxLiquidity = liq;
+            } catch {}
+        }
+        if (maxLiquidity == 0) return (address(0), 0, 0);
+        for (uint256 i = 0; i < keys.length; i++) {
+            if (pools[i] == address(0)) continue;
+            uint256 liquidity;
+            try ISushiV3Pool(pools[i]).liquidity() returns (uint128 liq) { liquidity = liq; } catch { continue; }
+            if (liquidity * 100 < maxLiquidity) continue;
+            uint256 quote = _quotePool(pools[i], tokenIn, amountIn);
             if (quote > bestQuote) {
                 bestQuote = quote;
-                bestPool = pool;
-                bestFee = fees[i];
+                bestPool = pools[i];
+                bestFee = keys[i];
             }
         }
     }
@@ -149,6 +229,116 @@ contract SushiV3Adapter {
         if (amountToPay > 0) {
             IERC20(tokenIn).safeTransfer(msg.sender, amountToPay);
         }
+    }
+
+    function addLiquidity(address tokenA, address tokenB, uint256 amountA, uint256 amountB, uint256 minA, uint256 minB, uint256 deadline, bytes calldata data) external returns (uint256, uint256, uint256) {
+        (uint24 fee, int24 tickLower, int24 tickUpper) = abi.decode(data, (uint24, int24, int24));
+        if (fee == 0) revert InvalidFee();
+        if (tickLower >= tickUpper) revert InvalidTickRange();
+        (address token0, address token1, uint256 amount0Desired, uint256 amount1Desired, uint256 min0, uint256 min1) = tokenA < tokenB
+            ? (tokenA, tokenB, amountA, amountB, minA, minB)
+            : (tokenB, tokenA, amountB, amountA, minB, minA);
+        if (amount0Desired == 0 && amount1Desired == 0) revert ZeroAmount();
+        IERC20(token0).safeTransferFrom(msg.sender, address(this), amount0Desired);
+        IERC20(token1).safeTransferFrom(msg.sender, address(this), amount1Desired);
+        IERC20(token0).forceApprove(positionManager, amount0Desired);
+        IERC20(token1).forceApprove(positionManager, amount1Desired);
+        ISushiPositionManager.MintParams memory params = ISushiPositionManager.MintParams({
+            token0: token0,
+            token1: token1,
+            fee: fee,
+            tickLower: tickLower,
+            tickUpper: tickUpper,
+            amount0Desired: amount0Desired,
+            amount1Desired: amount1Desired,
+            amount0Min: min0,
+            amount1Min: min1,
+            recipient: msg.sender,
+            deadline: deadline
+        });
+        (uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1) = ISushiPositionManager(positionManager).mint(params);
+        lastMintedTokenId = tokenId;
+        uint256 dust0 = IERC20(token0).balanceOf(address(this));
+        if (dust0 > 0) IERC20(token0).safeTransfer(msg.sender, dust0);
+        uint256 dust1 = IERC20(token1).balanceOf(address(this));
+        if (dust1 > 0) IERC20(token1).safeTransfer(msg.sender, dust1);
+        emit LiquidityAdded(tokenA, tokenB, tokenId, liquidity, fee);
+        return (tokenId, amount0, amount1);
+    }
+
+    function removeLiquidity(address tokenA, address tokenB, uint256 liquidity, uint256 minA, uint256 minB, uint256 deadline, bytes calldata data) external returns (uint256, uint256) {
+        uint256 tokenId = abi.decode(data, (uint256));
+        if (liquidity == 0) revert ZeroAmount();
+        (uint256 min0, uint256 min1) = tokenA < tokenB ? (minA, minB) : (minB, minA);
+        ISushiPositionManager.DecreaseLiquidityParams memory decParams = ISushiPositionManager.DecreaseLiquidityParams({
+            tokenId: tokenId,
+            liquidity: uint128(liquidity),
+            amount0Min: min0,
+            amount1Min: min1,
+            deadline: deadline
+        });
+        ISushiPositionManager(positionManager).decreaseLiquidity(decParams);
+        ISushiPositionManager.CollectParams memory colParams = ISushiPositionManager.CollectParams({
+            tokenId: tokenId,
+            recipient: msg.sender,
+            amount0Max: type(uint128).max,
+            amount1Max: type(uint128).max
+        });
+        (uint256 c0, uint256 c1) = ISushiPositionManager(positionManager).collect(colParams);
+        emit LiquidityRemoved(tokenA, tokenB, tokenId, c0, c1);
+        return (c0, c1);
+    }
+
+    function claimFees(address tokenA, address tokenB, uint256 deadline, bytes calldata data) external returns (uint256, uint256) {
+        uint256 tokenId = abi.decode(data, (uint256));
+        ISushiPositionManager.CollectParams memory colParams = ISushiPositionManager.CollectParams({
+            tokenId: tokenId,
+            recipient: msg.sender,
+            amount0Max: type(uint128).max,
+            amount1Max: type(uint128).max
+        });
+        (uint256 c0, uint256 c1) = ISushiPositionManager(positionManager).collect(colParams);
+        emit FeesClaimed(tokenA, tokenB, tokenId, c0, c1);
+        return (c0, c1);
+    }
+
+    function increaseLiquidity(uint256 tokenId, uint256 amount0Desired, uint256 amount1Desired, uint256 amount0Min, uint256 amount1Min, uint256 deadline) external returns (uint128, uint256, uint256) {
+        (, , address token0, address token1, , , , , , , , ) = ISushiPositionManager(positionManager).positions(tokenId);
+        IERC20(token0).safeTransferFrom(msg.sender, address(this), amount0Desired);
+        IERC20(token1).safeTransferFrom(msg.sender, address(this), amount1Desired);
+        IERC20(token0).forceApprove(positionManager, amount0Desired);
+        IERC20(token1).forceApprove(positionManager, amount1Desired);
+        ISushiPositionManager.IncreaseLiquidityParams memory params = ISushiPositionManager.IncreaseLiquidityParams({
+            tokenId: tokenId,
+            amount0Desired: amount0Desired,
+            amount1Desired: amount1Desired,
+            amount0Min: amount0Min,
+            amount1Min: amount1Min,
+            deadline: deadline
+        });
+        (uint128 liquidity, uint256 amount0, uint256 amount1) = ISushiPositionManager(positionManager).increaseLiquidity(params);
+        uint256 dust0 = IERC20(token0).balanceOf(address(this));
+        if (dust0 > 0) IERC20(token0).safeTransfer(msg.sender, dust0);
+        uint256 dust1 = IERC20(token1).balanceOf(address(this));
+        if (dust1 > 0) IERC20(token1).safeTransfer(msg.sender, dust1);
+        emit LiquidityIncreased(tokenId, liquidity, amount0, amount1);
+        return (liquidity, amount0, amount1);
+    }
+
+    function collectFees(uint256 tokenId, address recipient) external returns (uint256, uint256) {
+        ISushiPositionManager.CollectParams memory params = ISushiPositionManager.CollectParams({
+            tokenId: tokenId,
+            recipient: recipient,
+            amount0Max: type(uint128).max,
+            amount1Max: type(uint128).max
+        });
+        (uint256 amount0, uint256 amount1) = ISushiPositionManager(positionManager).collect(params);
+        emit FeesCollected(tokenId, amount0, amount1);
+        return (amount0, amount1);
+    }
+
+    function getPosition(uint256 tokenId) external view returns (address token0, address token1, uint24 fee, int24 tickLower, int24 tickUpper, uint128 liquidity, uint128 tokensOwed0, uint128 tokensOwed1) {
+        (, , token0, token1, fee, tickLower, tickUpper, liquidity, , , tokensOwed0, tokensOwed1) = ISushiPositionManager(positionManager).positions(tokenId);
     }
 
     function rescueToken(address token, uint256 amount, address to) external onlyOwner {

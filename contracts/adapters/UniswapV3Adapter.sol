@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -154,15 +155,32 @@ contract UniswapV3Adapter {
         return Math.mulDiv(reserveOut, amountAfterFee, reserveIn + amountAfterFee);
     }
 
+    function dexName() external pure returns (string memory) { return "Uniswap"; }
+    function dexVersion() external pure returns (string memory) { return "V3"; }
+    function isActive() external pure returns (bool) { return true; }
+
     function _bestPool(address tokenIn, address tokenOut, uint256 amountIn) internal view returns (address bestPool, uint24 bestFee, uint256 bestQuote) {
-        uint24[4] memory fees = [uint24(100), uint24(500), uint24(3000), uint24(10000)];
-        for (uint256 i = 0; i < fees.length; i++) {
-            address pool = IUniswapV3Factory(factory).getPool(tokenIn, tokenOut, fees[i]);
-            uint256 quote = _quotePool(pool, tokenIn, amountIn);
+        uint24[4] memory keys = [uint24(100), uint24(500), uint24(3000), uint24(10000)];
+        address[4] memory pools;
+        uint256 maxLiquidity = 0;
+        for (uint256 i = 0; i < keys.length; i++) {
+            try IUniswapV3Factory(factory).getPool(tokenIn, tokenOut, keys[i]) returns (address p) { pools[i] = p; } catch { continue; }
+            if (pools[i] == address(0)) continue;
+            try IUniswapV3Pool(pools[i]).liquidity() returns (uint128 liq) {
+                if (liq > maxLiquidity) maxLiquidity = liq;
+            } catch {}
+        }
+        if (maxLiquidity == 0) return (address(0), 0, 0);
+        for (uint256 i = 0; i < keys.length; i++) {
+            if (pools[i] == address(0)) continue;
+            uint256 liquidity;
+            try IUniswapV3Pool(pools[i]).liquidity() returns (uint128 liq) { liquidity = liq; } catch { continue; }
+            if (liquidity * 100 < maxLiquidity) continue;
+            uint256 quote = _quotePool(pools[i], tokenIn, amountIn);
             if (quote > bestQuote) {
                 bestQuote = quote;
-                bestPool = pool;
-                bestFee = fees[i];
+                bestPool = pools[i];
+                bestFee = keys[i];
             }
         }
     }
@@ -173,13 +191,15 @@ contract UniswapV3Adapter {
 
     function swap(address tokenIn, address tokenOut, uint256 amountIn, uint256 minOut, uint256, bytes calldata data) external returns (uint256) {
         if (amountIn == 0) revert ZeroAmount();
-        uint24 fee = 3000;
+        uint24 fee;
+        address pool;
         if (data.length >= 32) {
             fee = abi.decode(data, (uint24));
+            if (fee == 0) revert InvalidFee();
+            pool = IUniswapV3Factory(factory).getPool(tokenIn, tokenOut, fee);
+        } else {
+            (pool, fee, ) = _bestPool(tokenIn, tokenOut, amountIn);
         }
-        if (fee == 0) revert InvalidFee();
-
-        address pool = IUniswapV3Factory(factory).getPool(tokenIn, tokenOut, fee);
         if (pool == address(0)) revert PoolNotFound();
 
         IERC20(tokenIn).safeTransferFrom(msg.sender, address(this), amountIn);

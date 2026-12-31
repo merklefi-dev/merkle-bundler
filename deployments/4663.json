@@ -1,0 +1,12 @@
+{
+  "chainId": 4663,
+  "name": "Robinhood Chain",
+  "contracts": {
+    "MORPHO_BLUE": "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010",
+    "STEAKHOUSE_USDG_VAULT": "0xBeEff033F34C046626B8D0A041844C5d1A5409dd",
+    "STEAKHOUSE_USDG_ADAPTER": "0x44ABc1d6cCFF2696d98890B92E2157AF242179c2",
+    "USDG": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
+  },
+  "adapters": {},
+  "history": []
+}

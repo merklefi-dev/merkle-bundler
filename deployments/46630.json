@@ -1,0 +1,15 @@
+{
+  "chainId": 46630,
+  "name": "【entity-Robinhood¦canonical_name=Robinhood】 Testnet",
+  "contracts": {
+    "BUNDLER": "0x92B3f5D9c1014645163DA76B945c0081114bfe29",
+    "PAYMASTER": "0x13064C9C89F2D7EC385A3e324aCD68b1003e5EAA",
+    "TOKEN_FACTORY": "0xd464030586a86613e90f0E33cB712ec5e24aFBc5",
+    "BATCH_SENDER": "0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a",
+    "WETH": "0x63F93E0CBEA7e83519b6E37D047904d4EaC9F3d2",
+    "USDC": "0x9c148df92bCa160d12849cDb6EEC81657589C023",
+    "ORACLE": "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D"
+  },
+  "adapters": {},
+  "history": []
+}

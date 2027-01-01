@@ -1,5 +1,7 @@
-﻿export { findRoute } from "./findRoute";
+export { findRoute } from "./findRoute";
 export { getQuote } from "./getQuote";
+export { quotePool, quoteAllPools } from "./quoteHelper.js";
+export type { PoolQuote } from "./quoteHelper.js";
 export { createToken, CREATION_FEE } from "./createToken";
 export { executeBundle } from "./executeBundle";
 export { executeBundle as createBundle } from "./executeBundle";

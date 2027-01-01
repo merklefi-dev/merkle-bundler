@@ -1,6 +1,7 @@
 import { ethers } from "ethers";
 import { ADAPTERS_BY_CHAIN, DEX_INFRA_BY_CHAIN, RPC_BY_CHAIN, ZERO_ADDRESS } from "./constants.js";
 import type { RouteResult } from "./types.js";
+import { quoteAllPools } from "./quoteHelper.js";
 
 export interface FindRouteParams {
   tokenIn: string;
@@ -100,6 +101,14 @@ export async function findRoute(p: FindRouteParams): Promise<RouteResult | null>
     })());
   }
   await Promise.all(tasks);
+  try {
+    const poolQuotes = await quoteAllPools(provider, chainId, p.tokenIn, p.tokenOut, p.amountIn);
+    for (const q of poolQuotes) {
+      const adapter = (adapters as Record<string, string>)[q.dex] ?? ZERO_ADDRESS;
+      const data = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [q.pool]);
+      results.push({ adapter, dex: q.dex, tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, amountOut: q.amountOut, fee: 0, pool: q.pool, data, quoteOnly: adapter === ZERO_ADDRESS });
+    }
+  } catch { }
   results.sort((x, y) => ((y.amountOut ?? 0n) > (x.amountOut ?? 0n) ? 1 : -1));
   return results[0] ?? null;
 }

@@ -34,4 +34,19 @@ contract QuoteHelper {
             revert(0, 32)
         }
     }
+    function pancakeV3SwapCallback(int256 amount0Delta, int256 amount1Delta, bytes calldata) external pure {
+        uint256 out = amount0Delta < 0 ? uint256(-amount0Delta) : uint256(-amount1Delta);
+        assembly {
+            mstore(0, out)
+            revert(0, 32)
+        }
+    }
+
+    function swapCallback(int256 amount0Delta, int256 amount1Delta, bytes calldata) external pure {
+        uint256 out = amount0Delta < 0 ? uint256(-amount0Delta) : uint256(-amount1Delta);
+        assembly {
+            mstore(0, out)
+            revert(0, 32)
+        }
+    }
 }

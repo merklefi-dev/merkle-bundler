@@ -242,6 +242,11 @@ export interface VaultVenue {
 }
 
 export const VAULTS_BY_CHAIN: Record<number, VaultVenue[]> = {
+  42161: [
+    { name: "Steakhouse High Yield USDC", symbol: "bbqUSDC", vault: "0x5c0C306Aaa9F877de636f4d5822cA9F2E81563BA", asset: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", assetSymbol: "USDC", curator: "Steakhouse" },
+    { name: "Gauntlet USDC Prime", symbol: "gtUSDCp", vault: "0x7c574174DA4b2be3f705c6244B4BfA0815a8B3Ed", asset: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", assetSymbol: "USDC", curator: "Gauntlet" },
+    { name: "Gauntlet USDC Core", symbol: "gtUSDCc", vault: "0x7e97fa6893871A2751B5fE961978DCCb2c201E65", asset: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", assetSymbol: "USDC", curator: "Gauntlet" },
+  ],
   8453: [
     { name: "Steakhouse High Yield USDC", symbol: "sirloinUSDC", vault: "0xbeeff2490FEffa212faC2f6553682C219E6a8845", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", assetSymbol: "USDC", curator: "Steakhouse" },
     { name: "Gauntlet USDC Prime", symbol: "gtUSDCp", vault: "0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", assetSymbol: "USDC", curator: "Gauntlet" },

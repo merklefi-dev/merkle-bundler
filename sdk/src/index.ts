@@ -1,4 +1,4 @@
-export { findRoute } from "./findRoute";
+﻿export { findRoute } from "./findRoute";
 export { getQuote } from "./getQuote";
 export { createToken, CREATION_FEE } from "./createToken";
 export { executeBundle } from "./executeBundle";
@@ -30,6 +30,11 @@ export {
   NVDAx,
   SPYx,
   TSLAx,
+  VAULTS_BY_CHAIN,
+  VENUES_BY_CHAIN,
+  CONTRACTS_BY_CHAIN,
+  ADAPTERS_BY_CHAIN,
+  RPC_BY_CHAIN,
 } from "./constants.js";
 export type { RouteResult, BundleAction, ActionInput, CreateTokenParams, BundleResult } from "./types.js";
 export * from "./pool.js";
@@ -37,3 +42,4 @@ export * from "./vault";
 export * from "./chainedSwap";
 export { buildTokenLaunchActions } from "./tokenLaunch";
 export type { TokenLaunchParams } from "./tokenLaunch";
+

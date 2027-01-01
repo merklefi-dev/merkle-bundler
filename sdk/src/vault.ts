@@ -1,5 +1,5 @@
-import { ethers } from "ethers";
-import { ADAPTERS, NVDAx, SPYx, TSLAx, USDC, WETH } from "./constants.js";
+﻿import { ethers } from "ethers";
+import { ADAPTERS, NVDAx, SPYx, TSLAx, USDC, WETH, VAULTS_BY_CHAIN, RPC_BY_CHAIN } from "./constants.js";
 import { findAllPools } from "./pool.js";
 
 export type VaultRoute = {
@@ -143,4 +143,47 @@ export async function findAllVaultRoutes(
     results.push(await findVaultRoutes(provider, p.pair));
   }
   return results;
+}
+
+export interface EarnVault {
+  name: string;
+  symbol: string;
+  vault: string;
+  asset: string;
+  assetSymbol: string;
+  curator: string;
+  totalAssets: bigint;
+  sharePrice: bigint;
+  maxDeposit: bigint;
+}
+
+const ERC4626_ABI = [
+  "function totalAssets() view returns (uint256)",
+  "function convertToAssets(uint256 shares) view returns (uint256)",
+  "function maxDeposit(address receiver) view returns (uint256)",
+];
+
+export async function findEarnVaults(
+  chainId: number,
+  assetSymbol?: string,
+  provider?: ethers.Provider
+): Promise<EarnVault[]> {
+  const rpc = provider ?? new ethers.JsonRpcProvider(RPC_BY_CHAIN[chainId]);
+  const list = (VAULTS_BY_CHAIN[chainId] ?? []).filter(
+    (v) => !assetSymbol || v.assetSymbol === assetSymbol
+  );
+  const out: EarnVault[] = [];
+  await Promise.all(list.map(async (v) => {
+    try {
+      const c = new ethers.Contract(v.vault, ERC4626_ABI, rpc);
+      const [totalAssets, sharePrice, maxDeposit] = await Promise.all([
+        c.totalAssets(),
+        c.convertToAssets(10n ** 18n),
+        c.maxDeposit("0x0000000000000000000000000000000000000001"),
+      ]);
+      out.push({ ...v, totalAssets, sharePrice, maxDeposit });
+    } catch { }
+  }));
+  out.sort((a, b) => (b.totalAssets > a.totalAssets ? 1 : -1));
+  return out;
 }

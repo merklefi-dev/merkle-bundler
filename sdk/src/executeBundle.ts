@@ -1,4 +1,4 @@
-import { ethers } from "ethers";
+﻿import { ethers } from "ethers";
 import { ACTIONS, ADAPTERS, BUNDLER, CREATE_TOKEN_FEE } from "./constants.js";
 import type { Action, ActionInput, BundleResult } from "./types.js";
 
@@ -143,7 +143,30 @@ function normalizeActions(input: any[], deadline: number): Action[] {
         deadline,
         data: ethers.AbiCoder.defaultAbiCoder().encode(["uint24", "int24", "int24"], [fee, -maxTick, maxTick])
       });
-    } else {
+    } else if (type === "DEPOSIT_VAULT") {
+      out.push({
+        actionType: ACTIONS.DEPOSIT_VAULT,
+        adapter: ethers.ZeroAddress,
+        tokenA: a.vault ?? a.tokenA,
+        tokenB: a.asset ?? a.tokenB,
+        to: a.to ?? ethers.ZeroAddress,
+        amountA: BigInt(a.amount ?? a.amountA),
+        amountB: 0n,
+        deadline,
+        data: "0x"
+      });
+    } else if (type === "WITHDRAW_VAULT") {
+      out.push({
+        actionType: ACTIONS.WITHDRAW_VAULT,
+        adapter: ethers.ZeroAddress,
+        tokenA: a.vault ?? a.tokenA,
+        tokenB: ethers.ZeroAddress,
+        to: a.to ?? ethers.ZeroAddress,
+        amountA: BigInt(a.shares ?? a.amount ?? a.amountA),
+        amountB: 0n,
+        deadline,
+        data: "0x"
+      });    } else {
       throw new Error("Unsupported action descriptor: " + type);
     }
   }
@@ -164,6 +187,7 @@ function normalizeActions(input: any[], deadline: number): Action[] {
     if (a.actionType === ACTIONS.SEND || a.actionType === ACTIONS.SWAP) need(a.tokenA, a.amountA);
     else if (a.actionType === ACTIONS.ADD_LIQUIDITY) { need(a.tokenA, a.amountA); need(a.tokenB, a.amountB); }
     else if (a.actionType === ACTIONS.DEPOSIT_VAULT) need(a.tokenB, a.amountA);
+    else if (a.actionType === ACTIONS.WITHDRAW_VAULT) need(a.tokenA, a.amountA);
     if (a.actionType === ACTIONS.SWAP) produced.add(a.tokenB.toLowerCase());
   }
   const autoPulls: Action[] = [];
@@ -270,3 +294,5 @@ export async function executeBundleAtomic(signer: ethers.Signer, actions: Action
 export async function executeBundleNonAtomic(signer: ethers.Signer, actions: ActionInput[], options: Omit<ExecuteBundleOptions, "atomic"> = {}): Promise<BundleResult> {
   return executeBundle(signer, actions, { ...options, atomic: false });
 }
+
+

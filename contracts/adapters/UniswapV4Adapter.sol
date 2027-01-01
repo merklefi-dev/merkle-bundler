@@ -249,7 +249,7 @@ contract UniswapV4Adapter is ReentrancyGuard {
         if (dust1 > 0) IERC20(token1).safeTransfer(msg.sender, dust1);
 
         emit LiquidityAdded(lastMintedTokenId, liquidity, used0, used1);
-        return (liquidity, aIs0 ? used0 : used1, aIs0 ? used1 : used0);
+        return (aIs0 ? used0 : used1, aIs0 ? used1 : used0, liquidity);
     }
 
     function _decrease(uint256 tokenId, uint256 liquidity, uint256 min0, uint256 min1, uint256 deadline, address recipient) internal returns (uint256 out0, uint256 out1) {

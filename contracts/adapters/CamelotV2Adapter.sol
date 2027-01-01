@@ -95,7 +95,7 @@ contract CamelotV2Adapter is ISwapAdapter {
         uint256 dustB = IERC20(tokenB).balanceOf(address(this));
         if (dustB > 0) IERC20(tokenB).safeTransfer(msg.sender, dustB);
         emit LiquidityAdded(tokenA, tokenB, amountA, amountB, liquidity);
-        return (liquidity, amountA, amountB);
+        return (amountA, amountB, liquidity);
     }
 
     function removeLiquidity(address tokenA, address tokenB, uint256 liquidity, uint256 amountAMin, uint256 amountBMin, uint256 deadline, bytes calldata) external returns (uint256, uint256) {

@@ -214,7 +214,7 @@ contract MetricAdapter {
         if (dustB > 0) IERC20(tokenB).safeTransfer(msg.sender, dustB);
         uint256 totalShares;
         for (uint256 i = 0; i < deltas.shares.length; i++) totalShares += deltas.shares[i];
-        return (totalShares, aIs0 ? used0 : used1, aIs0 ? used1 : used0);
+        return (aIs0 ? used0 : used1, aIs0 ? used1 : used0, totalShares);
     }
 
     function removeLiquidity(address tokenA, address tokenB, uint256, uint256, uint256, uint256, bytes calldata data) external returns (uint256, uint256) {

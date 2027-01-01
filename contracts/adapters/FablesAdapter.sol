@@ -274,7 +274,7 @@ contract FablesAdapter is ReentrancyGuard, Ownable {
         address other = tokenA == weth ? tokenB : tokenA;
         uint256 dustOther = IERC20(other).balanceOf(address(this));
         if (dustOther > 0) IERC20(other).safeTransfer(msg.sender, dustOther);
-        return (liquidity, amountA, amountB);
+        return (amountA, amountB, liquidity);
     }
 
     function _decrease(address tokenA, address tokenB, uint256 tokenId, uint256 liquidity, uint256 deadline) internal returns (uint256 outA, uint256 outB) {

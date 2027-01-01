@@ -1,4 +1,4 @@
-import { configVariable, defineConfig } from "hardhat/config";
+﻿import { configVariable, defineConfig } from "hardhat/config";
 import hardhatEthers from "@nomicfoundation/hardhat-ethers";
 import hardhatMocha from "@nomicfoundation/hardhat-mocha";
 import hardhatVerify from "@nomicfoundation/hardhat-verify";
@@ -56,6 +56,11 @@ export default defineConfig({
       chainType: "l1",
       hardforkHistory: { osaka: { blockNumber: 0 } },
     },
+    8453: {
+      name: "Base",
+      chainType: "l1",
+      hardforkHistory: { cancun: { blockNumber: 0 } },
+    },
     421614: {
       name: "Arbitrum Sepolia",
       chainType: "l1",
@@ -96,6 +101,20 @@ export default defineConfig({
       hardfork: "cancun",
       forking: { url: "https://arb1.arbitrum.io/rpc" },
     },
+    baseFork: {
+      type: "edr-simulated",
+      chainType: "l1",
+      chainId: 8453,
+      hardfork: "cancun",
+      forking: { url: "https://mainnet.base.org" },
+    },
+    base: {
+      type: "http",
+      chainType: "l1",
+      url: "https://mainnet.base.org",
+      accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [],
+      chainId: 8453,
+    },
     arbitrumSepolia: {
       type: "http",
       chainType: "l1",
@@ -105,6 +124,7 @@ export default defineConfig({
     },
   },
 });
+
 
 
 

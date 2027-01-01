@@ -277,7 +277,7 @@ contract GigaAdapter {
         uint256 dust1 = IERC20(token1).balanceOf(address(this));
         if (dust1 > 0) IERC20(token1).safeTransfer(msg.sender, dust1);
         emit LiquidityAdded(tokenA, tokenB, tokenId, liquidity, fee);
-        return (tokenId, amount0, amount1);
+        return (tokenA < tokenB ? amount0 : amount1, tokenA < tokenB ? amount1 : amount0, liquidity);
     }
 
     function removeLiquidity(address tokenA, address tokenB, uint256 liquidity, uint256 minA, uint256 minB, uint256 deadline, bytes calldata data) external returns (uint256, uint256) {

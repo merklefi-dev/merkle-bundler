@@ -100,6 +100,7 @@ const SILO_LENS_ABI = [
 ];
 const AAVE_POOL_ABI = [
   "function getReservesList() view returns (address[])",
+  "function getUserAccountData(address user) view returns (uint256,uint256,uint256,uint256,uint256,uint256)",
   "function getReserveData(address asset) view returns (tuple(uint256,uint128,uint128,uint128,uint128,uint128,uint40,uint16,address,address,address,address,uint128,uint128,uint128))",
 ];
 const DEBT_ABI = [
@@ -169,8 +170,9 @@ export default function EarnPage() {
   const [positions, setPositions] = useState<LpFee[]>([]);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [claiming, setClaiming] = useState("");
-  const [lend, setLend] = useState<{ supply: string; borrow: string; collateral: string; authorized: boolean; loanBal: string; collBal: string; loanDec: number; collDec: number } | null>(null);
+  const [lend, setLend] = useState<{ supply: string; borrow: string; collateral: string; authorized: boolean; loanBal: string; collBal: string; loanDec: number; collDec: number; maxBorrow?: string } | null>(null);
   const [mkt, setMkt] = useState<{ supplyApy: string; borrowApy: string; liquidity: string; utilization: string; totalSupply: string; totalBorrow: string; price: string } | null>(null);
   const [selectedMarket, setSelectedMarket] = useState<any | null>(null);
   const [markets, setMarkets] = useState<any[]>([]);
@@ -197,7 +199,7 @@ export default function EarnPage() {
       const addr = await s.getAddress();
       setWallet(addr);
       if (tab === "lp") await load(addr);
-      else if (tab === "lending") { loadMarkets(); loadLending(addr); }
+      else if (tab === "lending") { loadMarkets(addr); loadLending(addr); }
       else loadVaults(addr);
     } catch (e: any) { setStatus(e?.shortMessage || e?.message || "Connect failed"); }
     setLoading(false);
@@ -309,14 +311,19 @@ export default function EarnPage() {
       const loan = new ethers.Contract(MARKET.loanToken, TOKEN_ABI, rpc);
       const coll = new ethers.Contract(MARKET.collateralToken, TOKEN_ABI, rpc);
       const id: string = await adapter.marketId([MARKET.loanToken, MARKET.collateralToken, MARKET.oracle, MARKET.irm, MARKET.lltv]);
-      const [pos, mkt, authorized, loanDec, collDec, loanBal, collBal] = await Promise.all([
+      const oracle = new ethers.Contract(MARKET.oracle, ["function price() view returns (uint256)"], rpc);
+      const [pos, mkt, authorized, loanDec, collDec, loanBal, collBal, oraclePrice] = await Promise.all([
         morpho.position(id, addr), morpho.market(id), morpho.isAuthorized(addr, MORPHO_ADAPTER),
-        loan.decimals(), coll.decimals(), loan.balanceOf(addr), coll.balanceOf(addr),
+        loan.decimals(), coll.decimals(), loan.balanceOf(addr), coll.balanceOf(addr), oracle.price(),
       ]);
       const supplyAssets = BigInt(mkt[1].toString()) > BigInt(0) ? (BigInt(pos[0].toString()) * BigInt(mkt[0].toString())) / BigInt(mkt[1].toString()) : BigInt(0);
       const borrowAssets = BigInt(mkt[3].toString()) > BigInt(0) ? (BigInt(pos[1].toString()) * BigInt(mkt[2].toString())) / BigInt(mkt[3].toString()) : BigInt(0);
       const fmt = (raw: bigint, dec: number) => Number(ethers.formatUnits(raw, dec)).toLocaleString("en-US", { maximumFractionDigits: 6 });
+      const collRaw = BigInt(pos[2].toString());
+      const maxBorrowRaw = (collRaw * BigInt(oraclePrice.toString()) / (10n ** 36n)) * BigInt(MARKET.lltv.toString()) / (10n ** 18n);
+      const availBorrowRaw = maxBorrowRaw > borrowAssets ? maxBorrowRaw - borrowAssets : 0n;
       const morphoPos = {
+        maxBorrow: fmt(availBorrowRaw, Number(loanDec)),
         supply: fmt(supplyAssets, Number(loanDec)), borrow: fmt(borrowAssets, Number(loanDec)),
         collateral: fmt(BigInt(pos[2].toString()), Number(collDec)), authorized,
         loanBal: fmt(BigInt(loanBal.toString()), Number(loanDec)), collBal: fmt(BigInt(collBal.toString()), Number(collDec)),
@@ -335,7 +342,9 @@ export default function EarnPage() {
           t(aUsdc).balanceOf(addr), t(varDebt).balanceOf(addr), t(aWeth).balanceOf(addr),
           t(loanAsset).balanceOf(addr), t(collAsset).balanceOf(addr),
         ]);
+        const acct = await pool.getUserAccountData(addr).catch(() => null);
         const ap = {
+          maxBorrow: acct ? fmt(BigInt(acct[2].toString()) * 100n, loanDecA) : "0",
           supply: fmt(BigInt(sup.toString()), loanDecA), borrow: fmt(BigInt(bor.toString()), loanDecA),
           collateral: fmt(BigInt(col.toString()), collDecA), authorized: true,
           loanBal: fmt(BigInt(lb.toString()), loanDecA), collBal: fmt(BigInt(cb.toString()), collDecA),
@@ -381,7 +390,8 @@ export default function EarnPage() {
       });
     } catch (e) { console.error("loadMarketStats", e); }
   }
-  async function loadMarkets() {
+  async function loadMarkets(who?: string) {
+    setScanning(true);
     try {
       const query = "{ markets(first: 100, orderBy: SupplyAssetsUsd, orderDirection: Desc, where: { chainId_in: [42161] }) { items { marketId loanAsset { symbol } collateralAsset { symbol } lltv state { supplyApy borrowApy utilization liquidityAssetsUsd } } } }";
       const res = await fetch("https://api.morpho.org/graphql", {
@@ -410,7 +420,7 @@ export default function EarnPage() {
           liqUsd: m.state.liquidityAssetsUsd,
         }));
       try { if (AAVE_ADAPTER !== ZERO) {
-        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
         const pool = new ethers.Contract(MAINNET_AAVE_POOL, AAVE_POOL_ABI, rpc);
         const reserves: string[] = await pool.getReservesList();
         const ray = (r: any) => Number(r.toString()) / 1e25;
@@ -445,7 +455,7 @@ export default function EarnPage() {
         rows.push(...aaveRows.filter((r: any) => r.supplyApyNum > 0 || r.borrowApyNum > 0));
       } } catch (e) { console.warn("aave rows", e); }
       try {
-        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
         const apy = (r: any) => (Math.exp(Number(r.toString()) / 1e18 * 31536000) - 1) * 100;
         const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
         const compoundRows = await Promise.all(MAINNET_COMETS.map(async ({ name, comet }) => {
@@ -484,7 +494,7 @@ export default function EarnPage() {
         rows.push(...compoundRows);
       } catch (e) { console.warn("compound rows", e); }
       try {
-        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
         const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
         const resolver = new ethers.Contract(FLUID_RESOLVER, FLUID_ABI, rpc);
         const fTokens: string[] = await resolver.getAllFTokens();
@@ -507,7 +517,7 @@ export default function EarnPage() {
         rows.push(...fluidRows.filter(Boolean));
       } catch (e) { console.warn("fluid rows", e); }
       try {
-        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
         const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
         const eulerRows = await Promise.all(EULER_VAULTS.map(async (vault) => {
           const v = new ethers.Contract(vault, EULER_ABI, rpc);
@@ -532,7 +542,7 @@ export default function EarnPage() {
         rows.push(...eulerRows);
       } catch (e) { console.warn("euler rows", e); }
       try {
-        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
         const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
         const lens = new ethers.Contract(SILO_LENS, SILO_LENS_ABI, rpc);
         const siloRows: any[] = [];
@@ -570,11 +580,64 @@ export default function EarnPage() {
         }));
         rows.push(...siloRows);
       } catch (e) { console.warn("silo rows", e); }
+      const owner = who || wallet;
+      if (owner) {
+        try {
+          const rpc3 = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
+          const fmtN = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: n < 1 ? 6 : 2 });
+          await Promise.all(rows.map(async (row: any) => {
+            try {
+              if (row.protocol === "Euler" || row.protocol === "Fluid") {
+                const v = new ethers.Contract(row.id.split("-")[1], [
+                  "function balanceOf(address) view returns (uint256)",
+                  "function convertToAssets(uint256) view returns (uint256)",
+                  "function decimals() view returns (uint8)",
+                ], rpc3);
+                const shares = await v.balanceOf(owner);
+                if (shares === 0n) return;
+                const [assets, dec] = await Promise.all([v.convertToAssets(shares), v.decimals()]);
+                row.position = "Lent " + fmtN(Number(ethers.formatUnits(assets, dec))) + " " + row.loan;
+              } else if (row.protocol === "Compound") {
+                const c = new ethers.Contract(row.id.split("-")[1], [
+                  "function balanceOf(address) view returns (uint256)",
+                  "function borrowBalanceOf(address) view returns (uint256)",
+                  "function decimals() view returns (uint8)",
+                ], rpc3);
+                const [sup, bor, dec] = await Promise.all([c.balanceOf(owner), c.borrowBalanceOf(owner), c.decimals()]);
+                const parts = [];
+                if (sup > 0n) parts.push("Lent " + fmtN(Number(ethers.formatUnits(sup, dec))) + " " + row.loan);
+                if (bor > 0n) parts.push("Borrowed " + fmtN(Number(ethers.formatUnits(bor, dec))) + " " + row.loan);
+                if (parts.length) row.position = parts.join(" - ");
+              }
+            } catch {}
+          }));
+          const q = "{ userByAddress(address: \"" + owner + "\", chainId: 42161) { marketPositions { market { marketId loanAsset { symbol decimals } collateralAsset { symbol decimals } } state { supplyAssets borrowAssets collateral } } } }";
+          const res = await fetch("https://api.morpho.org/graphql", {
+            method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ query: q }),
+          });
+          const json = await res.json();
+          for (const p of json.data?.userByAddress?.marketPositions || []) {
+            const row = rows.find((r: any) => r.id === p.market.marketId);
+            if (!row || row.actionable) continue;
+            const parts = [];
+            const sup = Number(ethers.formatUnits(p.state.supplyAssets, p.market.loanAsset.decimals));
+            const bor = Number(ethers.formatUnits(p.state.borrowAssets, p.market.loanAsset.decimals));
+            const col = p.market.collateralAsset ? Number(ethers.formatUnits(p.state.collateral, p.market.collateralAsset.decimals)) : 0;
+            if (sup > 0) parts.push("Lent " + fmtN(sup) + " " + row.loan);
+            if (col > 0) parts.push("Collateral " + fmtN(col) + " " + row.collSymbol);
+            if (bor > 0) parts.push("Borrowed " + fmtN(bor) + " " + row.loan);
+            if (parts.length) row.position = parts.join(" - ");
+          }
+        } catch (e) { console.warn("lending positions", e); }
+      }
       rows.sort((a: any, b: any) => b.supplyApyNum - a.supplyApyNum);
       setMarkets(rows);
     } catch (e) { console.warn("loadMarkets", e); }
+    setScanning(false);
   }
   async function loadVaults(who?: string) {
+    setScanning(true);
     try {
       const query = "{ vaults(first: 100, orderBy: TotalAssetsUsd, orderDirection: Desc, where: { chainId_in: [42161] }) { items { address name listed asset { symbol decimals address } state { apy netApy totalAssetsUsd } } } }";
       const res = await fetch("https://api.morpho.org/graphql", {
@@ -617,7 +680,7 @@ export default function EarnPage() {
         }
       } catch (e) { console.warn("morpho v2 vaults", e); }
       try {
-        const rpc = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
         const EARN = "0xe4783824593a50Bfe9dc873204CEc171ebC62dE0";
         const earn = new ethers.Contract(EARN, [
           "function withdrawQueueLength() view returns (uint256)",
@@ -659,7 +722,7 @@ export default function EarnPage() {
       const owner = who || wallet;
       if (owner) {
         try {
-          const rpc2 = new ethers.JsonRpcProvider("https://arbitrum-one-rpc.publicnode.com", 42161, { staticNetwork: true, batchMaxCount: 50 });
+          const rpc2 = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
           await Promise.all(rows.map(async (row: any) => {
             try {
               const v = new ethers.Contract(row.id, [
@@ -678,6 +741,7 @@ export default function EarnPage() {
       rows.sort((a: any, b: any) => b.tvlUsd - a.tvlUsd);
       setVaults(rows);
     } catch (e) { console.error("loadVaults", e); }
+    setScanning(false);
   }
   useEffect(() => {
     if (tab === "lending") { loadMarkets(); if (wallet) loadLending(wallet); }
@@ -774,7 +838,7 @@ export default function EarnPage() {
           ) : (
             <div style={{ marginTop: 24, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <span style={{ fontSize: 13, fontWeight: 700, padding: "10px 16px", borderRadius: 999, background: "rgba(var(--accent-rgb),0.12)", color: "var(--accent)" }}>{wallet.slice(0, 6)}...{wallet.slice(-4)}</span>
-              <button onClick={() => { setStatus(""); if (tab === "lp") load(wallet); else if (tab === "lending") loadMarkets(); else loadVaults(); }} disabled={loading} style={BTN_OUTLINE}>{loading ? "Scanning..." : "Refresh"}</button>
+              <button onClick={() => { setStatus(""); if (tab === "lp") load(wallet); else if (tab === "lending") { loadMarkets(); if (wallet) loadLending(wallet, selectedMarket?.protocol, selectedMarket); } else loadVaults(); }} disabled={loading || scanning} style={BTN_OUTLINE}>{loading || scanning ? "Scanning..." : "Refresh"}</button>
             </div>
           )}
 
@@ -823,7 +887,7 @@ export default function EarnPage() {
                   <span style={{ whiteSpace: "nowrap" }}>{row.liquidity || "..."}</span>
                   <span>{row.utilization || "..."}</span>
                   <span style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.5 }}>
-                    {!row.actionable ? "-" : !wallet ? "Connect wallet" : (() => {
+                    {!row.actionable ? (row.position || "-") : !wallet ? "Connect wallet" : (() => {
                         const pos = row.protocol === "Aave" ? aavePos : lend;
                         if (!pos) return "...";
                         return (pos.supply !== "0" || pos.collateral !== "0" || pos.borrow !== "0")
@@ -898,17 +962,18 @@ export default function EarnPage() {
                     </div>
                     <div style={{ marginTop: 18, fontSize: 13, color: "var(--muted)" }}>
                       {borrowMode === "supplyCollateral" && <>Wallet balance: <b style={{ color: "var(--text)" }}>{lend.collBal} {selectedMarket.collSymbol}</b></>}
-                      {borrowMode === "borrow" && <>Collateral: <b style={{ color: "var(--text)" }}>{lend.collateral} {selectedMarket.collSymbol}</b> - Borrowed: <b style={{ color: "var(--text)" }}>{lend.borrow} {selectedMarket.loan}</b></>}
+                      {borrowMode === "borrow" && <>Collateral: <b style={{ color: "var(--text)" }}>{lend.collateral} {selectedMarket.collSymbol}</b> - Borrowed: <b style={{ color: "var(--text)" }}>{lend.borrow} {selectedMarket.loan}</b> - Max borrow: <b style={{ color: "var(--text)" }}>{lend.maxBorrow || "0"} {selectedMarket.loan}</b></>}
                       {borrowMode === "repay" && <>Borrowed: <b style={{ color: "var(--text)" }}>{lend.borrow} {selectedMarket.loan}</b> - Wallet: <b style={{ color: "var(--text)" }}>{lend.loanBal} {selectedMarket.loan}</b></>}
                       {borrowMode === "withdrawCollateral" && <>Collateral: <b style={{ color: "var(--text)" }}>{lend.collateral} {selectedMarket.collSymbol}</b></>}
                     </div>
                     <div style={{ marginTop: 10, display: "flex", gap: 10 }}>
                       <input value={amounts[borrowMode] || ""} onChange={(e) => setAmounts((prev) => ({ ...prev, [borrowMode]: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder={borrowMode === "supplyCollateral" || borrowMode === "withdrawCollateral" ? "0.0 " + selectedMarket.collSymbol : "0.0 " + selectedMarket.loan} style={{ ...INPUT, flex: 1, padding: "13px 15px", fontSize: 15, borderRadius: 14 }} />
-                      {borrowMode !== "borrow" && (
-                        <button onClick={() => setAmounts((prev) => ({ ...prev, [borrowMode]: (borrowMode === "supplyCollateral" ? lend.collBal : borrowMode === "repay" ? lend.borrow : lend.collateral).replace(/,/g, "") }))} style={{ ...BTN_OUTLINE, padding: "0 18px", fontSize: 13 }}>MAX</button>
-                      )}
+                      <button onClick={() => setAmounts((prev) => ({ ...prev, [borrowMode]: (borrowMode === "supplyCollateral" ? lend.collBal : borrowMode === "borrow" ? (lend.maxBorrow || "0") : borrowMode === "repay" ? lend.borrow : lend.collateral).replace(/,/g, "") }))} style={{ ...BTN_OUTLINE, padding: "0 18px", fontSize: 13 }}>MAX</button>
                     </div>
-                    <button onClick={() => doLend(borrowMode)} disabled={!!busy} style={{ ...BTN_PRIMARY, width: "100%", marginTop: 14, padding: "14px 0", fontSize: 15, opacity: busy ? 0.5 : 1 }}>
+                    {borrowMode === "borrow" && Number(amounts.borrow || 0) > Number((lend.maxBorrow || "0").replace(/,/g, "")) && (
+                      <div style={{ marginTop: 10, fontSize: 13, color: "#FF6B6B" }}>Amount exceeds max borrow at {selectedMarket.lltv} LLTV.</div>
+                    )}
+                    <button onClick={() => doLend(borrowMode)} disabled={!!busy || (borrowMode === "borrow" && Number(amounts.borrow || 0) > Number((lend.maxBorrow || "0").replace(/,/g, "")))} style={{ ...BTN_PRIMARY, width: "100%", marginTop: 14, padding: "14px 0", fontSize: 15, opacity: busy ? 0.5 : 1 }}>
                       {busy === borrowMode ? "Working..." : borrowMode === "supplyCollateral" ? "Supply Collateral" : borrowMode === "borrow" ? "Borrow " + selectedMarket.loan : borrowMode === "repay" ? "Repay " + selectedMarket.loan : "Withdraw Collateral"}
                     </button>
                   </div>

@@ -160,6 +160,8 @@ contract CurveAdapter {
         if (count == 2) {
             (ok, ) = pool.call(abi.encodeWithSignature("add_liquidity(uint256[2],uint256)", [amounts[0], amounts[1]], 0));
             if (!ok) (ok, ) = pool.call(abi.encodeWithSignature("add_liquidity(uint256[2],uint256,address)", [amounts[0], amounts[1]], 0, address(this)));
+            if (!ok) (ok, ) = pool.call(abi.encodeWithSignature("add_liquidity(uint256[],uint256)", amounts, 0));
+            if (!ok) (ok, ) = pool.call(abi.encodeWithSignature("add_liquidity(uint256[],uint256,address)", amounts, 0, address(this)));
         } else if (count == 3) {
             (ok, ) = pool.call(abi.encodeWithSignature("add_liquidity(uint256[3],uint256)", [amounts[0], amounts[1], amounts[2]], 0));
             if (!ok) (ok, ) = pool.call(abi.encodeWithSignature("add_liquidity(uint256[3],uint256,address)", [amounts[0], amounts[1], amounts[2]], 0, address(this)));
@@ -179,7 +181,7 @@ contract CurveAdapter {
         uint256 dustB = IERC20(tokenB).balanceOf(address(this));
         if (dustB > 0) IERC20(tokenB).safeTransfer(msg.sender, dustB);
         emit LiquidityAdded(pool, amountA, amountB, liquidity);
-        return (liquidity, amountA, amountB);
+        return (amountA, amountB, liquidity);
     }
 
     function removeLiquidity(address tokenA, address tokenB, uint256 liquidity, uint256 amountAMin, uint256 amountBMin, uint256, bytes calldata data) external returns (uint256, uint256) {
@@ -193,6 +195,8 @@ contract CurveAdapter {
         if (count == 2) {
             (ok, ) = pool.call(abi.encodeWithSignature("remove_liquidity(uint256,uint256[2])", liquidity, [mins[0], mins[1]]));
             if (!ok) (ok, ) = pool.call(abi.encodeWithSignature("remove_liquidity(uint256,uint256[2],address)", liquidity, [mins[0], mins[1]], address(this)));
+            if (!ok) (ok, ) = pool.call(abi.encodeWithSignature("remove_liquidity(uint256,uint256[])", liquidity, mins));
+            if (!ok) (ok, ) = pool.call(abi.encodeWithSignature("remove_liquidity(uint256,uint256[],address)", liquidity, mins, address(this)));
         } else if (count == 3) {
             (ok, ) = pool.call(abi.encodeWithSignature("remove_liquidity(uint256,uint256[3])", liquidity, [mins[0], mins[1], mins[2]]));
             if (!ok) (ok, ) = pool.call(abi.encodeWithSignature("remove_liquidity(uint256,uint256[3],address)", liquidity, [mins[0], mins[1], mins[2]], address(this)));

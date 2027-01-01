@@ -59,6 +59,23 @@ export const ADAPTERS_BY_CHAIN: Record<number, Record<DexName, string>> = {
     Fluid: ZERO_ADDRESS,
     Curve: ZERO_ADDRESS,
   },
+  8453: {
+    UniswapV3: ZERO_ADDRESS,
+    CamelotV3: ZERO_ADDRESS,
+    CamelotV2: ZERO_ADDRESS,
+    PancakeV3: ZERO_ADDRESS,
+    SushiV3: ZERO_ADDRESS,
+    UniswapV4: ZERO_ADDRESS,
+    Aero: ZERO_ADDRESS,
+    Ramses: ZERO_ADDRESS,
+    Metric: ZERO_ADDRESS,
+    Giga: ZERO_ADDRESS,
+    Alandale: ZERO_ADDRESS,
+    Fables: ZERO_ADDRESS,
+    Up: ZERO_ADDRESS,
+    Fluid: ZERO_ADDRESS,
+    Curve: ZERO_ADDRESS,
+  },
   42161: {
     UniswapV3: ZERO_ADDRESS,
     CamelotV3: ZERO_ADDRESS,
@@ -91,6 +108,7 @@ export const RPC_BY_CHAIN: Record<number, string> = {
   42161: "https://arb1.arbitrum.io/rpc",
   46630: "https://robinhood-sepolia-rpc.publicnode.com",
   4663: "https://rpc.mainnet.chain.robinhood.com",
+  8453: "https://mainnet.base.org",
   84532: "https://sepolia.base.org",
 };
 
@@ -131,5 +149,100 @@ export const CONTRACTS_BY_CHAIN: Record<number, { bundler: string; paymaster: st
     usdcDecimals: 6,
     oracle: "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D",
   },
+  8453: { bundler: ZERO_ADDRESS, paymaster: ZERO_ADDRESS, tokenFactory: ZERO_ADDRESS, weth: "0x4200000000000000000000000000000000000006", usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", usdcDecimals: 6, oracle: ZERO_ADDRESS },
   84532: { bundler: "0xd464030586a86613e90f0E33cB712ec5e24aFBc5", paymaster: "0xD37089544099CE54AF6Eac85703E520Ebb993F91", tokenFactory: "0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D", weth: "0x4200000000000000000000000000000000000006", usdc: "0xC464da097ce7C713672D565594AB68E8C3b476BD", usdcDecimals: 6, oracle: "0x9c148df92bCa160d12849cDb6EEC81657589C023" },
+};
+export const VENUES_BY_CHAIN: Record<number, Record<string, string>> = {
+  42161: {
+    weth: "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+    usdc: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    usdt: "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
+    uniswapV3Factory: "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+    uniswapV3PositionManager: "0xC36442b4a4522E871399CD717aBDD847Ab11FE88",
+    uniswapV3Router: "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+    pancakeFactory: "0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865",
+    pancakePositionManager: "0x46A15B0b27311cedF172AB29E4f4766fbE7F4364",
+    pancakeRouter: "0x32226588378236Fd0c7c4053999F88aC0e5cAc77",
+    sushiFactory: "0x1af415a1EbA07a4986a52B6f2e7dE7003D82231e",
+    sushiPositionManager: "0xf0cbce1942a68beb3d1b73f0dd86c8dcc363ef49",
+    camelotV3Factory: "0x1a3c9B1d2F0529D97f2afC5136Cc23e58f1FD35B",
+    camelotV3PositionManager: "0x00c7f3082833e796A5b3e4Bd59f6642FF44DCD15",
+    camelotV2Factory: "0x6EcCab422D763aC031210895C81787E87B43A652",
+    camelotV2Router: "0xc873fEcbd354f5A56E00E710B90EF4201db2448d",
+    uniswapV4PoolManager: "0x360e68faccca8ca495c1b759fd9eee466db9fb32",
+    uniswapV4StateView: "0x76fd297e2d437cd7f76d50f01afe6160f86e9990",
+    uniswapV4PositionManager: "0xd88F38F930b7952f2DB2432Cb002E7abbF3dD869",
+    fluidFactory: "0x91716c4eda1fb55e84bf8b4c7085f84285c19085",
+    fluidPoolUsdcUsdt: "0x3c0441b42195f4ad6aa9a0978e06096ea616cda7",
+    curveMetaRegistry: "0x13526206545e2DC7CcfBaF28dC88F440ce7AD3e0",
+    curvePoolUsdcUsdt: "0x49b720f1aab26260beaec93a7beb5bf2925b2a8f",
+  },
+  4663: {
+    weth: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+    usdg: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+    uniswapV3Factory: "0x1f7d7550B1b028f7571E69A784071F0205FD2EfA",
+    uniswapV3PositionManager: "0x73991a25c818bf1f1128deaab1492d45638de0d3",
+    uniswapV3Router: "0xCaf681a66D020601342297493863E78C959E5cb2",
+    aeroFactory: "0xc63d7338c178e805c544b8f897066bd3bbcbe136",
+    aeroPositionManager: "0x4857DB576eE0e45F10525eC59527BfD10beeC60b",
+    ramsesFactory: "0xe0c4ceb92d08ca985bb70fe0a22feb121a9854a8",
+    metricFactory: "0xfbE0C77E5Ac02bAd241fd430307478Eb91A8A92B",
+    metricRouter: "0x3A2fAa92eeC77A0Cc435760A710D7cE13F000D7c",
+    metricPoolWethUsdg: "0x702fa9B2Fe92dcA514857F99b904CC1c6e2F698A",
+    gigaFactory: "0xEce6eCd61177336ea6Fb9b17937AC439D85EE20B",
+    gigaPositionManager: "0xA79F5775b0B49E51202c48DDF03F380FaA96f641",
+    gigaRouter: "0x57a148316B58C6a20d748a8581Cd416ed7dBE82D",
+    alandaleFactory: "0x16494A80E08Bcb9285D87b67149d7b01774D82F8",
+    fablesPoolManager: "0x8366a39CC670B4001A1121B8F6A443A643e40951",
+    fablesStateView: "0xf3334192d15450cdd385c8b70e03f9a6bd9e673b",
+    fablesPositionManager: "0x58daec3116aae6d93017baaea7749052e8a04fa7",
+    fablesPoolWethUsdg: "0x06a889870C8f83640D6816319f72e2aA579b6080",
+    upFactory: "0x1ac9db4a2608ba45d6127b1737949b51bb54b7f3",
+    upPositionManager: "0x07F44c47743A2f36414A82b9F558ECFCf0EEdCEf",
+  },
+  8453: {
+    weth: "0x4200000000000000000000000000000000000006",
+    usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    usdt: "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2",
+    uniswapV3Factory: "0x33128a8fC17869897dcE68Ed026d694621f6FDfD",
+    uniswapV3Quoter: "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a",
+    uniswapV3Router: "0x2626664c2603336E57B271c5c0b26F421741e481",
+    uniswapV4PoolManager: "0x498581fF718922c3f8e6A244956aF099B2652b2B",
+    uniswapV4Quoter: "0xE1A6C5803e3c44368b171BD680c7D32dfc92CA47",
+    uniswapV4StateView: "0xa3c0c9b65bad0b08107aa264b0f3db444b867a71",
+    aeroFactory: "0x5e7BB104d84c7CB9B682AaC2F3d509f5F406809A",
+    aeroFactoryGaugesV3: "0xf8f2eB4940CFE7d13603DDDD87f123820Fc061Ef",
+    aeroQuoter: "0x86D33DCbEC9c75897c6Ce521f33CF84009c4272e",
+    aeroRouter: "0x33a47A122De0B5c429Ba79E6d17965B0e841c60e",
+    pancakeFactory: "0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865",
+    pancakeQuoter: "0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997",
+    aavePool: "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
+    morpho: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+    uniswapV3PositionManager: "0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1",
+    uniswapV4PositionManager: "0x7C5f5A4bBd8fD63184577525326123B519429bDc",
+    aeroPositionManager: "0x827922686190790b37229fd06084350E74485b72",
+    pancakePositionManager: "0x46A15B0b27311cedF172AB29E4f4766fbE7F4364",
+  },
+};
+
+export interface VaultVenue {
+  name: string;
+  symbol: string;
+  vault: string;
+  asset: string;
+  assetSymbol: string;
+  curator: string;
+}
+
+export const VAULTS_BY_CHAIN: Record<number, VaultVenue[]> = {
+  8453: [
+    { name: "Steakhouse High Yield USDC", symbol: "sirloinUSDC", vault: "0xbeeff2490FEffa212faC2f6553682C219E6a8845", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", assetSymbol: "USDC", curator: "Steakhouse" },
+    { name: "Gauntlet USDC Prime", symbol: "gtUSDCp", vault: "0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", assetSymbol: "USDC", curator: "Gauntlet" },
+    { name: "Steakhouse USDC", symbol: "steakUSDC", vault: "0xbeeF010f9cb27031ad51e3333f9aF9C6B1228183", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", assetSymbol: "USDC", curator: "Steakhouse" },
+    { name: "Steakhouse Prime USDC", symbol: "steakUSDC", vault: "0xBEEFE94c8aD530842bfE7d8B397938fFc1cb83b2", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", assetSymbol: "USDC", curator: "Steakhouse" },
+    { name: "Moonwell Flagship USDC", symbol: "mwUSDC", vault: "0xc1256Ae5FF1cf2719D4937adb3bbCCab2E00A2Ca", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", assetSymbol: "USDC", curator: "Moonwell" },
+    { name: "Gauntlet USDC Core", symbol: "gtUSDCc", vault: "0xc0c5689e6f4D256E861F65465b691aeEcC0dEb12", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", assetSymbol: "USDC", curator: "Gauntlet" },
+    { name: "Gauntlet WETH Core", symbol: "gtWETHc", vault: "0x6b13c060F13Af1fdB319F52315BbbF3fb1D88844", asset: "0x4200000000000000000000000000000000000006", assetSymbol: "WETH", curator: "Gauntlet" },
+    { name: "Steakhouse ETH", symbol: "steakETH", vault: "0xbEEf050a7485865A7a8d8Ca0CC5f7536b7a3443e", asset: "0x4200000000000000000000000000000000000006", assetSymbol: "WETH", curator: "Steakhouse" },
+  ],
 };

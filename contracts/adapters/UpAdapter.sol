@@ -7,7 +7,7 @@ import "@openzeppelin/contracts/utils/math/Math.sol";
 
 interface IAeroFactory {
     function getPool(address tokenA, address tokenB, int24 tickSpacing) external view returns (address pool);
-    function createPool(address tokenA, address tokenB, int24 tickSpacing) external returns (address pool);
+    function createPool(address tokenA, address tokenB, int24 tickSpacing, uint160 sqrtPriceX96) external returns (address pool);
 }
 
 interface IAeroPositionManager {
@@ -196,8 +196,7 @@ contract UpAdapter {
         if (sqrtPriceX96 == 0) revert ZeroAmount();
         pool = IAeroFactory(factory).getPool(tokenA, tokenB, tickSpacing);
         if (pool == address(0)) {
-            pool = IAeroFactory(factory).createPool(tokenA, tokenB, tickSpacing);
-            IAeroPool(pool).initialize(sqrtPriceX96);
+            pool = IAeroFactory(factory).createPool(tokenA, tokenB, tickSpacing, sqrtPriceX96);
             emit PoolCreated(tokenA, tokenB, pool, tickSpacing);
         }
         return pool;
@@ -228,7 +227,7 @@ contract UpAdapter {
         uint256 dust1 = IERC20(token1).balanceOf(address(this));
         if (dust1 > 0) IERC20(token1).safeTransfer(msg.sender, dust1);
         emit LiquidityAdded(tokenA, tokenB, tokenId, liquidity, tickSpacing);
-        return (tokenId, amount0, amount1);
+        return (tokenA < tokenB ? amount0 : amount1, tokenA < tokenB ? amount1 : amount0, liquidity);
     }
 
     function removeLiquidity(address tokenA, address tokenB, uint256 liquidity, uint256 minA, uint256 minB, uint256 deadline, bytes calldata data) external returns (uint256, uint256) {

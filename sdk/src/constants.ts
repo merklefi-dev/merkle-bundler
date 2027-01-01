@@ -187,6 +187,7 @@ export const VENUES_BY_CHAIN: Record<number, Record<string, string>> = {
   4663: {
     weth: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
     usdg: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+    morpho: "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010",
     uniswapV3Factory: "0x1f7d7550B1b028f7571E69A784071F0205FD2EfA",
     uniswapV3PositionManager: "0x73991a25c818bf1f1128deaab1492d45638de0d3",
     uniswapV3Router: "0xCaf681a66D020601342297493863E78C959E5cb2",
@@ -242,6 +243,9 @@ export interface VaultVenue {
 }
 
 export const VAULTS_BY_CHAIN: Record<number, VaultVenue[]> = {
+  4663: [
+    { name: "Steakhouse USDG", symbol: "steakUSDG", vault: "0xBeEff033F34C046626B8D0A041844C5d1A5409dd", asset: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", assetSymbol: "USDG", curator: "Steakhouse" },
+  ],
   42161: [
     { name: "Steakhouse High Yield USDC", symbol: "bbqUSDC", vault: "0x5c0C306Aaa9F877de636f4d5822cA9F2E81563BA", asset: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", assetSymbol: "USDC", curator: "Steakhouse" },
     { name: "Gauntlet USDC Prime", symbol: "gtUSDCp", vault: "0x7c574174DA4b2be3f705c6244B4BfA0815a8B3Ed", asset: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", assetSymbol: "USDC", curator: "Gauntlet" },

@@ -176,6 +176,13 @@ export const VENUES_BY_CHAIN: Record<number, Record<string, string>> = {
     fluidPoolUsdcUsdt: "0x3c0441b42195f4ad6aa9a0978e06096ea616cda7",
     curveMetaRegistry: "0x13526206545e2DC7CcfBaF28dC88F440ce7AD3e0",
     curvePoolUsdcUsdt: "0x49b720f1aab26260beaec93a7beb5bf2925b2a8f",
+    aavePool: "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+    aaveAWeth: "0xe50fA9b3c56FfB159cB0FCA61F5c9D750e8128c8",
+    aaveAUsdc: "0x724dc807b04555b71ed48a6896b6F41593b8C637",
+    morpho: "0x6c247b1F6182318877311737BaC0844bAa518F5e",
+    morphoMarketUsdcWeth: "0xca83d02be579485cc10945c9597a6141e772f1cf0e0aa28d09a327b6cbd8642c",
+    morphoOracleWethUsdc: "0x282FEB10549fde52bD61A6979424Ddf18A4971A2",
+    morphoIrm: "0x66F30587FB8D4206918deb78ecA7d5eBbafD06DA",
   },
   4663: {
     weth: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",

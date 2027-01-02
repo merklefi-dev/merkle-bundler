@@ -214,7 +214,7 @@ export const VENUES_BY_CHAIN: Record<number, Record<string, string>> = {
     usdt: "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2",
     uniswapV3Factory: "0x33128a8fC17869897dcE68Ed026d694621f6FDfD",
     uniswapV3Quoter: "0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a",
-    uniswapV3Router: "0x2626664c2603336E57B271c5c0b26F421741e481",
+    uniswapV3Router: "0x2626664c2603336e57b271c5c0b26f421741e481",
     uniswapV4PoolManager: "0x498581fF718922c3f8e6A244956aF099B2652b2B",
     uniswapV4Quoter: "0xE1A6C5803e3c44368b171BD680c7D32dfc92CA47",
     uniswapV4StateView: "0xa3c0c9b65bad0b08107aa264b0f3db444b867a71",

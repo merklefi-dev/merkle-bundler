@@ -41,3 +41,6 @@ recipients.txt
 scripts/oneoff/
 
 
+
+!sdk/dist/
+!sdk/dist/**

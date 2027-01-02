@@ -32,10 +32,10 @@ const SLIPPAGE_OPTIONS = ["0.1", "0.3", "0.5", "1"];
 
 const ADAPTERS = {
   UniswapV3: CONTRACTS.uniAdapter,
-  CamelotV3: "0x01b5a1cD1c95a7A0c1A23d69F8d28Cb6262635A9",
-  CamelotV2: "0xDAB6e916d56A1E10AC00F5b49bDABc127993fc86",
-  PancakeV3: "0xf8f2aBE70F1358f5A4a43559696599c1B9267806",
-  SushiV3: "0x16672cAA148BAf917c8ccF2A403A18049CF87193",
+  CamelotV3: CHAIN_ID === 421614 ? "0x01b5a1cD1c95a7A0c1A23d69F8d28Cb6262635A9" : ZERO_ADDRESS,
+  CamelotV2: CHAIN_ID === 421614 ? "0xDAB6e916d56A1E10AC00F5b49bDABc127993fc86" : ZERO_ADDRESS,
+  PancakeV3: CHAIN_ID === 421614 ? "0xf8f2aBE70F1358f5A4a43559696599c1B9267806" : ZERO_ADDRESS,
+  SushiV3: CHAIN_ID === 421614 ? "0x16672cAA148BAf917c8ccF2A403A18049CF87193" : ZERO_ADDRESS,
   UniswapV4: ZERO_ADDRESS,
   Fluid: ZERO_ADDRESS,
   Curve: ZERO_ADDRESS,
@@ -1866,11 +1866,12 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                     {DEX_OPTIONS.filter((d) => d.key !== "AUTO").map((d) => {
                       const r = (routeQuotes[action.id] || []).find((x) => x.dex === d.key);
                       const active = action.dex === d.key;
+                      const unavailable = ADAPTERS[d.key as DexKey] === ZERO_ADDRESS;
                       return (
-                        <button type="button" key={d.label} disabled={!!d.mainnet && CHAIN_ID !== 42161} onClick={() => { updateAction(action.id, { dex: d.key as DexKey, fee: r ? String(r.fee) : action.fee }); setManualOpen((o) => ({ ...o, [action.id]: false })); }} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", padding: "10px 12px", border: "none", borderBottom: "1px solid var(--border)", boxShadow: active ? "inset 4px 0 0 var(--accent)" : "none", background: active ? "rgba(var(--accent-rgb),0.12)" : "transparent", cursor: "pointer", fontFamily: FONT }}>
-                          <span style={{ fontSize: 13, fontWeight: active ? 800 : 600, color: active ? "var(--accent)" : "var(--text)" }}>{active ? "Selected - " : ""}{d.label}{r && r.fee > 0 ? ` fee ${r.fee}` : ""}</span>
+                        <button type="button" key={d.label} disabled={unavailable} onClick={() => { updateAction(action.id, { dex: d.key as DexKey, fee: r ? String(r.fee) : action.fee }); setManualOpen((o) => ({ ...o, [action.id]: false })); }} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", padding: "10px 12px", border: "none", borderBottom: "1px solid var(--border)", boxShadow: active ? "inset 4px 0 0 var(--accent)" : "none", background: active ? "rgba(var(--accent-rgb),0.12)" : "transparent", cursor: unavailable ? "not-allowed" : "pointer", opacity: unavailable ? 0.45 : 1, fontFamily: FONT }}>
+                          <span style={{ fontSize: 13, fontWeight: active ? 800 : 600, color: unavailable ? "var(--muted)" : active ? "var(--accent)" : "var(--text)" }}>{active ? "Selected - " : ""}{d.label}{r && r.fee > 0 ? ` fee ${r.fee}` : ""}</span>
                           <span style={{ fontSize: 13, textAlign: "right" }}>
-                            {r ? (<><span style={{ fontWeight: 800 }}>{r.quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "var(--muted)" }}>Min {r.minOut} - {action.slippage === "AUTO" ? `Auto Slippage ${r.autoSlippage}%` : `Max Slippage ${action.slippage}%`}</span></>) : (<span style={{ color: "var(--muted)" }}>{d.mainnet && CHAIN_ID !== 42161 ? "Mainnet" : routeLoading[action.id] ? "Scanning..." : "No pool"}</span>)}
+                            {r ? (<><span style={{ fontWeight: 800 }}>{r.quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "var(--muted)" }}>Min {r.minOut} - {action.slippage === "AUTO" ? `Auto Slippage ${r.autoSlippage}%` : `Max Slippage ${action.slippage}%`}</span></>) : (<span style={{ color: "var(--muted)" }}>{unavailable ? "Not on this chain" : routeLoading[action.id] ? "Scanning..." : "No pool"}</span>)}
                           </span>
                         </button>
                       );
@@ -1901,8 +1902,8 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                 <select value={action.dex || "ALL"} onChange={(e) => { updateAction(action.id, { dex: e.target.value as DexKey, positionId: "" }); if (e.target.value === "ALL") loadAllLpPositions(action.id); else loadLpPositions(action.id, e.target.value as DexKey); }} style={INPUT_STYLE}>
                   <option value="ALL">All Positions</option>
                   <option value="UniswapV3">Uniswap V3</option>
-                  <option value="CamelotV3">Camelot V3</option>
-                  <option value="PancakeV3">PancakeSwap V3</option>
+                  <option value="CamelotV3" disabled={CHAIN_ID !== 421614}>Camelot V3{CHAIN_ID !== 421614 ? " (Arbitrum only)" : ""}</option>
+                  <option value="PancakeV3" disabled={CHAIN_ID !== 421614}>PancakeSwap V3{CHAIN_ID !== 421614 ? " (Arbitrum only)" : ""}</option>
                 </select>
                 <label style={LABEL_STYLE}>LP Position</label>
                 <select value={action.positionId} onFocus={() => { if (!lpPositions[action.id]) loadAllLpPositions(action.id); }} onChange={(e) => { const pos = (lpPositions[action.id] || []).find((x) => x.tokenId === e.target.value && ((action.dex || "ALL") === "ALL" || x.dex === action.dex)); updateAction(action.id, { positionId: e.target.value, dex: (pos?.dex || action.dex) as DexKey }); }} style={INPUT_STYLE}>
@@ -1926,8 +1927,8 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                     <label style={LABEL_STYLE}>DEX</label>
                     <select value={action.dex} onChange={(e) => updateAction(action.id, { dex: e.target.value as DexKey })} style={INPUT_STYLE}>
                       <option value="UniswapV3">Uniswap V3</option>
-                      <option value="CamelotV3">Camelot V3</option>
-                      <option value="PancakeV3">PancakeSwap V3</option>
+                      <option value="CamelotV3" disabled={CHAIN_ID !== 421614}>Camelot V3{CHAIN_ID !== 421614 ? " (Arbitrum only)" : ""}</option>
+                      <option value="PancakeV3" disabled={CHAIN_ID !== 421614}>PancakeSwap V3{CHAIN_ID !== 421614 ? " (Arbitrum only)" : ""}</option>
                     </select>
                     <label style={LABEL_STYLE}>Fee Tier</label>
                     <select value={action.fee} onChange={(e) => updateAction(action.id, { fee: e.target.value })} style={INPUT_STYLE}>
@@ -1952,8 +1953,8 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                 <label style={LABEL_STYLE}>DEX</label>
                 <select value={action.dex} onChange={(e) => updateAction(action.id, { dex: e.target.value as DexKey })} style={INPUT_STYLE}>
                   <option value="UniswapV3">Uniswap V3</option>
-                  <option value="CamelotV3">Camelot V3</option>
-                  <option value="PancakeV3">PancakeSwap V3</option>
+                  <option value="CamelotV3" disabled={CHAIN_ID !== 421614}>Camelot V3{CHAIN_ID !== 421614 ? " (Arbitrum only)" : ""}</option>
+                  <option value="PancakeV3" disabled={CHAIN_ID !== 421614}>PancakeSwap V3{CHAIN_ID !== 421614 ? " (Arbitrum only)" : ""}</option>
                 </select>
                 <label style={LABEL_STYLE}>Fee Tier</label>
                 <select value={action.fee} onChange={(e) => updateAction(action.id, { fee: e.target.value })} style={INPUT_STYLE}>

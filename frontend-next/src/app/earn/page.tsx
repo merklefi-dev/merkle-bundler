@@ -3,14 +3,13 @@ import { useState, useEffect } from "react";
 import { ethers } from "ethers";
 import { CONTRACTS } from "../../lib/contracts";
 import { CHAIN } from "../../lib/chain";
+import { VENUES_BY_CHAIN, RPC_BY_CHAIN } from "@merklefi/sdk";
 import { makeProvider } from "../../lib/rpc";
 import { FONT, PAGE, CONTAINER, HERO_TITLE, HERO_DESC, BTN_PRIMARY, BTN_OUTLINE, CARD, INPUT } from "../../lib/ui";
 
-const EARN = CHAIN.id === 84532
-  ? { id: 8453, name: "Base", rpc: "https://mainnet.base.org" }
-  : CHAIN.id === 46630
-  ? { id: 4663, name: "Robinhood", rpc: "https://rpc.mainnet.chain.robinhood.com" }
-  : { id: 42161, name: "Arbitrum One", rpc: "https://arb1.arbitrum.io/rpc" };
+const EARN_ID = CHAIN.id === 84532 ? 8453 : CHAIN.id === 46630 ? 4663 : 42161;
+const EARN = { id: EARN_ID, name: EARN_ID === 8453 ? "Base" : EARN_ID === 4663 ? "Robinhood" : "Arbitrum One", rpc: RPC_BY_CHAIN[EARN_ID] };
+const VENUES: Record<string, string> = VENUES_BY_CHAIN[EARN.id] || {};
 const BUNDLER = CONTRACTS.bundler;
 const UNI_ADAPTER = CONTRACTS.uniAdapter;
 const ZERO = "0x0000000000000000000000000000000000000000";
@@ -43,13 +42,11 @@ const AAVE_POOL = CONTRACTS.aavePool;
 const AAVE_ADAPTER = CONTRACTS.aaveAdapter;
 const AAVE_USDC = CONTRACTS.aaveUsdc;
 const AAVE_WETH = CONTRACTS.aaveWeth;
-const MAINNET_AAVE_POOL = "0x794a61358D6845594F94dc1DB02A252b5b4814aD";
-const MAINNET_COMETS = [
-  { name: "cUSDCv3", comet: "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf" },
-  { name: "cUSDCev3", comet: "0xA5EDBDD9646f8dFF606d7448e414884C7d905dCA" },
-  { name: "cWETHv3", comet: "0x6f7D514bbD4aFf3BcD1140B7344b32f063dEe486" },
-  { name: "cUSDTv3", comet: "0xd98Be00b5D27fc98112BdE293e487f8D4cA57d07" },
-];
+const MAINNET_AAVE_POOL = VENUES.aavePool;
+const COMET_NAMES: Record<string, string> = { compoundUsdc: "cUSDCv3", compoundUsdcE: "cUSDCev3", compoundWeth: "cWETHv3", compoundUsdt: "cUSDTv3", compoundAero: "cAEROv3" };
+const MAINNET_COMETS = Object.entries(VENUES)
+  .filter(([k]) => k.startsWith("compound"))
+  .map(([k, comet]) => ({ name: COMET_NAMES[k] || k, comet }));
 const COMET_ABI = [
   "function baseToken() view returns (address)",
   "function getUtilization() view returns (uint256)",
@@ -125,7 +122,7 @@ const MARKET_DATA = ethers.AbiCoder.defaultAbiCoder().encode(
   ["tuple(address,address,address,address,uint256)"],
   [[MARKET.loanToken, MARKET.collateralToken, MARKET.oracle, MARKET.irm, MARKET.lltv]]
 );
-const MAINNET_MORPHO = "0x6c247b1f6182318877311737bac0844baa518f5e";
+const MAINNET_MORPHO = VENUES.morpho;
 const MAINNET_MARKET_ID = "0xca83d02be579485cc10945c9597a6" + "141e772f1cf0e0aa28d09a327b6cbd8642c";
 const MAINNET_PARAMS = [
   "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
@@ -425,7 +422,7 @@ export default function EarnPage() {
           utilization: (m.state.utilization * 100).toFixed(1) + "%",
           liqUsd: m.state.liquidityAssetsUsd,
         }));
-      try { if (EARN.id === 42161 && AAVE_ADAPTER !== ZERO) {
+      try { if ((EARN.id === 42161 && AAVE_ADAPTER !== ZERO) || EARN.id === 8453) {
         const rpc = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true, batchMaxCount: 50 });
         const pool = new ethers.Contract(MAINNET_AAVE_POOL, AAVE_POOL_ABI, rpc);
         const reserves: string[] = await pool.getReservesList();
@@ -440,8 +437,8 @@ export default function EarnPage() {
           const supN = Number(ethers.formatUnits(sup, dec));
           const borN = Number(ethers.formatUnits(bor, dec));
           const symbol = asset.toLowerCase() === "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8" ? "USDC.e" : String(symbolRaw).replace("\u20ae", "T");
-          const isUsdc = asset.toLowerCase() === "0xaf88d065e77c8cc2239327c5edb3a432268e5831";
-          const isWeth = asset.toLowerCase() === "0x82af49447d8a07e3bd95bd0d56f35241523fbab1";
+          const isUsdc = ["0xaf88d065e77c8cc2239327c5edb3a432268e5831", "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"].includes(asset.toLowerCase());
+          const isWeth = ["0x82af49447d8a07e3bd95bd0d56f35241523fbab1", "0x4200000000000000000000000000000000000006"].includes(asset.toLowerCase());
           const lt = Number((BigInt(res[0].toString()) >> BigInt(16)) & BigInt(0xffff)) / 100;
           return {
             id: "aave-" + asset, protocol: "Aave", loan: symbol, collateral: "Pooled",
@@ -452,7 +449,7 @@ export default function EarnPage() {
             liquidity: compact(Math.max(supN - borN, 0)) + " " + symbol,
             utilization: (supN > 0 ? (borN / supN) * 100 : 0).toFixed(1) + "%",
             liqUsd: Math.max(supN - borN, 0),
-            actionable: isUsdc || isWeth,
+            actionable: EARN.id === 42161 && (isUsdc || isWeth),
             testnetAsset: isUsdc ? AAVE_USDC : isWeth ? AAVE_WETH : null,
             testnetCollAsset: isUsdc ? AAVE_WETH : isWeth ? AAVE_USDC : null,
             loanDec: isUsdc ? 6 : 18, collDec: isUsdc ? 18 : 6,
@@ -462,7 +459,7 @@ export default function EarnPage() {
       } } catch (e) { console.warn("aave rows", e); }
       try {
         const rpc = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true, batchMaxCount: 50 });
-        if (EARN.id !== 42161) throw new Error("skip");
+        if (EARN.id !== 42161 && EARN.id !== 8453) throw new Error("skip");
         const apy = (r: any) => (Math.exp(Number(r.toString()) / 1e18 * 31536000) - 1) * 100;
         const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
         const compoundRows = await Promise.all(MAINNET_COMETS.map(async ({ name, comet }) => {

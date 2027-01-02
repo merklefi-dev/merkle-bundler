@@ -124,7 +124,7 @@ export const RPC_BY_CHAIN: Record<number, string> = {
   42161: "https://arb1.arbitrum.io/rpc",
   46630: "https://robinhood-sepolia-rpc.publicnode.com",
   4663: "https://rpc.mainnet.chain.robinhood.com",
-  8453: "https://mainnet.base.org",
+  8453: "https://base-rpc.publicnode.com",
   84532: "https://sepolia.base.org",
 };
 
@@ -209,6 +209,10 @@ export const VENUES_BY_CHAIN: Record<number, Record<string, string>> = {
     curveMetaRegistry: "0x13526206545e2DC7CcfBaF28dC88F440ce7AD3e0",
     curvePoolUsdcUsdt: "0x49b720f1aab26260beaec93a7beb5bf2925b2a8f",
     aavePool: "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+    compoundUsdc: "0x9c4ec768c28520B50860ea7a15bd7213a9fF58bf",
+    compoundUsdcE: "0xA5EDBDD9646f8dFF606d7448e414884C7d905dCA",
+    compoundWeth: "0x6f7D514bbD4aFf3BcD1140B7344b32f063dEe486",
+    compoundUsdt: "0xd98Be00b5D27fc98112BdE293e487f8D4cA57d07",
     aaveAWeth: "0xe50fA9b3c56FfB159cB0FCA61F5c9D750e8128c8",
     aaveAUsdc: "0x724dc807b04555b71ed48a6896b6F41593b8C637",
     morpho: "0x6c247b1F6182318877311737BaC0844bAa518F5e",
@@ -257,6 +261,8 @@ export const VENUES_BY_CHAIN: Record<number, Record<string, string>> = {
     pancakeFactory: "0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865",
     pancakeQuoter: "0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997",
     aavePool: "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
+    compoundUsdc: "0xb125e6687d4313864e53df431d5425969c15eb2f",
+    compoundAero: "0x784efeb622244d2348d4f2522f8860b96fbece89",
     morpho: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
     uniswapV3PositionManager: "0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1",
     uniswapV4PositionManager: "0x7C5f5A4bBd8fD63184577525326123B519429bDc",

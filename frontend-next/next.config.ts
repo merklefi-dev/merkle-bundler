@@ -1,9 +1,10 @@
 ﻿import type { NextConfig } from "next";
+import path from "path";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   turbopack: {
-    root: process.cwd(),
+    root: path.join(process.cwd(), ".."),
   },
   async redirects() {
     return [

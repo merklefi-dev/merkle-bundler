@@ -1,6 +1,6 @@
 # MerkleFi
 
-Transaction bundler and execution layer on Arbitrum. Up to 5 actions in one transaction: send, swap, add/remove liquidity, wrap/unwrap, create token, create pool, vault deposit/withdraw.
+Transaction bundler and execution layer on Arbitrum, Robinhood Chain, and Base. Up to 7 actions in one transaction: send, swap, add/remove liquidity, wrap/unwrap, create token, create pool, vault deposit/withdraw.
 
 Network: Arbitrum Sepolia, chain ID 421614. Active addresses live in DEPLOYMENTS.md and sdk/src/constants.ts. Those two must always agree.
 

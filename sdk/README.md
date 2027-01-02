@@ -6,7 +6,7 @@ MerkleFi is a router finder and bundler protocol. It finds the best route across
 
 ## Features
 
-  Bundle up to 5 actions into one transaction
+  Bundle up to 7 actions into one transaction
   Send, Swap, Add Liquidity, Remove Liquidity
   Wrap / Unwrap ETH
   Create Pool, Create Token

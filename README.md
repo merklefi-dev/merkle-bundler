@@ -1,6 +1,6 @@
 # MerkleFi
 
-The execution layer for Arbitrum.
+The execution layer for Arbitrum, ?entity-Robinhood�canonical_name=Robinhood? Chain, and Base.
 
 Live app: https://usemerklefi.xyz
 
@@ -12,9 +12,12 @@ It works for crypto and tokenized stocks in the same flow.
 
 | Surface | What it does |
 | :--- | :--- |
-| Bundle Builder | Up to 5 actions in 1 transaction: send, swap, add/remove liquidity, wrap/unwrap, create token, create pool, vault deposit/withdraw |
+| Bundle Builder | Up to 7 actions in 1 transaction: send, swap, add/remove liquidity, wrap/unwrap, create token, create pool, vault deposit/withdraw |
 | Coin Creator | Create a token, its pool, and initial liquidity in one click |
-| Coin Manager | Scan every token you created, manage supply, logo, and ownership |
+| Coin Manager | Scan every token you created, including coins created outside MerkleFi, import them for a one-time fee, then manage supply, logo, metadata, and ownership |
+| Earn | Find vault, lending, and LP positions across venues and chains, deposit and withdraw in the same flow |
+| Bridge | Move native ETH between Arbitrum and ?entity-Robinhood�canonical_name=Robinhood? Chain |
+| Merkle Sweeper | Sweep dust balances from many tokens into one asset |
 | Batch Sender | Send to thousands of addresses, chunked automatically at 1,000 per transaction |
 | Vanity Generator | Grind a custom wallet address in your browser with CPU and GPU, then upgrade it to pay gas in USDC |
 | SDK | The same execution engine as an npm package for builders and searchers |
@@ -51,7 +54,7 @@ All actions share one struct: actionType, adapter, tokenA, tokenB, to, amountA, 
     CREATE_TOKEN -> CREATE_POOL -> ADD_LIQUIDITY      token launch in 1 transaction
     SWAP WETH -> USDC -> DEPOSIT_VAULT                enter a vault in 1 transaction
     SWAP -> SWAP -> SEND                              chained route, settled once
-    SEND x5                                           five recipients, 1 bundle
+    SEND x7                                           seven recipients, 1 bundle
 
 ## Gas in USDC: wallet, delegation, paymaster
 
@@ -102,20 +105,9 @@ MerkleFi does not run its own pools or vaults. It finds the best existing ones:
 
 ## Deployments
 
-Network: Arbitrum Sepolia, chain ID 421614. Mainnet deployment reuses the same deploy scripts with mainnet addresses.
+Mainnet contracts are not deployed yet. The app runs on three testnets, and mainnet chain IDs map to their testnet counterparts: Arbitrum Sepolia (421614), ?entity-Robinhood�canonical_name=Robinhood? Chain Testnet (46630), and Base Sepolia (84532). Each chain has its own bundler, paymaster, token factory, batch sender, coin registry, metadata registry, and LP locker. Arbitrum Sepolia additionally routes across five DEX adapters (Uniswap V3, Camelot V3, Camelot V2, PancakeSwap V3, SushiSwap V3) and lends through Morpho and Aave V3. Robinhood and Base currently route through Uniswap V3.
 
-| Contract | Address |
-| :--- | :--- |
-| MerkleBundler | `0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565` |
-| MerklePaymaster (ERC-4337 v0.7) | `0x785a222CB3Afb00b3B888D83aAe40F51768b8A98` |
-| MerklePaymaster legacy (ERC-4337 v0.6) | `0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d` |
-| Merkle7702Account (EIP-7702 implementation) | `0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1` |
-| MerkleTokenFactory | `0xC2F679445aa4d950959455B36a490872A4Dbd0d7` |
-| EntryPoint v0.7 | `0x0000000071727De22E5E9d8BAf0edAc6f37da032` |
-| EntryPoint v0.6 | `0x5ff137d4b0fdcd49dca30c7cf57e578a026d2789` |
-| Treasury | `0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426` |
-
-Full deployment history: DEPLOYMENTS.md. One address source of truth: sdk/src/constants.ts.
+Full addresses per chain: DEPLOYMENTS.md. Source of truth in code: frontend-next/src/lib/contracts.ts and deployments/*.json.
 
 ## SDK
 
@@ -130,7 +122,7 @@ Published package: @merklefi/sdk. Direct execution only. Paymaster and ERC-4337 
       { actionType: ACTIONS.SWAP, tokenA: WETH, tokenB: USDC, amountA: ethers.parseEther("0.01"), deadline },
     ], { atomic: true });
 
-Token pulls and approvals are prepared by the SDK. Max 5 actions per bundle.
+Token pulls and approvals are prepared by the SDK. Max 7 actions per bundle.
 
 Verified from npm in a fresh folder: SEND 10 USDC + SWAP 0.01 WETH, atomic, tx [STRIPPED 66 bytes].
 
@@ -143,18 +135,19 @@ Arbitrum Sepolia, all actions covered:
 - 450 bundle run, 2026-12-17: PASS 450/450. Atomic 225/225, non-atomic 225/225. Direct 360, paymaster 90.
 - 50 bundle run, 2026-12-13: PASS 50/50. Direct 40/40, paymaster 10/10.
 - Paymaster: 10/10 UserOp bundles pass, average cost about 0.000095 ETH per bundle.
+- External coin scan, 2027-01-02: test coins deployed outside the factory on all three testnets (MARB, MROB, MBASE) are auto-detected in Coin Manager import on their own chain. Arbitrum scans via Etherscan, Robinhood and Base via Blockscout.
 
 ## Repository layout
 
     contracts/          active contracts, mocks/, archive/ for superseded versions
-    scripts/            deploy/ and test/, kept for mainnet redeploy
+    scripts/            deploy/, setup/, and test/, kept for mainnet redeploy
     sdk/                @merklefi/sdk source, examples, guides
-    frontend-next/      web app: bundle builder, coin creator, coin manager, batch sender, vanity generator, docs
+    frontend-next/      web app: bundle builder, coin manager, earn, bridge, batch sender, sweeper, smart wallet, docs
     DEPLOYMENTS.md      every deployed address, current and historical
 
 ## Roadmap
 
-- Mainnet launch on Arbitrum, then additional EVM chains
+- Mainnet launch on Arbitrum, Robinhood Chain, and Base
 - Telegram bot surface for swap and perps execution
 - Airdrop rescue and AI assistant tools
 - MRKL governance token, revenue share for holders

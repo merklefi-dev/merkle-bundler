@@ -270,7 +270,7 @@ html.js-loaded .faq-item:not(:hover){opacity:1 !important;transform:none !import
 <footer class="border-t border-[#1E2023] bg-white">
   <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
     <div><p class="text-lg font-extrabold tracking-[0.18em]">MERKLE<span class="text-[#FF7A1A]">FI</span></p><p class="mt-2 text-sm text-[#9BA3AF]">© MERKLEFI. All rights reserved.</p></div>
-    <div class="text-sm"><p class="text-xs font-bold uppercase tracking-wider text-[#9BA3AF]">Contracts ◆ Arbitrum Sepolia</p><div class="mt-2 flex flex-col gap-1"><a href="https://sepolia.arbiscan.io/address/0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#F5F7FA]">MerkleBundler <span class="font-normal text-[#9BA3AF]">0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565</span></a><a href="https://sepolia.arbiscan.io/address/0xC2F679445aa4d950959455B36a490872A4Dbd0d7#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#F5F7FA]">TokenFactory <span class="font-normal text-[#9BA3AF]">0xC2F679445aa4d950959455B36a490872A4Dbd0d7</span></a><a href="https://sepolia.arbiscan.io/address/0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735#code" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#F5F7FA]">Paymaster <span class="font-normal text-[#9BA3AF]">0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735</span></a><a href="https://sepolia.arbiscan.io/address/0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#F5F7FA] hover:text-[#F5F7FA]">Treasury <span class="font-normal text-[#9BA3AF]">0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426</span></a></div></div><div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <a href="https://x.com/MerkleFI" target="_blank" rel="noopener noreferrer" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" /></svg></a>
       <a href="https://github.com/merklefi-dev" target="_blank" rel="noopener noreferrer" class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1E2023] bg-white"><svg class="icon" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /><path d="M7 9.5c-1 0.5-1.5 1-1.5 2" /></svg></a>
       <span title="Discord link coming soon" class="inline-flex h-11 w-11 cursor-not-allowed items-center justify-center rounded-full border border-[#1E2023] bg-white opacity-60"><svg class="icon" viewBox="0 0 24 24"><line x1="6" y1="11" x2="10" y2="11" /><line x1="8" y1="9" x2="8" y2="13" /><line x1="15" y1="12" x2="15.01" y2="12" /><line x1="18" y1="10" x2="18.01" y2="10" /><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" /></svg></span>
@@ -318,75 +318,57 @@ window.__statsReady = () => { if (!statsReady) { statsReady = true; if (statsVis
 </script>
 <script>
 (async () => {
-  const RPC = 'https://arbitrum-sepolia-rpc.publicnode.com';
-  const ADDR = ['0x35906D5aC4Dd02D748dcef54E80CF33db7D8EC50', '0x4EaC5DA2c4831521d26b526fe80C51F041e574c4', '0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565'];
   const TOPIC = '0xf72ceaf197139f7e4bacbdc7d71ec34' + 'b94968ff6d62b9173d90636aeb150cc53';
-  const BASE_BLOCK = 338356604;
-  let tx = 1034, tokens = 322, actions = 4052n, tip = 328959143903840000n;
-  const rpc = async (method, params) => {
-    const r = await fetch(RPC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  const CHAINS = [
+    { rpc: 'https://arbitrum-sepolia-rpc.publicnode.com', baseBlock: 338356604,
+      addr: ['0x35906D5aC4Dd02D748dcef54E80CF33db7D8EC50', '0x4EaC5DA2c4831521d26b526fe80C51F041e574c4', '0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565', '0xfe0E7ccDf4039d3082253a7Ee513a42db64bacDa'] },
+    { rpc: 'https://robinhood-sepolia-rpc.publicnode.com', baseBlock: 171346853,
+      addr: ['0x92B3f5D9c1014645163DA76B945c0081114bfe29'] },
+    { rpc: 'https://base-sepolia-rpc.publicnode.com', baseBlock: 79710104,
+      addr: ['0xd464030586a86613e90f0E33cB712ec5e24aFBc5'] },
+  ];
+  let tx = 1042, tokens = 346, actions = 4076n, tip = 353206143903840000n;
+  const fmt = n => n.toLocaleString('en-US');
+  const render = () => {
+    document.getElementById('stat-tx').textContent = fmt(tx);
+    document.getElementById('stat-tokens').textContent = fmt(tokens);
+    document.getElementById('stat-actions').textContent = fmt(Number(actions));
+    document.getElementById('stat-tip').textContent = (Number(tip) / 1e18).toFixed(6) + ' ETH';
+    if (window.__statsReady) window.__statsReady();
+  };
+  const rpc = async (url, method, params) => {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
     const j = await r.json();
     if (j.error) throw new Error(j.error.message);
     return j.result;
   };
   try {
-    const latest = parseInt(await rpc('eth_blockNumber', []), 16);
-    const chunks = [];
-    for (let start = BASE_BLOCK; start <= latest; start += 50000) {
-      chunks.push([start, Math.min(start + 49999, latest)]);
-    }
-    const results = await Promise.all(chunks.map(([from, to]) =>
-      rpc('eth_getLogs', [{ address: ADDR, topics: [TOPIC], fromBlock: '0x' + from.toString(16), toBlock: '0x' + to.toString(16) }])
-    ));
-    for (const logs of results) {
-      for (const log of logs) {
-        const d = log.data.slice(2);
-        tx++;
-        actions += BigInt('0x' + d.slice(0, 64));
-        
-        tip += BigInt('0x' + d.slice(128, 192));
+    await Promise.all(CHAINS.map(async (chain) => {
+      const latest = parseInt(await rpc(chain.rpc, 'eth_blockNumber', []), 16);
+      const chunks = [];
+      for (let from = chain.baseBlock; from <= latest; from += 50000) {
+        chunks.push([from, Math.min(from + 49999, latest)]);
       }
-    }
-    const tokenResults = await Promise.all(chunks.map(([from, to]) =>
-      rpc('eth_getLogs', [{ address: ADDR, fromBlock: '0x' + from.toString(16), toBlock: '0x' + to.toString(16) }])
-    ));
-    for (const logs of tokenResults) {
-      for (const log of logs) {
-        if (log.topics.length === 4) { tokens++; tip += 1000000000000000n; }
+      const results = await Promise.all(chunks.map(([from, to]) =>
+        rpc(chain.rpc, 'eth_getLogs', [{ address: chain.addr, fromBlock: '0x' + from.toString(16), toBlock: '0x' + to.toString(16) }])
+      ));
+      for (const logs of results) {
+        for (const log of logs) {
+          if (log.topics[0] === TOPIC) {
+            tx++;
+            const d = log.data.slice(2);
+            actions += BigInt('0x' + d.slice(0, 64));
+            tip += BigInt('0x' + d.slice(128, 192));
+          }
+          if (log.topics.length === 4) { tokens++; tip += 1000000000000000n; }
+        }
       }
-    }    const fmt = n => n.toLocaleString('en-US');
-    document.getElementById('stat-tx').textContent = fmt(tx);
-    document.getElementById('stat-tokens').textContent = fmt(tokens);
-    document.getElementById('stat-actions').textContent = fmt(Number(actions));
-    document.getElementById('stat-tip').textContent = (Number(tip) / 1e18).toFixed(6) + ' ETH'; if (window.__statsReady) window.__statsReady();
-  } catch (e) { document.getElementById('stat-tx').textContent = fmt(tx); document.getElementById('stat-tokens').textContent = fmt(tokens); document.getElementById('stat-actions').textContent = fmt(Number(actions)); document.getElementById('stat-tip').textContent = (Number(tip) / 1e18).toFixed(6) + ' ETH'; if (window.__statsReady) window.__statsReady(); }
+    }));
+  } catch (e) { console.error('stats', e); }
+  render();
 })();
 </script>
-<script id="copy-address">
-document.querySelectorAll('footer a[href*="sepolia.arbiscan.io/address/"]').forEach(function (a) {
-  var m = a.href.match(/address\/(0x[0-9a-fA-F]{40})/);
-  if (!m) return;
-  var copyIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-  var checkIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-  var btn = document.createElement('button');
-  btn.type = 'button';
-  btn.title = 'Copy address';
-  btn.innerHTML = copyIcon;
-  btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;padding:4px;color:#9BA3AF;cursor:pointer;flex-shrink:0';
-  btn.addEventListener('click', function () {
-    navigator.clipboard.writeText(m[1]).then(function () {
-      btn.innerHTML = checkIcon;
-      btn.style.color = '#F5F7FA';
-      setTimeout(function () { btn.innerHTML = copyIcon; btn.style.color = '#9BA3AF'; }, 1200);
-    });
-  });
-  var row = document.createElement('span');
-  row.style.cssText = 'display:inline-flex;align-items:center;gap:2px';
-  a.parentNode.insertBefore(row, a);
-  row.appendChild(a);
-  row.appendChild(btn);
-});
-</script><script>
+<script>
 (function(){
   var els = Array.prototype.slice.call(document.querySelectorAll(
     'section h1, section h2, section h3, section p, section li, section blockquote'

@@ -17,7 +17,7 @@ rest.sort((a, b) => ADD_LIQUIDITY first)
 ```
 ADD_LIQUIDITY needs WETH + USDC balance. If SWAP runs first, USDC is already used, ADD_LIQUIDITY fails due to insufficient balance.
 
-### 3. Max 5 actions per bundle
+### 3. Max 7 actions per bundle
 ```typescript
 if (cur + expanded > 5) continue;
 ```

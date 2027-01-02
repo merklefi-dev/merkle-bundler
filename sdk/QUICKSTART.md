@@ -47,7 +47,7 @@ Save this as quickstart.ts. It sends 10 USDC to yourself and swaps 0.01 WETH to 
 
 ## Notes
 
-- Max 5 actions per bundle. Split larger flows into multiple bundles.
+- Max 7 actions per bundle. Split larger flows into multiple bundles.
 - Atomic true means all actions succeed or the whole bundle reverts. Atomic false lets successful actions stand.
 - Every bundle pays a small tip: 0.000005 ETH base plus 0.0000005 ETH per action.
 - Mock USDC on Arbitrum Sepolia has 18 decimals, mainnet USDC has 6. Read decimals from the token, do not hardcode.

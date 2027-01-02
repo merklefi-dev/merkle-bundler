@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { CONTRACTS } from "../../lib/contracts";
-import { USDC_ADDRESS, WETH_ADDRESS } from "../../lib/chain";
+import { USDC_ADDRESS, WETH_ADDRESS, selectedChainId } from "../../lib/chain";
 import { EXPLORER, BLOCKSCOUT } from "../../lib/chain";
 import { ethers } from "ethers";
 import { makeProvider } from "../../lib/rpc";
@@ -496,7 +496,8 @@ export default function CoinManagerPage() {
       const factory = new ethers.Contract(FACTORY, FACTORY_ABI, rpc);
       const registry = new ethers.Contract(COIN_REGISTRY, COIN_REGISTRY_ABI, rpc);
       const known = new Set([...(await factory.getAllTokens()), ...(await registry.getImportedTokens().catch(() => []))].map((a: string) => a.toLowerCase()));
-      const res = await fetch("/api/external-coins?address=" + wallet);
+      const rawChain = Number(localStorage.getItem("merklefi-chain")) || selectedChainId();
+      const res = await fetch("/api/external-coins?address=" + wallet + "&chainId=" + rawChain);
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Explorer lookup failed");
       const found: { address: string; name: string; symbol: string }[] = json.tokens || [];
@@ -517,8 +518,8 @@ export default function CoinManagerPage() {
   }
 
   useEffect(() => {
-    if (tab === "import" && wallet && scanGuard.current !== wallet.toLowerCase()) {
-      scanGuard.current = wallet.toLowerCase();
+    if (tab === "import" && wallet && scanGuard.current !== wallet.toLowerCase() + ":" + (localStorage.getItem("merklefi-chain") || "")) {
+      scanGuard.current = wallet.toLowerCase() + ":" + (localStorage.getItem("merklefi-chain") || "");
       scanExternalCoins();
     }
   }, [tab, wallet]);
@@ -677,7 +678,7 @@ export default function CoinManagerPage() {
                 ))}
               </div>
             )}
-            {!scanning && scanMsg && candidates.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.6 }}>{scanMsg}</div>}
+            {!scanning && scanMsg && candidates.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.6 }}>{scanMsg} <button onClick={() => { scanGuard.current = ""; scanExternalCoins(); }} style={{ ...BTN_OUTLINE, padding: "6px 14px", fontSize: 12, marginLeft: 8 }}>Scan Again</button></div>}
             <label style={LABEL}>Or Paste Address Manually</label>
             <label style={{ ...LABEL, marginTop: 0, display: "none" }}>Token Contract Address</label>
             <input value={importAddr} onChange={(e) => setImportAddr(e.target.value.trim())} placeholder="0x..." style={INPUT} />

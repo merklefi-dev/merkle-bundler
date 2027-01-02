@@ -1,34 +1,63 @@
 # MerkleFi Deployments
-Network: Arbitrum Sepolia (Testnet) - Chain ID: 421614
-Updated: 2026-12-25 - Bundler Active, Paymaster Active
 
-## Active Contracts
+Updated: 2027-01-02. Mainnet contracts are not deployed yet. The app runs on three testnets and maps mainnet chain IDs to their testnet counterparts. Source of truth: frontend-next/src/lib/contracts.ts and deployments/*.json.
+
+## Arbitrum Sepolia (421614)
 
 | Contract | Address |
 | :--- | :--- |
-| MerkleBundler | 0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565 |
-| MerklePaymaster | 0x785a222CB3Afb00b3B888D83aAe40F51768b8A98 |
+| MerkleBundler | 0xfe0E7ccDf4039d3082253a7Ee513a42db64bacDa |
+| MerklePaymaster (ERC-4337 v0.7) | 0x785a222CB3Afb00b3B888D83aAe40F51768b8A98 |
 | MerklePaymaster legacy (ERC-4337 v0.6) | 0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d |
 | Merkle7702Account | 0xBb6be4ECf4DEb3F37462A89088D67AA2073499F1 |
 | MerkleTokenFactory | 0xC2F679445aa4d950959455B36a490872A4Dbd0d7 |
-| BatchSender | 0xf36C746870e188a6F2CEB4F2eed0c4d9f1bF57b8 |
+| BatchSender | 0x830840286fD4161C5C39B4d6b982c46E1A07D9e1 |
 | CoinRegistry | 0xb1838168143c64ae594855e0De13bb15b02c7713 |
 | VanityRegistry | 0xbb0697c3EDa56D60b440719c30BFb1685d582367 |
 | MetadataRegistry | 0x28b9499D70d71E77e6c0C33B518C32C318aEba3e |
+| LpLocker | 0x69B7acC0bc3743FE8975F65eeeE7d831b299AF07 |
 | Treasury | 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426 |
 | Deployer / Owner | 0xFF410D72e142293e052e0620e3a971B7dd5C2259 |
 
-### DEX Adapters
+DEX adapters: UniswapV3 0x28f006145Ff437807adf3Bc588c84B0007223598, CamelotV3 0x01b5a1cD1c95a7A0c1A23d69F8d28Cb6262635A9, CamelotV2 0xDAB6e916d56A1E10AC00F5b49bDABc127993fc86, PancakeV3 0x24E1c59afF0AC3648bDE1e6d5a780B4ad660631B, SushiV3 0x16672cAA148BAf917c8ccF2A403A18049CF87193.
 
-| Adapter | Address |
+Lending: Morpho 0x06bd880749D3799565276C075CDc82104d9B61EB via adapter 0xc2cEE5864d7D4a989ED59c3031E0c1703814132D, Aave V3 pool 0xBfC91D59fdAA134A4ED45f7B584cAf96D7792Eff via adapter 0x894519B7974FfABdfAb5Ded4c8061A7EC0417757.
+
+Tokens: WETH 0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a, mock USDC 0xe323ABa063199b4F7fa29c981De1e37557ac634F (18 decimals), NVDAx 0x0F19989b827Bc031e68ac5D06642BfB118800EFA, SPYx 0xCc53FAeD0c419a0a67FFA45a5908Dee43a689313, TSLAx 0x0fFd5526C3eE0c2346fB5A1Ba61b8DB8165Bc7Ea.
+
+## Robinhood Chain Testnet (46630)
+
+| Contract | Address |
 | :--- | :--- |
-| UniswapV3 | 0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23 |
-| CamelotV3 | 0xc74f2B33D9B1A8E00c3178FFe2AbbE88f617cD30 |
-| CamelotV2 | 0xBe65710Afb2461A63A45749a78b4623F1d0B1918 |
-| PancakeV3 | 0xAbcC685Ef8DfadAF296120df56f680C6c6a39062 |
-| SushiV3 | 0x16672cAA148BAf917c8ccF2A403A18049CF87193 |
+| MerkleBundler | 0x92B3f5D9c1014645163DA76B945c0081114bfe29 |
+| MerklePaymaster | 0x13064C9C89F2D7EC385A3e324aCD68b1003e5EAA |
+| MerkleTokenFactory | 0xd464030586a86613e90f0E33cB712ec5e24aFBc5 |
+| BatchSender | 0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a |
+| CoinRegistry | 0x3D17e518f510a3d6b2765AF1A8080883C0D751aa |
+| MetadataRegistry | 0xb5d9EA82df46b42Eaf0Ce93df6e409E7A5eB8145 |
+| LpLocker | 0x69846f7059A38E0e4568640A151E482554f63E54 |
+| UniswapV3 adapter | 0x6a6fED667E15DA1e7Ebd59601e756CF859FaD03B |
 
-Paymaster markup: 700 bps (7%) on gas only, never on the ETH value fronted for the bundle. ETH value is repaid at par. First bundle: the relayer sponsors the EIP-7702 upgrade and the USDC approve to the paymaster in one type 4 transaction, so a fresh wallet with only USDC can start. TIP config (active bundler): baseTip 0.000005 ETH, perActionTip 0.0000005 ETH, minTip 0.000005 ETH, gasShareBps 0.
+Tokens: WETH 0x63F93E0CBEA7e83519b6E37D047904d4EaC9F3d2, mock USDC 0x9c148df92bCa160d12849cDb6EEC81657589C023 (6 decimals). Explorer: explorer.testnet.chain.robinhood.com (Blockscout).
+
+## Base Sepolia (84532)
+
+| Contract | Address |
+| :--- | :--- |
+| MerkleBundler | 0xd464030586a86613e90f0E33cB712ec5e24aFBc5 |
+| MerklePaymaster | 0xD37089544099CE54AF6Eac85703E520Ebb993F91 |
+| MerkleTokenFactory | 0x890FE7d0681866a68Cf9fB1409aB0bb96613f90D |
+| BatchSender | 0xCD3953A89aD61fa80cCaceA5829f0C0524e60A5e |
+| CoinRegistry | 0x3b678674F43541AD199f5Ec1d985E745C905469b |
+| MetadataRegistry | 0xe841C13EB8076FC3464a52c6c808296954B37e18 |
+| LpLocker | 0x0DF805511263c81FF587B1361ca87D6D830AaF3D |
+| UniswapV3 adapter | 0x6a6fED667E15DA1e7Ebd59601e756CF859FaD03B |
+
+Tokens: WETH 0x4200000000000000000000000000000000000006, mock USDC 0xC464da097ce7C713672D565594AB68E8C3b476BD (6 decimals). Morpho 0x8b427b737D864634f1258421E93C3e9e3c719de3 via adapter 0xc80c4d000b83f22Aeb676537E708c183Fdf32159.
+
+Note: identical addresses across chains are expected. Same deployer and nonce sequence produce the same CREATE address on different chains, sometimes for different contracts.
+
+Paymaster markup: 700 bps (7%) on gas only. TIP config: baseTip 0.000005 ETH, perActionTip 0.0000005 ETH, minTip 0.000005 ETH, gasShareBps 0. Coin import fee: 0.005 ETH. Max 7 user actions per bundle, PULL not counted. Historical sections below keep the limits that were live at the time.
 
 ## Historical Deployments
 ### Bundler V8 (Superseded)

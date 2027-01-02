@@ -22,6 +22,7 @@ It works for crypto and tokenized stocks in the same flow.
 | Vanity Generator | Grind a custom wallet address in your browser with CPU and GPU, then upgrade it to pay gas in USDC |
 | SDK | The same execution engine as an npm package for builders and searchers |
 | Gas in USDC | ERC-4337 paymaster plus EIP-7702 delegation, no ETH needed to start |
+| Smart Wallet | Local non-custodial wallet, EIP-7702 upgrade, and vanity address management in one place |
 
 ## How execution works
 
@@ -36,7 +37,7 @@ It works for crypto and tokenized stocks in the same flow.
 | Enum | Action | Notes |
 | :--- | :--- | :--- |
 | 0 | SEND | Token or ETH to an address |
-| 1 | SWAP | Routed across Uniswap V3, Camelot V3, Camelot V2, PancakeSwap V3, SushiSwap V3 |
+| 1 | SWAP | Routed across the DEX adapters registered on the selected chain: five on Arbitrum Sepolia, Uniswap V3 on the other two testnets |
 | 2 | ADD_LIQUIDITY | Pool and fee tier discovered automatically |
 | 3 | REMOVE_LIQUIDITY | amountA is the LP NFT tokenId |
 | 4 | WRAP | ETH to WETH |
@@ -64,7 +65,7 @@ New users hold USDC, not ETH. Three pieces make that work.
 
 A non-custodial wallet generated in the browser. The private key is created locally and stored in the user's own local storage. It is never sent to a server, and no wallet-connect step is needed to start. This wallet is the account that signs UserOps.
 
-External wallets can also connect and execute directly, paying gas in ETH. USDC gas currently runs through the local wallet, because it is the account MerkleFi can delegate and sponsor end to end.
+External wallets can also connect and execute directly, paying gas in ETH. USDC gas currently runs through the local wallet, because it is the account MerkleFi can delegate and sponsor end to end. The full delegation and paymaster flow is live on Arbitrum Sepolia; the other testnets have paymaster contracts deployed while their delegation flow is being wired up.
 
 ### 2. EIP-7702 delegation
 
@@ -101,6 +102,7 @@ MerkleFi does not run its own pools or vaults. It finds the best existing ones:
 - Paymaster markup: 7% on gas, repaid in USDC.
 - Batch Sender fee: 0.000005 ETH per recipient, up to 1,000 recipients per chunk.
 - Import coin fee: 0.005 ETH one-time to manage a coin created outside MerkleFi.
+- Bridge fee: 5 bps app fee on top of the bridge provider quote.
 - Vanity Generator: patterns up to 4 characters are free. 5 characters is $29, 6 is $79, 7 is $129, 8 is $299, one-time per wallet, payable in USDC or ETH.
 
 ## Deployments

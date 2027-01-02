@@ -52,6 +52,14 @@ export declare const ACTIONS: {
     readonly DEPOSIT_VAULT: 8;
     readonly WITHDRAW_VAULT: 9;
     readonly CREATE_TOKEN: 10;
+    readonly SUPPLY: 11;
+    readonly SUPPLY_COLLATERAL: 12;
+    readonly BORROW: 13;
+    readonly REPAY: 14;
+    readonly WITHDRAW_LENDING: 15;
+    readonly WITHDRAW_COLLATERAL: 16;
+    readonly CLAIM_FEES: 17;
+    readonly CLAIM_REWARDS: 18;
 };
 export declare const BASE_TIP = 5000000000000n;
 export declare const PER_ACTION_TIP = 500000000000n;

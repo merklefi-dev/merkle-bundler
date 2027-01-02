@@ -52,7 +52,9 @@ Set atomic: false to let successful actions land even if one action fails.
 
 ## Actions
 
-SEND 0, SWAP 1, ADD_LP 2, REMOVE_LP 3, WRAP 4, UNWRAP 5, PULL 6, CREATE_POOL 7, DEPOSIT_VAULT 8, WITHDRAW_VAULT 9, CREATE_TOKEN 10.
+SEND 0, SWAP 1, ADD_LIQUIDITY 2, REMOVE_LIQUIDITY 3, WRAP 4, UNWRAP 5, PULL 6, CREATE_POOL 7, DEPOSIT_VAULT 8, WITHDRAW_VAULT 9, CREATE_TOKEN 10, SUPPLY 11, SUPPLY_COLLATERAL 12, BORROW 13, REPAY 14, WITHDRAW_LENDING 15, WITHDRAW_COLLATERAL 16, CLAIM_FEES 17, CLAIM_REWARDS 18.
+
+Lending actions (11 to 16) route through a registered lending adapter (Morpho, Aave V3). Pass the market in data: abi.encode(MarketParams) for Morpho, abi.encode(asset) for Aave. CLAIM_FEES takes the LP NFT tokenId as amountA.
 Use the exported ACTIONS constants instead of raw numbers.
 
 ## Routing

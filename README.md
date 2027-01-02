@@ -47,6 +47,16 @@ It works for crypto and tokenized stocks in the same flow.
 | 8 | DEPOSIT_VAULT | Any ERC-4626 vault, tokenA is the vault, tokenB is the deposit token |
 | 9 | WITHDRAW_VAULT | amountA is shares, tokenA is the vault |
 | 10 | CREATE_TOKEN | Name, symbol, supply, decimals, mintable, logo URI |
+| 11 | SUPPLY | Supply tokenA to a lending market through its adapter |
+| 12 | SUPPLY_COLLATERAL | Supply tokenA as collateral |
+| 13 | BORROW | Borrow tokenA against supplied collateral |
+| 14 | REPAY | Repay borrowed tokenA, amountA ALL repays the full debt |
+| 15 | WITHDRAW_LENDING | Withdraw supplied tokenA, amountA ALL withdraws everything |
+| 16 | WITHDRAW_COLLATERAL | Withdraw collateral tokenA, amountA ALL withdraws everything |
+| 17 | CLAIM_FEES | Claim LP fees, amountA is the LP NFT tokenId |
+| 18 | CLAIM_REWARDS | Claim rewards through the adapter |
+
+Lending actions route through a registered lending adapter (Morpho, Aave V3). The market is passed in data: abi.encode(MarketParams) for Morpho, abi.encode(asset) for Aave.
 
 All actions share one struct: actionType, adapter, tokenA, tokenB, to, amountA, amountB, deadline, data.
 

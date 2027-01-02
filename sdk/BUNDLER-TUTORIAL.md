@@ -208,6 +208,16 @@ Complete list. Use these exact numbers. Do NOT guess, do NOT use other numbers.
 - `8` = DEPOSIT_VAULT - Deposit tokenA into an external vault.
 - `9` = WITHDRAW_VAULT - Withdraw tokenA from an external vault.
 - `10` = CREATE_TOKEN - Create a new token via Factory.
+- `11` = SUPPLY - Supply tokenA to a lending market via its adapter (Morpho, Aave V3).
+- `12` = SUPPLY_COLLATERAL - Supply tokenA as collateral.
+- `13` = BORROW - Borrow tokenA against supplied collateral.
+- `14` = REPAY - Repay borrowed tokenA. amountA ALL repays the full debt.
+- `15` = WITHDRAW_LENDING - Withdraw supplied tokenA. amountA ALL withdraws everything.
+- `16` = WITHDRAW_COLLATERAL - Withdraw collateral tokenA. amountA ALL withdraws everything.
+- `17` = CLAIM_FEES - Claim LP fees. amountA is the LP NFT tokenId.
+- `18` = CLAIM_REWARDS - Claim rewards via the adapter.
+
+Lending market goes in data: abi.encode(MarketParams) for Morpho, abi.encode(asset) for Aave. The adapter must be registered on the bundler.
 
 For a simple swap, you ONLY need 2 actions: PULL (6) then SWAP (1). Nothing else.
 

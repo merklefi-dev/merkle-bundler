@@ -1,6 +1,6 @@
 {
   "name": "@merklefi/sdk",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "MerkleFi Execution SDK - bundle swaps, LP, lending and vault actions into one transaction on Arbitrum, Base and Robinhood Chain",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { ethers } from "ethers";
 import { CONTRACTS } from "../../lib/contracts";
 import { CHAIN } from "../../lib/chain";
-import { VENUES_BY_CHAIN, RPC_BY_CHAIN } from "@merklefi/sdk";
+import { VENUES_BY_CHAIN, RPC_BY_CHAIN } from "@merklefi/sdk/constants";
 import { makeProvider } from "../../lib/rpc";
 import { FONT, PAGE, CONTAINER, HERO_TITLE, HERO_DESC, BTN_PRIMARY, BTN_OUTLINE, CARD, INPUT } from "../../lib/ui";
 

@@ -157,7 +157,7 @@ const TOKEN_ABI = [
 ];
 type LpFee = {
   tokenId: string; token0: string; token1: string; symbol0: string; symbol1: string;
-  fee: number; fee0: string; fee1: string; hasFees: boolean;
+  fee: number; fee0: string; fee1: string; hasFees: boolean; venue: string; claimable: boolean;
 };
 
 function feeGrowthInside(currentTick: number, lower: number, upper: number, global: bigint, outsideLower: bigint, outsideUpper: bigint): bigint {
@@ -207,70 +207,95 @@ export default function EarnPage() {
     setLoading(false);
   }
 
+  async function scanPm(rpc: any, pmAddr: string, venue: string, claimable: boolean, addr: string): Promise<LpFee[]> {
+    const pm = new ethers.Contract(pmAddr, PM_ABI, rpc);
+    const factory = new ethers.Contract(await pm.factory(), ["function getPool(address,address,uint24) view returns (address)"], rpc);
+    const count = Number(await pm.balanceOf(addr));
+    const candidates: { tid: any; pos: any }[] = [];
+    for (let base = count; base > 0 && candidates.length < 20; base -= 50) {
+      const idx = Array.from({ length: Math.min(50, base) }, (_, i) => base - 1 - i);
+      const tids = await Promise.all(idx.map((i) => pm.tokenOfOwnerByIndex(addr, i).catch(() => null)));
+      const poss = await Promise.all(tids.map((tid) => tid === null ? null : pm.positions(tid).catch(() => null)));
+      for (let i = 0; i < tids.length; i++) {
+        if (tids[i] === null || !poss[i]) continue;
+        if (BigInt(poss[i][7].toString()) === BigInt(0)) continue;
+        candidates.push({ tid: tids[i], pos: poss[i] });
+        if (candidates.length >= 20) break;
+      }
+    }
+    const symCache = new Map<string, string>();
+    const decCache = new Map<string, number>();
+    const metaOf = async (token: string) => {
+      const key = token.toLowerCase();
+      if (!symCache.has(key)) {
+        const c = new ethers.Contract(token, ERC20_ABI, rpc);
+        try { symCache.set(key, await c.symbol()); } catch { symCache.set(key, token.slice(0, 6)); }
+        try { decCache.set(key, Number(await c.decimals())); } catch { decCache.set(key, 18); }
+      }
+      return { sym: symCache.get(key)!, dec: decCache.get(key)! };
+    };
+    const found: LpFee[] = [];
+    for (const { tid, pos } of candidates) {
+      const [m0, m1] = await Promise.all([metaOf(pos[2]), metaOf(pos[3])]);
+      let fee0Raw = BigInt(pos[10].toString());
+      let fee1Raw = BigInt(pos[11].toString());
+      try {
+        const poolAddr: string = await factory.getPool(pos[2], pos[3], pos[4]);
+        if (poolAddr !== ZERO) {
+          const pool = new ethers.Contract(poolAddr, POOL_ABI, rpc);
+          const [slot0, g0, g1, tickLower, tickUpper] = await Promise.all([
+            pool.slot0(), pool.feeGrowthGlobal0X128(), pool.feeGrowthGlobal1X128(),
+            pool.ticks(pos[5]), pool.ticks(pos[6]),
+          ]);
+          const currentTick = Number(slot0[1]);
+          const liquidity = BigInt(pos[7].toString());
+          const inside0 = feeGrowthInside(currentTick, Number(pos[5]), Number(pos[6]), BigInt(g0.toString()), BigInt(tickLower[2].toString()), BigInt(tickUpper[2].toString()));
+          const inside1 = feeGrowthInside(currentTick, Number(pos[5]), Number(pos[6]), BigInt(g1.toString()), BigInt(tickLower[3].toString()), BigInt(tickUpper[3].toString()));
+          fee0Raw += (liquidity * (inside0 - BigInt(pos[8].toString()))) / Q128;
+          fee1Raw += (liquidity * (inside1 - BigInt(pos[9].toString()))) / Q128;
+        }
+      } catch (e) { console.error("scanPm fees", venue, e); }
+      const fmt = (raw: bigint, dec: number) => Number(ethers.formatUnits(raw < BigInt(0) ? BigInt(0) : raw, dec)).toLocaleString("en-US", { maximumFractionDigits: 6 });
+      found.push({
+        tokenId: tid.toString(), token0: pos[2], token1: pos[3],
+        symbol0: m0.sym, symbol1: m1.sym, fee: Number(pos[4]),
+        fee0: fmt(fee0Raw, m0.dec), fee1: fmt(fee1Raw, m1.dec),
+        hasFees: fee0Raw > BigInt(0) || fee1Raw > BigInt(0),
+        venue, claimable,
+      });
+    }
+    return found;
+  }
+
   async function load(addr: string) {
     setLoading(true);
-    if (UNI_ADAPTER === ZERO) { setStatus("LP positions are not available on " + CHAIN.name + " yet. No Uniswap deployment on this chain."); setLoading(false); return; } setStatus("Scanning LP positions...");
+    setStatus("Scanning LP positions...");
     try {
-      const rpc = makeProvider();
-      const adapter = new ethers.Contract(UNI_ADAPTER, ["function positionManager() view returns (address)"], rpc);
-      const pm = new ethers.Contract(await adapter.positionManager(), PM_ABI, rpc);
-      const factory = new ethers.Contract(await pm.factory(), ["function getPool(address,address,uint24) view returns (address)"], rpc);
-      const count = Number(await pm.balanceOf(addr));
-      const candidates: { tid: any; pos: any }[] = [];
-      for (let base = count; base > 0 && candidates.length < 20; base -= 50) {
-        const idx = Array.from({ length: Math.min(50, base) }, (_, i) => base - 1 - i);
-        const tids = await Promise.all(idx.map((i) => pm.tokenOfOwnerByIndex(addr, i).catch(() => null)));
-        const poss = await Promise.all(tids.map((tid) => tid === null ? null : pm.positions(tid).catch(() => null)));
-        for (let i = 0; i < tids.length; i++) {
-          if (tids[i] === null || !poss[i]) continue;
-          if (BigInt(poss[i][7].toString()) === BigInt(0)) continue;
-          candidates.push({ tid: tids[i], pos: poss[i] });
-          if (candidates.length >= 20) break;
-        }
-      }
-      const symCache = new Map<string, string>();
-      const decCache = new Map<string, number>();
-      const metaOf = async (token: string) => {
-        const key = token.toLowerCase();
-        if (!symCache.has(key)) {
-          const c = new ethers.Contract(token, ERC20_ABI, rpc);
-          try { symCache.set(key, await c.symbol()); } catch { symCache.set(key, token.slice(0, 6)); }
-          try { decCache.set(key, Number(await c.decimals())); } catch { decCache.set(key, 18); }
-        }
-        return { sym: symCache.get(key)!, dec: decCache.get(key)! };
-      };
-      const found: LpFee[] = [];
-      for (const { tid, pos } of candidates) {
-        const [m0, m1] = await Promise.all([metaOf(pos[2]), metaOf(pos[3])]);
-        let fee0Raw = BigInt(pos[10].toString());
-        let fee1Raw = BigInt(pos[11].toString());
+      const all: LpFee[] = [];
+      if (UNI_ADAPTER !== ZERO) {
         try {
-          const poolAddr: string = await factory.getPool(pos[2], pos[3], pos[4]);
-          if (poolAddr !== ZERO) {
-            const pool = new ethers.Contract(poolAddr, POOL_ABI, rpc);
-            const [slot0, g0, g1, tickLower, tickUpper] = await Promise.all([
-              pool.slot0(), pool.feeGrowthGlobal0X128(), pool.feeGrowthGlobal1X128(),
-              pool.ticks(pos[5]), pool.ticks(pos[6]),
-            ]);
-            const currentTick = Number(slot0[1]);
-            const liquidity = BigInt(pos[7].toString());
-            const inside0 = feeGrowthInside(currentTick, Number(pos[5]), Number(pos[6]), BigInt(g0.toString()), BigInt(tickLower[2].toString()), BigInt(tickUpper[2].toString()));
-            const inside1 = feeGrowthInside(currentTick, Number(pos[5]), Number(pos[6]), BigInt(g1.toString()), BigInt(tickLower[3].toString()), BigInt(tickUpper[3].toString()));
-            fee0Raw += (liquidity * (inside0 - BigInt(pos[8].toString()))) / Q128;
-            fee1Raw += (liquidity * (inside1 - BigInt(pos[9].toString()))) / Q128;
-          }
-        } catch (e) { console.error("loadMarketStats", e); }
-        const fmt = (raw: bigint, dec: number) => Number(ethers.formatUnits(raw < BigInt(0) ? BigInt(0) : raw, dec)).toLocaleString("en-US", { maximumFractionDigits: 6 });
-        found.push({
-          tokenId: tid.toString(), token0: pos[2], token1: pos[3],
-          symbol0: m0.sym, symbol1: m1.sym, fee: Number(pos[4]),
-          fee0: fmt(fee0Raw, m0.dec), fee1: fmt(fee1Raw, m1.dec),
-          hasFees: fee0Raw > BigInt(0) || fee1Raw > BigInt(0),
-        });
+          const rpc = makeProvider();
+          const adapter = new ethers.Contract(UNI_ADAPTER, ["function positionManager() view returns (address)"], rpc);
+          all.push(...await scanPm(rpc, await adapter.positionManager(), "Uniswap V3 - " + CHAIN.name, true, addr));
+        } catch (e) { console.error("testnet LP scan", e); }
       }
-      found.sort((a, b) => Number(b.hasFees) - Number(a.hasFees));
-      setPositions(found);
-      setStatus(found.length ? "" : "No LP positions with liquidity found for this wallet.");
+      const managers: [string, string][] = [
+        ["uniswapV3PositionManager", "Uniswap V3"],
+        ["pancakePositionManager", "Pancake V3"],
+        ["sushiPositionManager", "Sushi V3"],
+        ["aeroPositionManager", "Aero"],
+        ["gigaPositionManager", "Giga"],
+        ["upPositionManager", "Up"],
+      ];
+      const mainRpc = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true });
+      for (const [key, label] of managers) {
+        if (!VENUES[key]) continue;
+        try { all.push(...await scanPm(mainRpc, VENUES[key], label + " - " + EARN.name, false, addr)); }
+        catch (e) { console.error("mainnet LP scan", label, e); }
+      }
+      all.sort((a, b) => Number(b.claimable) - Number(a.claimable) || Number(b.hasFees) - Number(a.hasFees));
+      setPositions(all);
+      setStatus(all.length ? "" : "No LP positions with liquidity found for this wallet on " + CHAIN.name + " or " + EARN.name + ".");
     } catch (e: any) {
       setStatus(e?.shortMessage || e?.message || "Scan failed");
     }
@@ -278,7 +303,7 @@ export default function EarnPage() {
   }
 
   async function claim(p: LpFee) {
-    setClaiming(p.tokenId);
+    setClaiming(p.venue + p.tokenId);
     setStatus("Claiming fees from position #" + p.tokenId + "...");
     try {
       const s = await signer();
@@ -855,14 +880,18 @@ export default function EarnPage() {
           {tab === "lp" && wallet && (
             <div style={{ marginTop: 20, display: "grid", gap: 12 }}>
               {positions.map((p) => (
-                <div key={p.tokenId} style={{ ...CARD, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+                <div key={p.venue + p.tokenId} style={{ ...CARD, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
                   <div>
-                    <div style={{ fontSize: 16, fontWeight: 800 }}>{p.symbol0}/{p.symbol1} <span style={{ color: "var(--muted)", fontWeight: 700 }}>#{p.tokenId} - fee {p.fee / 10000}%</span></div>
+                    <div style={{ fontSize: 16, fontWeight: 800 }}>{p.symbol0}/{p.symbol1} <span style={{ color: "var(--muted)", fontWeight: 700 }}>#{p.tokenId} - fee {p.fee / 10000}% - {p.venue}</span></div>
                     <div style={{ marginTop: 6, fontSize: 13.5, color: "var(--muted)" }}>Claimable: <span style={{ color: "var(--text)", fontWeight: 700 }}>{p.fee0} {p.symbol0} + {p.fee1} {p.symbol1}</span></div>
                   </div>
-                  <button onClick={() => claim(p)} disabled={!p.hasFees || claiming === p.tokenId} style={{ ...BTN_PRIMARY, padding: "12px 26px", fontSize: 14, opacity: !p.hasFees ? 0.4 : 1 }}>
-                    {claiming === p.tokenId ? "Claiming..." : "Claim Fees"}
-                  </button>
+                  {p.claimable ? (
+                    <button onClick={() => claim(p)} disabled={!p.hasFees || claiming === p.venue + p.tokenId} style={{ ...BTN_PRIMARY, padding: "12px 26px", fontSize: 14, opacity: !p.hasFees ? 0.4 : 1 }}>
+                      {claiming === p.venue + p.tokenId ? "Claiming..." : "Claim Fees"}
+                    </button>
+                  ) : (
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--muted)" }}>Mainnet preview</span>
+                  )}
                 </div>
               ))}
             </div>

@@ -1,11 +1,10 @@
-import { EXPLORER } from "../lib/chain";
-import { CONTRACTS } from "../lib/contracts";
-const contracts = [
-  { name: "MerkleBundler", address: CONTRACTS.bundler, code: true },
-  { name: "TokenFactory", address: CONTRACTS.tokenFactory, code: true },
-  { name: "Paymaster", address: CONTRACTS.paymaster, code: true },
-  { name: "Treasury", address: CONTRACTS.treasury, code: false },
-];
+"use client";
+
+import { useEffect, useState } from "react";
+import { CHAINS_BY_ID, selectedChainId } from "../lib/chain";
+import { getContracts } from "../lib/contracts";
+
+const ZERO = "0x0000000000000000000000000000000000000000";
 
 const iconProps = {
   width: 20, height: 20, viewBox: "0 0 24 24", fill: "none",
@@ -20,6 +19,24 @@ const circle = {
 } as const;
 
 export function Footer() {
+  const [chainId, setChainId] = useState(421614);
+
+  useEffect(() => {
+    const raw = Number(localStorage.getItem("merklefi-chain")); const map: Record<number, number> = { 42161: 421614, 4663: 46630, 8453: 84532 }; setChainId(map[raw] || (CHAINS_BY_ID[raw] ? raw : selectedChainId()));
+    const onChain = (e: Event) => { const id = (e as CustomEvent<number>).detail; const map: Record<number, number> = { 42161: 421614, 4663: 46630, 8453: 84532 }; setChainId(map[id] || id); };
+    window.addEventListener("merklefi:chain", onChain);
+    return () => window.removeEventListener("merklefi:chain", onChain);
+  }, []);
+
+  const chain = CHAINS_BY_ID[chainId] || CHAINS_BY_ID[421614];
+  const c = getContracts(chain.id);
+  const contracts = [
+    { name: "MerkleBundler", address: c.bundler, code: true },
+    { name: "TokenFactory", address: c.tokenFactory, code: true },
+    { name: "Paymaster", address: c.paymaster, code: true },
+    { name: "Treasury", address: c.treasury, code: false },
+  ].filter((x) => x.address && x.address !== ZERO);
+
   return (
     <footer style={{ borderTop: "1px solid var(--border)", background: "var(--surface)" }}>
       <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 24, padding: "40px 32px" }}>
@@ -27,18 +44,18 @@ export function Footer() {
           <p style={{ margin: 0, fontSize: 18, fontWeight: 800, letterSpacing: "0.18em" }}>
             MERKLE<span style={{ color: "var(--accent)" }}>FI</span>
           </p>
-          <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--muted)" }}>© MERKLEFI. All rights reserved.</p>
+          <p style={{ margin: "8px 0 0", fontSize: 14, color: "var(--muted)" }}>&copy; MERKLEFI. All rights reserved.</p>
         </div>
         <div style={{ fontSize: 14 }}>
           <p style={{ margin: 0, fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)" }}>
-            Contracts · Arbitrum Sepolia
+            Contracts &middot; {chain.name}
           </p>
           <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
-            {contracts.map((c) => (
-              <a key={c.name} href={`${EXPLORER}/address/${c.address}${c.code ? "#code" : ""}`}
+            {contracts.map((x) => (
+              <a key={x.name} href={`${chain.explorer}/address/${x.address}${x.code ? "#code" : ""}`}
                 target="_blank" rel="noopener noreferrer"
                 style={{ fontWeight: 600, color: "var(--text)", textDecoration: "none" }}>
-                {c.name} <span style={{ fontWeight: 400, color: "var(--muted)" }}>{c.address}</span>
+                {x.name} <span style={{ fontWeight: 400, color: "var(--muted)" }}>{x.address}</span>
               </a>
             ))}
           </div>

@@ -2,7 +2,7 @@
 
 Get a bundle running in 5 minutes. No theory, just copy-paste.
 
-Network: Arbitrum Sepolia, chain ID 421614. You need testnet ETH for gas and the bundle tip.
+Network: Arbitrum Sepolia, chain ID 421614. You need testnet ETH for gas and the bundle tip. Robinhood Chain Testnet (46630) and Base Sepolia (84532) also work: see the Chains section in BUNDLER-TUTORIAL.md.
 
 ## 1. Install SDK
 

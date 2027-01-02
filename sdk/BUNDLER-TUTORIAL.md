@@ -19,9 +19,9 @@ ADD_LIQUIDITY needs WETH + USDC balance. If SWAP runs first, USDC is already use
 
 ### 3. Max 7 actions per bundle
 ```typescript
-if (cur + expanded > 5) continue;
+if (cur + expanded > 7) continue;
 ```
-Bundler only accepts max 5 user actions. PULL is not counted. More than that reverts directly.
+Bundler only accepts max 7 user actions. PULL is not counted. More than that reverts directly.
 
 ### 4. Token name MUST be unique per run
 ```typescript
@@ -54,7 +54,7 @@ Required SDK functions: `executeBundle()`, `aggregatePulls()`, `buildForAction()
 
 ## Conclusion
 
-SDK `@merklefi/sdk@0.1.2` works end-to-end on Arbitrum Sepolia.
+SDK `@merklefi/sdk` works end-to-end on Arbitrum Sepolia, with Robinhood Chain Testnet and Base Sepolia supported through CONTRACTS_BY_CHAIN (see Chains below). Current version: 0.1.7.
 
 Verified transactions:
 
@@ -91,19 +91,19 @@ RPC_URL=https://sepolia-rollup.arbitrum.io/rpc
 
 ## Install
 
-Use npm - `0.1.2` is the current version, already published for public use.
+Use npm, the package is published for public use.
 
 ```bash
 npm init -y
-npm install @merklefi/sdk@0.1.2 ethers dotenv
+npm install @merklefi/sdk ethers dotenv
 ```
 
 Verify the dist is fresh: after `npm run build`, `dist/executeBundle.js` must contain no `console.log("DEBUG` and `gasLimit` must be `5000000`, not `500000`.
 
 ## Addresses (Arbitrum Sepolia)
 
-- Bundler: `0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565`
-- Paymaster V3: `0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d`
+- Bundler: `0xfe0E7ccDf4039d3082253a7Ee513a42db64bacDa`
+- Paymaster (ERC-4337 v0.7): `0x785a222CB3Afb00b3B888D83aAe40F51768b8A98`. Legacy v0.6: `0x2BfB020Bd0ccb12E4c73cAFdE951481b5beecc4d`
 - WETH: `0x4c5ad485c18216aAF0d0A13dc1B1F1F76460503a`
 - USDC: `0xe323ABa063199b4F7fa29c981De1e37557ac634F`
 - TSLAx: `0x0fFd5526C3eE0c2346fB5A1Ba61b8DB8165Bc7Ea`
@@ -112,12 +112,16 @@ Verify the dist is fresh: after `npm run build`, `dist/executeBundle.js` must co
 
 Note: USDC on this testnet uses `18` decimals, not `6`. Use `parseUnits(x, 18)` for USDC everywhere, never `parseUnits(x, 6)`.
 
-## Valid adapters on Bundler
+## Chains
 
-- UniswapV3: `0x6e8eaACa8028FbCd565940a679f0536bDC10Fa23` - true
-- CamelotV3: `0xc74f2B33D9B1A8E00c3178FFe2AbbE88f617cD30` - true
-- CamelotV2: `0xBe65710Afb2461A63A45749a78b4623F1d0B1918` - true
-- PancakeV3: `0xAbcC685Ef8DfadAF296120df56f680C6c6a39062` - true
+Defaults target Arbitrum Sepolia (421614). For Robinhood Chain Testnet (46630) or Base Sepolia (84532), import CONTRACTS_BY_CHAIN, pass that chain bundler as the bundlerAddress option to executeBundle, use that chain weth/usdc/usdcDecimals (6 on both, not 18), and pass chainId to findRoute. Mainnet is not deployed yet.
+
+## Valid adapters on Bundler (Arbitrum Sepolia)
+
+- UniswapV3: `0x28f006145Ff437807adf3Bc588c84B0007223598` - true
+- CamelotV3: `0x01b5a1cD1c95a7A0c1A23d69F8d28Cb6262635A9` - true
+- CamelotV2: `0xDAB6e916d56A1E10AC00F5b49bDABc127993fc86` - true
+- PancakeV3: `0x24E1c59afF0AC3648bDE1e6d5a780B4ad660631B` - true
 - SushiV3: `0x16672cAA148BAf917c8ccF2A403A18049CF87193` - true
 
 WARNING: Do NOT use `0x3958e50358beb67E88A305Cb83f8482d65608767` for UniswapV3. It is an old adapter, `isAdapter = false` on V9, it will always revert.
@@ -1258,7 +1262,7 @@ import { ethers } from "ethers";
 
 const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
 const wallet = new ethers.Wallet(process.env.PRIVATE_KEY, provider);
-const BUNDLER = "0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565";
+const BUNDLER = "0xfe0E7ccDf4039d3082253a7Ee513a42db64bacDa";
 const BUNDLER_ABI = [
   "function previewBundleCost(uint256,uint256,uint256) view returns (uint256,uint256,uint256)",
   "function executeActions((uint8,address,address,address,address,uint256,uint256,uint256,bytes)[],bool,address,uint256) payable"

@@ -20,7 +20,9 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "QUICKSTART.md",
+    "BUNDLER-TUTORIAL.md"
   ],
   "scripts": {
     "build": "tsc",

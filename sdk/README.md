@@ -1,8 +1,8 @@
 # @merklefi/sdk
 
-MerkleFi Bundler SDK   bundle multiple transactions into one on Arbitrum.
+MerkleFi Bundler SDK   bundle multiple transactions into one on Arbitrum, Robinhood Chain, and Base.
 
-MerkleFi is a router finder and bundler protocol. It finds the best route across multiple DEXes and executes up to 5 user actions in a single transaction through the MerkleBundler contract.
+MerkleFi is a router finder and bundler protocol. It finds the best route across multiple DEXes and executes up to 7 user actions in a single transaction through the MerkleBundler contract.
 
 ## Features
 
@@ -12,7 +12,7 @@ MerkleFi is a router finder and bundler protocol. It finds the best route across
   Create Pool, Create Token
   Deposit / Withdraw Vault
   Multi DEX routing: Uniswap V3, Camelot V3, Camelot V2, Pancake V3, Sushi V3
-  ERC 4337 Smart Account + Paymaster support
+  Direct execution from any ethers signer. Paymaster and ERC-4337 stay in the web app, not in this package
   Tokenized stocks support (NVDAx, SPYx, TSLAx)
   LP position NFTs are minted directly to your wallet
 
@@ -29,7 +29,7 @@ npm install @merklefi/sdk ethers
 import { ethers } from "ethers";
 import { executeBundle, ACTIONS } from "@merklefi/sdk";
 
-const provider = new ethers.JsonRpcProvider("https://sepolia rollup.arbitrum.io/rpc");
+const provider = new ethers.JsonRpcProvider("https://sepolia-rollup.arbitrum.io/rpc");
 const signer = new ethers.Wallet(process.env.PRIVATE_KEY, provider);
 const me = await signer.getAddress();
 const ZERO = ethers.ZeroAddress;
@@ -67,12 +67,22 @@ findRoute quotes Uniswap V3, Camelot V3, Camelot V2, Pancake V3, and Sushi V3, t
 
 ## Contracts (Arbitrum Sepolia)
 
-  MerkleBundler: 0x651dC64435a64F9e9E59A9a2aFA140C4A2B05565
+  MerkleBundler: 0xfe0E7ccDf4039d3082253a7Ee513a42db64bacDa
   Token Factory: 0xC2F679445aa4d950959455B36a490872A4Dbd0d7
-  Paymaster: 0xdb1ed3c50f52D4248Df2839AD6a33fE97Fa43735
+  Paymaster: 0x785a222CB3Afb00b3B888D83aAe40F51768b8A98
   Treasury: 0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426
 
 Adapters are exported as ADAPTERS (UniswapV3, CamelotV3, CamelotV2, PancakeV3, SushiV3). Always use these; unregistered adapters revert.
+
+## Other chains
+
+The defaults above target Arbitrum Sepolia (421614). Robinhood Chain Testnet (46630) and Base Sepolia (84532) are supported through CONTRACTS_BY_CHAIN: pass the chain bundler as bundlerAddress, use that chain weth/usdc and usdcDecimals, and pass chainId to findRoute. Mainnet contracts are not deployed yet, mainnet entries in CONTRACTS_BY_CHAIN are zero addresses.
+
+```ts
+import { CONTRACTS_BY_CHAIN } from "@merklefi/sdk";
+const chain = CONTRACTS_BY_CHAIN[84532];
+const result = await executeBundle(signer, actions, { atomic: true, bundlerAddress: chain.bundler });
+```
 
 ## Fees
 

@@ -6,6 +6,11 @@ import { CHAIN } from "../../lib/chain";
 import { makeProvider } from "../../lib/rpc";
 import { FONT, PAGE, CONTAINER, HERO_TITLE, HERO_DESC, BTN_PRIMARY, BTN_OUTLINE, CARD, INPUT } from "../../lib/ui";
 
+const EARN = CHAIN.id === 84532
+  ? { id: 8453, name: "Base", rpc: "https://mainnet.base.org" }
+  : CHAIN.id === 46630
+  ? { id: 4663, name: "Robinhood", rpc: "https://rpc.mainnet.chain.robinhood.com" }
+  : { id: 42161, name: "Arbitrum One", rpc: "https://arb1.arbitrum.io/rpc" };
 const BUNDLER = CONTRACTS.bundler;
 const UNI_ADAPTER = CONTRACTS.uniAdapter;
 const ZERO = "0x0000000000000000000000000000000000000000";
@@ -303,7 +308,7 @@ export default function EarnPage() {
   }
 
   async function loadLending(addr: string, venue?: string, row?: any) {
-    if (MORPHO === ZERO) { setStatus("Lending is not available on " + CHAIN.name + " yet. No Morpho deployment on this chain."); return; }
+    if (MORPHO === ZERO) { setStatus("Showing " + EARN.name + " mainnet markets. Supply and borrow actions go live on mainnet."); return; }
     try {
       const rpc = makeProvider();
       const morpho = new ethers.Contract(MORPHO, MORPHO_ABI, rpc);
@@ -362,7 +367,8 @@ export default function EarnPage() {
 
   async function loadMarketStats() {
     try {
-      const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc");
+      if (EARN.id !== 42161) return;
+      const rpc = new ethers.JsonRpcProvider(EARN.rpc);
       const morpho = new ethers.Contract(MAINNET_MORPHO, MORPHO_ABI, rpc);
       const m = await morpho.market(MAINNET_MARKET_ID);
       const totalSupply = Number(ethers.formatUnits(m[0], 6));
@@ -393,7 +399,7 @@ export default function EarnPage() {
   async function loadMarkets(who?: string) {
     setScanning(true);
     try {
-      const query = "{ markets(first: 100, orderBy: SupplyAssetsUsd, orderDirection: Desc, where: { chainId_in: [42161] }) { items { marketId loanAsset { symbol } collateralAsset { symbol } lltv state { supplyApy borrowApy utilization liquidityAssetsUsd } } } }";
+      const query = "{ markets(first: 100, orderBy: SupplyAssetsUsd, orderDirection: Desc, where: { chainId_in: [" + EARN.id + "] }) { items { marketId loanAsset { symbol } collateralAsset { symbol } lltv state { supplyApy borrowApy utilization liquidityAssetsUsd } } } }";
       const res = await fetch("https://api.morpho.org/graphql", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -402,11 +408,11 @@ export default function EarnPage() {
       const json = await res.json();
       const usd = (n: number) => n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n / 1e3).toFixed(1) + "K" : "$" + Math.round(n);
       const rows = (json.data?.markets?.items || [])
-        .filter((m: any) => m.collateralAsset && m.state && m.state.liquidityAssetsUsd > 10000 && m.state.utilization > 0.5)
+        .filter((m: any) => m.collateralAsset && m.state && m.state.liquidityAssetsUsd > 10000 && m.state.utilization > 0.5 && m.state.supplyApy < 1 && m.state.borrowApy < 1)
         .map((m: any) => ({
           id: m.marketId,
           protocol: "Morpho",
-          actionable: m.loanAsset.symbol === "USDC" && m.collateralAsset.symbol === "WETH",
+          actionable: EARN.id === 42161 && m.loanAsset.symbol === "USDC" && m.collateralAsset.symbol === "WETH",
           collSymbol: m.collateralAsset.symbol,
           loan: m.loanAsset.symbol,
           collateral: m.collateralAsset.symbol,
@@ -419,8 +425,8 @@ export default function EarnPage() {
           utilization: (m.state.utilization * 100).toFixed(1) + "%",
           liqUsd: m.state.liquidityAssetsUsd,
         }));
-      try { if (AAVE_ADAPTER !== ZERO) {
-        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
+      try { if (EARN.id === 42161 && AAVE_ADAPTER !== ZERO) {
+        const rpc = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true, batchMaxCount: 50 });
         const pool = new ethers.Contract(MAINNET_AAVE_POOL, AAVE_POOL_ABI, rpc);
         const reserves: string[] = await pool.getReservesList();
         const ray = (r: any) => Number(r.toString()) / 1e25;
@@ -455,7 +461,8 @@ export default function EarnPage() {
         rows.push(...aaveRows.filter((r: any) => r.supplyApyNum > 0 || r.borrowApyNum > 0));
       } } catch (e) { console.warn("aave rows", e); }
       try {
-        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const rpc = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true, batchMaxCount: 50 });
+        if (EARN.id !== 42161) throw new Error("skip");
         const apy = (r: any) => (Math.exp(Number(r.toString()) / 1e18 * 31536000) - 1) * 100;
         const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
         const compoundRows = await Promise.all(MAINNET_COMETS.map(async ({ name, comet }) => {
@@ -494,8 +501,9 @@ export default function EarnPage() {
         rows.push(...compoundRows);
       } catch (e) { console.warn("compound rows", e); }
       try {
-        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const rpc = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true, batchMaxCount: 50 });
         const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
+        if (EARN.id !== 42161) throw new Error("skip");
         const resolver = new ethers.Contract(FLUID_RESOLVER, FLUID_ABI, rpc);
         const fTokens: string[] = await resolver.getAllFTokens();
         const fluidRows = await Promise.all(fTokens.map(async (fToken) => {
@@ -517,8 +525,9 @@ export default function EarnPage() {
         rows.push(...fluidRows.filter(Boolean));
       } catch (e) { console.warn("fluid rows", e); }
       try {
-        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const rpc = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true, batchMaxCount: 50 });
         const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
+        if (EARN.id !== 42161) throw new Error("skip");
         const eulerRows = await Promise.all(EULER_VAULTS.map(async (vault) => {
           const v = new ethers.Contract(vault, EULER_ABI, rpc);
           const [asset, ta, tb, ir, fee, dec] = await Promise.all([v.asset(), v.totalAssets(), v.totalBorrows(), v.interestRate(), v.interestFee(), v.decimals()]);
@@ -542,8 +551,9 @@ export default function EarnPage() {
         rows.push(...eulerRows);
       } catch (e) { console.warn("euler rows", e); }
       try {
-        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
+        const rpc = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true, batchMaxCount: 50 });
         const compact = (n: number) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : n.toFixed(2);
+        if (EARN.id !== 42161) throw new Error("skip");
         const lens = new ethers.Contract(SILO_LENS, SILO_LENS_ABI, rpc);
         const siloRows: any[] = [];
         await Promise.all(SILO_CONFIGS.map(async (cfgAddr) => {
@@ -583,7 +593,7 @@ export default function EarnPage() {
       const owner = who || wallet;
       if (owner) {
         try {
-          const rpc3 = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
+          const rpc3 = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true, batchMaxCount: 50 });
           const fmtN = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: n < 1 ? 6 : 2 });
           await Promise.all(rows.map(async (row: any) => {
             try {
@@ -611,7 +621,7 @@ export default function EarnPage() {
               }
             } catch {}
           }));
-          const q = "{ userByAddress(address: \"" + owner + "\", chainId: 42161) { marketPositions { market { marketId loanAsset { symbol decimals } collateralAsset { symbol decimals } } state { supplyAssets borrowAssets collateral } } } }";
+          const q = "{ userByAddress(address: \"" + owner + "\", chainId: " + EARN.id + ") { marketPositions { market { marketId loanAsset { symbol decimals } collateralAsset { symbol decimals } } state { supplyAssets borrowAssets collateral } } } }";
           const res = await fetch("https://api.morpho.org/graphql", {
             method: "POST", headers: { "content-type": "application/json" },
             body: JSON.stringify({ query: q }),
@@ -639,7 +649,7 @@ export default function EarnPage() {
   async function loadVaults(who?: string) {
     setScanning(true);
     try {
-      const query = "{ vaults(first: 100, orderBy: TotalAssetsUsd, orderDirection: Desc, where: { chainId_in: [42161] }) { items { address name listed asset { symbol decimals address } state { apy netApy totalAssetsUsd } } } }";
+      const query = "{ vaults(first: 100, orderBy: TotalAssetsUsd, orderDirection: Desc, where: { chainId_in: [" + EARN.id + "] }) { items { address name listed asset { symbol decimals address } state { apy netApy totalAssetsUsd } } } }";
       const res = await fetch("https://api.morpho.org/graphql", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -648,7 +658,7 @@ export default function EarnPage() {
       const json = await res.json();
       const usd = (n: number) => n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n / 1e3).toFixed(1) + "K" : "$" + Math.round(n);
       const rows = (json.data?.vaults?.items || [])
-        .filter((v: any) => v.listed && v.state && v.state.totalAssetsUsd > 10000)
+        .filter((v: any) => v.listed && v.state && v.state.totalAssetsUsd > 10000 && (v.state.netApy ?? v.state.apy) < 1)
         .map((v: any) => ({
           id: v.address,
           protocol: "Morpho",
@@ -661,7 +671,7 @@ export default function EarnPage() {
           tvlUsd: v.state.totalAssetsUsd,
         }));
       try {
-        const q2 = "{ vaultV2s(first: 50, where: { chainId_in: [42161] }, orderBy: TotalAssetsUsd, orderDirection: Desc) { items { address name asset { symbol decimals address } totalAssetsUsd apy netApy } } }";
+        const q2 = "{ vaultV2s(first: 50, where: { chainId_in: [" + EARN.id + "] }, orderBy: TotalAssetsUsd, orderDirection: Desc) { items { address name asset { symbol decimals address } totalAssetsUsd apy netApy } } }";
         const res2 = await fetch("https://api.morpho.org/graphql", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -680,9 +690,10 @@ export default function EarnPage() {
         }
       } catch (e) { console.warn("morpho v2 vaults", e); }
       try {
-        const rpc = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
-        const EARN = "0xe4783824593a50Bfe9dc873204CEc171ebC62dE0";
-        const earn = new ethers.Contract(EARN, [
+        const rpc = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true, batchMaxCount: 50 });
+        if (EARN.id !== 42161) throw new Error("skip");
+        const EULER_EARN = "0xe4783824593a50Bfe9dc873204CEc171ebC62dE0";
+        const earn = new ethers.Contract(EULER_EARN, [
           "function withdrawQueueLength() view returns (uint256)",
           "function withdrawQueue(uint256) view returns (address)",
           "function totalAssets() view returns (uint256)",
@@ -701,7 +712,7 @@ export default function EarnPage() {
             "function interestRate() view returns (uint256)",
             "function interestFee() view returns (uint16)",
           ], rpc);
-          const shares = await v.balanceOf(EARN);
+          const shares = await v.balanceOf(EULER_EARN);
           if (shares === 0n) return;
           const [allocRaw, taRaw, tbRaw, ir, fee] = await Promise.all([
             v.convertToAssets(shares), v.totalAssets(), v.totalBorrows(), v.interestRate(), v.interestFee()]);
@@ -714,7 +725,7 @@ export default function EarnPage() {
         }));
         const apyNum = total > 0 ? weighted / total : 0;
         rows.push({
-          id: EARN, protocol: "Euler Earn", name: "Euler Earn USDC",
+          id: EULER_EARN, protocol: "Euler Earn", name: "Euler Earn USDC",
           asset: "USDC", assetAddress: assetAddr, assetDecimals: 6,
           apy: apyNum.toFixed(2) + "%", tvl: usd(total), tvlUsd: total,
         });
@@ -722,7 +733,7 @@ export default function EarnPage() {
       const owner = who || wallet;
       if (owner) {
         try {
-          const rpc2 = new ethers.JsonRpcProvider("https://arb1.arbitrum.io/rpc", 42161, { staticNetwork: true, batchMaxCount: 50 });
+          const rpc2 = new ethers.JsonRpcProvider(EARN.rpc, EARN.id, { staticNetwork: true, batchMaxCount: 50 });
           await Promise.all(rows.map(async (row: any) => {
             try {
               const v = new ethers.Contract(row.id, [

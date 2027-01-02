@@ -1,6 +1,6 @@
 {
   "chainId": 46630,
-  "name": "【entity-Robinhood¦canonical_name=Robinhood】 Testnet",
+  "name": "Robinhood Testnet",
   "contracts": {
     "BUNDLER": "0x92B3f5D9c1014645163DA76B945c0081114bfe29",
     "PAYMASTER": "0x13064C9C89F2D7EC385A3e324aCD68b1003e5EAA",

@@ -1,6 +1,6 @@
 # MerkleFi
 
-The execution layer for Arbitrum, ?entity-Robinhood�canonical_name=Robinhood? Chain, and Base.
+The execution layer for Arbitrum, Robinhood Chain, and Base.
 
 Live app: https://usemerklefi.xyz
 
@@ -16,7 +16,7 @@ It works for crypto and tokenized stocks in the same flow.
 | Coin Creator | Create a token, its pool, and initial liquidity in one click |
 | Coin Manager | Scan every token you created, including coins created outside MerkleFi, import them for a one-time fee, then manage supply, logo, metadata, and ownership |
 | Earn | Find vault, lending, and LP positions across venues and chains, deposit and withdraw in the same flow |
-| Bridge | Move native ETH between Arbitrum and ?entity-Robinhood�canonical_name=Robinhood? Chain |
+| Bridge | Move native ETH between Arbitrum and Robinhood Chain |
 | Merkle Sweeper | Sweep dust balances from many tokens into one asset |
 | Batch Sender | Send to thousands of addresses, chunked automatically at 1,000 per transaction |
 | Vanity Generator | Grind a custom wallet address in your browser with CPU and GPU, then upgrade it to pay gas in USDC |
@@ -105,7 +105,7 @@ MerkleFi does not run its own pools or vaults. It finds the best existing ones:
 
 ## Deployments
 
-Mainnet contracts are not deployed yet. The app runs on three testnets, and mainnet chain IDs map to their testnet counterparts: Arbitrum Sepolia (421614), ?entity-Robinhood�canonical_name=Robinhood? Chain Testnet (46630), and Base Sepolia (84532). Each chain has its own bundler, paymaster, token factory, batch sender, coin registry, metadata registry, and LP locker. Arbitrum Sepolia additionally routes across five DEX adapters (Uniswap V3, Camelot V3, Camelot V2, PancakeSwap V3, SushiSwap V3) and lends through Morpho and Aave V3. Robinhood and Base currently route through Uniswap V3.
+Mainnet contracts are not deployed yet. The app runs on three testnets, and mainnet chain IDs map to their testnet counterparts: Arbitrum Sepolia (421614), Robinhood Chain Testnet (46630), and Base Sepolia (84532). Each chain has its own bundler, paymaster, token factory, batch sender, coin registry, metadata registry, and LP locker. Arbitrum Sepolia additionally routes across five DEX adapters (Uniswap V3, Camelot V3, Camelot V2, PancakeSwap V3, SushiSwap V3) and lends through Morpho and Aave V3. Robinhood and Base currently route through Uniswap V3.
 
 Full addresses per chain: DEPLOYMENTS.md. Source of truth in code: frontend-next/src/lib/contracts.ts and deployments/*.json.
 

@@ -6,7 +6,7 @@ const pk = env.match(/^PRIVATE_KEY=(.+)$/m)?.[1]?.trim();
 if (!pk) throw new Error("PRIVATE_KEY not found in .env");
 const TREASURY = "0xaaa7B67293a59c2C5440388eD7c6C2Dc93A95426";
 const CHAINS = [
-  { id: 46630, name: "?entity-Robinhood¦canonical_name=Robinhood? Testnet", rpc: "https://robinhood-sepolia-rpc.publicnode.com" },
+  { id: 46630, name: "Robinhood Testnet", rpc: "https://robinhood-sepolia-rpc.publicnode.com" },
   { id: 84532, name: "Base Sepolia", rpc: "https://base-sepolia-rpc.publicnode.com" },
 ];
 const JOBS = [

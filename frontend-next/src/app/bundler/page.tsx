@@ -24,9 +24,10 @@ const WETH = WETH_ADDRESS;
 const NEW_TOKEN = "0x0000000000000000000000000000000000000001";
 const USDC = USDC_ADDRESS;
 const NVDAX = CONTRACTS.nvdax;
+const MUSDT = CHAIN_ID === 421614 ? "0x199A6621F2AfA79024d15c7E9119bB1C04593bC2" : "";
 
-const KNOWN_TOKENS = [WETH, USDC, NVDAX];
-const PINNED = new Set([WETH.toLowerCase(), USDC.toLowerCase(), NVDAX.toLowerCase()]);
+const KNOWN_TOKENS = [WETH, USDC, NVDAX, ...(MUSDT ? [MUSDT] : [])];
+const PINNED = new Set([WETH.toLowerCase(), USDC.toLowerCase(), NVDAX.toLowerCase(), ...(MUSDT ? [MUSDT.toLowerCase()] : [])]);
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 const SLIPPAGE_OPTIONS = ["0.1", "0.3", "0.5", "1"];
 
@@ -37,6 +38,13 @@ const ADAPTERS = {
   PancakeV3: CHAIN_ID === 421614 ? "0xf8f2aBE70F1358f5A4a43559696599c1B9267806" : ZERO_ADDRESS,
   SushiV3: CHAIN_ID === 421614 ? "0x16672cAA148BAf917c8ccF2A403A18049CF87193" : ZERO_ADDRESS,
   UniswapV4: ZERO_ADDRESS,
+  Aero: ZERO_ADDRESS,
+  Ramses: ZERO_ADDRESS,
+  Metric: ZERO_ADDRESS,
+  Giga: ZERO_ADDRESS,
+  Alandale: ZERO_ADDRESS,
+  Fables: ZERO_ADDRESS,
+  Up: ZERO_ADDRESS,
   Fluid: ZERO_ADDRESS,
   Curve: ZERO_ADDRESS,
 } as const;
@@ -56,10 +64,26 @@ const DEX_OPTIONS: { label: string; key: DexKey | "AUTO" | ""; mainnet?: boolean
   { label: "PancakeSwap V3", key: "PancakeV3" },
   { label: "SushiSwap V3", key: "SushiV3" },
   { label: "Uniswap V4", key: "UniswapV4", mainnet: true },
+  { label: "Aerodrome", key: "Aero", mainnet: true },
+  { label: "Ramses", key: "Ramses", mainnet: true },
+  { label: "Metric", key: "Metric", mainnet: true },
+  { label: "Giga", key: "Giga", mainnet: true },
+  { label: "Alandale", key: "Alandale", mainnet: true },
+  { label: "Fables", key: "Fables", mainnet: true },
+  { label: "Up", key: "Up", mainnet: true },
   { label: "Fluid", key: "Fluid", mainnet: true },
   { label: "Curve", key: "Curve", mainnet: true },
 ];
 
+const DEX_BY_CHAIN: Record<number, DexKey[]> = {
+  421614: ["UniswapV3", "UniswapV4", "CamelotV3", "CamelotV2", "PancakeV3", "SushiV3", "Fluid", "Curve"],
+  42161: ["UniswapV3", "UniswapV4", "CamelotV3", "CamelotV2", "PancakeV3", "SushiV3", "Fluid", "Curve"],
+  84532: ["UniswapV3", "UniswapV4", "Aero", "PancakeV3", "SushiV3", "Fluid", "Curve"],
+  8453: ["UniswapV3", "UniswapV4", "Aero", "PancakeV3", "SushiV3", "Fluid", "Curve"],
+  46630: ["UniswapV3", "UniswapV4", "Aero", "Ramses", "Metric", "Giga", "Alandale", "Fables", "Up", "Fluid"],
+  4663: ["UniswapV3", "UniswapV4", "Aero", "Ramses", "Metric", "Giga", "Alandale", "Fables", "Up", "Fluid"],
+};
+const CHAIN_DEXES: DexKey[] = DEX_BY_CHAIN[CHAIN_ID] || ["UniswapV3"];
 const ERC20_ABI = [
   "function balanceOf(address) view returns (uint256)",
   "function decimals() view returns (uint8)",
@@ -109,6 +133,7 @@ const TOKEN_LOGOS: Record<string, string> = {
   WETH: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
   USDC: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
   USDT: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xdAC17F958D2ee523a2206206994597C13D831ec7/logo.png",
+  MUSDT: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xdAC17F958D2ee523a2206206994597C13D831ec7/logo.png",
   DAI: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png",
   WBTC: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599/logo.png",
   LINK: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x514910771AF9a656af840dff83E8264EcF986CA/logo.png",
@@ -498,8 +523,8 @@ export default function BundlerPage() {
     const sym = symbolOf(token);
     return (
       <div style={{ fontSize: 12, marginTop: 6, color: remaining < 0 ? "#FF5C5C" : "var(--muted)", fontWeight: remaining < 0 ? 800 : 600 }}>
-        Available {fmt(avail)} {sym} Ãƒâ€šÃ‚Â· Using {fmt(using)} Ãƒâ€šÃ‚Â· Remaining {fmt(remaining)}{remaining < 0 ? " (insufficient)" : ""}
-        {token === "ETH" && ethReserve() > 0 ? " Ãƒâ€šÃ‚Â· gas/tip reserve kept aside" : ""}
+        Available {fmt(avail)} {sym} · Using {fmt(using)} · Remaining {fmt(remaining)}{remaining < 0 ? " (insufficient)" : ""}
+        {token === "ETH" && ethReserve() > 0 ? " · gas/tip reserve kept aside" : ""}
       </div>
     );
   }
@@ -591,7 +616,7 @@ export default function BundlerPage() {
     const outDec = getTokenDecimals(a.tokenTo);
     const results: RouteQuote[] = [];
     const impactFor = async (dex: DexKey, fee: number, quote: bigint): Promise<number> => { try { const small = amountIn / BigInt(1000); if (small <= BigInt(0)) return 0; const qs = await getSwapQuote(rpcProvider, dex, tokenIn, tokenOut, small, fee); if (qs <= BigInt(0)) return 0; const spot = Number(qs) / Number(small); const eff = Number(quote) / Number(amountIn); return Math.max(0, (1 - eff / spot) * 100); } catch { return 0; } }; const tasks: Promise<void>[] = [];
-    const allDexes: DexKey[] = ["UniswapV3", "UniswapV4", "CamelotV3", "CamelotV2", "PancakeV3", "SushiV3", "Fluid", "Curve"];
+    const allDexes: DexKey[] = CHAIN_DEXES;
     for (const dex of allDexes) {
       tasks.push((async () => {
         try {
@@ -1863,7 +1888,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                 )}
                 {action.dex !== "AUTO" && manualOpen[action.id] && (
                   <div style={{ marginTop: 10, border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden" }}>
-                    {DEX_OPTIONS.filter((d) => d.key !== "AUTO").map((d) => {
+                    {DEX_OPTIONS.filter((d) => d.key !== "AUTO" && CHAIN_DEXES.includes(d.key as DexKey)).map((d) => {
                       const r = (routeQuotes[action.id] || []).find((x) => x.dex === d.key);
                       const active = action.dex === d.key;
                       const unavailable = ADAPTERS[d.key as DexKey] === ZERO_ADDRESS;
@@ -1871,7 +1896,7 @@ const pendingUpgrade = accountMode === "LOCAL" && (await rpcProvider.getCode(act
                         <button type="button" key={d.label} disabled={unavailable} onClick={() => { updateAction(action.id, { dex: d.key as DexKey, fee: r ? String(r.fee) : action.fee }); setManualOpen((o) => ({ ...o, [action.id]: false })); }} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", padding: "10px 12px", border: "none", borderBottom: "1px solid var(--border)", boxShadow: active ? "inset 4px 0 0 var(--accent)" : "none", background: active ? "rgba(var(--accent-rgb),0.12)" : "transparent", cursor: unavailable ? "not-allowed" : "pointer", opacity: unavailable ? 0.45 : 1, fontFamily: FONT }}>
                           <span style={{ fontSize: 13, fontWeight: active ? 800 : 600, color: unavailable ? "var(--muted)" : active ? "var(--accent)" : "var(--text)" }}>{active ? "Selected - " : ""}{d.label}{r && r.fee > 0 ? ` fee ${r.fee}` : ""}</span>
                           <span style={{ fontSize: 13, textAlign: "right" }}>
-                            {r ? (<><span style={{ fontWeight: 800 }}>{r.quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "var(--muted)" }}>Min {r.minOut} - {action.slippage === "AUTO" ? `Auto Slippage ${r.autoSlippage}%` : `Max Slippage ${action.slippage}%`}</span></>) : (<span style={{ color: "var(--muted)" }}>{unavailable ? "Not on this chain" : routeLoading[action.id] ? "Scanning..." : "No pool"}</span>)}
+                            {r ? (<><span style={{ fontWeight: 800 }}>{r.quote} {getTokenToLabel(action)}</span><span style={{ display: "block", fontSize: 11, color: "var(--muted)" }}>Min {r.minOut} - {action.slippage === "AUTO" ? `Auto Slippage ${r.autoSlippage}%` : `Max Slippage ${action.slippage}%`}</span></>) : (<span style={{ color: "var(--muted)" }}>{unavailable ? "Mainnet only" : routeLoading[action.id] ? "Scanning..." : "No pool"}</span>)}
                           </span>
                         </button>
                       );
